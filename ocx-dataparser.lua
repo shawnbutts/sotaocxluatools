@@ -1,0 +1,1007 @@
+--[[
+    This class is responsible for:
+      * setting timers to process things at different intervals
+      * processing the raw data coming in from the system
+        * in the form of log statements during a play session
+        * in the form of long term persisted data (daily stats, for example)
+      * handling Local "!..." user commands
+]]
+ocx = ocx or {}
+-- REMOVE:BEGIN
+function ShroudOnGUI() end
+-- REMOVE:END
+
+ocx._tblDailyStatsFormatted = {}
+local _tblDailyStats = {}
+ocx.IDX_DAILYTOTAL_GOLD = 1
+ocx.IDX_DAILYTOTAL_KILLS = 2
+
+-- keep track of all the attacks for this session
+-- each row in the table contains: {int:timestamp, string:attacker, string:victim, string:attackType, int:damage, bool:critical}
+local _tblAttacks = {}
+local IDX_TIMESTAMP = 1
+local IDX_ATTACKER = 2
+local IDX_VICTIM = 3
+local IDX_ATTACKTYPE = 4
+local IDX_DAMAGE = 5
+local IDX_ISCRIT = 6
+
+-- a VIEW table that provides summary attack data for a specific player. as associative array with the playerName as the key
+-- each row contains: {numAttacks, maxDamage, totalDamage, averageDamage, critPercent}
+ocx._tblPlayerAttackStats = {}
+ocx.IDX_PLAYER_STATS_NUMATTACKS = 1
+ocx.IDX_PLAYER_STATS_MAXDAMAGE = 2
+ocx.IDX_PLAYER_STATS_TOTALDAMAGE = 3
+ocx.IDX_PLAYER_STATS_AVERAGEDAMAGE = 4
+ocx.IDX_PLAYER_STATS_CRITPERCENT = 5
+
+--{ string:item, int:quantity }
+ocx._tblLoot = {}
+
+-- a VIEW  table that provides summary data about DPS for everyone
+-- each row contains: {attackerName, progressBar, currentPlayerDps}
+ocx._tblDps = {}
+ocx.IDX_DPS_ATTACKER = 1
+ocx.IDX_DPS_PROGRESS = 2
+ocx.IDX_DPS_DPS = 3
+local DPS_WINDOW_S = 300 -- use a 5 minute sliding window when calculating DPS
+
+local _uiShowToolbarToggleSent = false
+
+--for attack detail information
+ocx.damageDealtNames = 'TBD'
+ocx.damageDealtStats = 'TBD'
+ocx.damageReceivedNames = 'TBD'
+ocx.damageReceivedStats = 'TBD'
+--idx 1: # rows
+--idx 2: {givenNames, givenValues, takenNames, takenValues}
+local _lastPlayerAttackStats = {0, {}}
+
+--holds snapshots of your total adventurer xp (every 10 seconds). used for attenuation calculation
+local _xpTable = {}
+--hold all the data that the xp window should display
+ocx.poolInfo = ''
+--the actual percentage of attenuation
+ocx.percentToAttenuation = 0
+
+function ShroudOnStart()
+    -- setup repeating calls at various periods (1s, 5s, 10s)
+    -- until i have a need for it, don't call it: ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
+    ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
+    ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
+
+    --load long term storage items from disk
+    ocx._loadDailyStats()
+    ocx._loadLoot()
+    ocx._loadXp()
+end
+
+function ShroudOnConsoleInput(type, player, message) 
+    -- message has a preamble "to <recipient[s]> [<type>]: the message"
+    --this will strip off the extra stuff in front and deliver just "the message"
+    --msg = string.match(message, '.*: (.*)')
+    msg = string.sub(message, string.find(message, ':')+2)
+
+    print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+
+    if type == 'CombatSelf' or type == 'CombatParty' then      
+        if string.find(msg, 'slain') ~= nil then
+            ocx._parseKillLogEntry(msg)
+    
+        elseif string.match(msg, 'and hits') ~= nil then
+            ocx.parseAttackLogEntry(msg)
+        end    
+
+    --elseif type == 'Local' and player == ocx._getPlayerName(ShroudGetPlayerName()) then
+    elseif player == ocx._getPlayerName(ShroudGetPlayerName()) and msg:sub(1,1) == '!' then
+        if string.find(msg, '!addgold') ~= nil then
+            local goldToAdd = tonumber(string.match(msg, '%d+'))
+            ocx._incrementGoldCount(goldToAdd)
+
+        elseif string.find(msg, '!addloot') ~= nil then
+            local loot = string.match(msg, '!addloot (.*)')
+            ocx._addLoot(loot)
+
+        elseif string.find(msg, '!removeloot') ~= nil then
+            local loot = string.match(msg, '!removeloot (.*)')
+            ocx._removeLoot(loot)
+            
+        elseif string.find(msg, '!resetloot') ~= nil then
+            local loot = string.match(msg, '!resetloot (.*)')
+            ocx._resetLoot(loot)
+        end
+
+    elseif type == 'Loot' then
+        if string.find(msg, 'harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
+            ocx._checkLoot(msg)
+
+        elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
+            local amount = string.match(msg, '%d+')
+            --print(amount)
+            ocx._incrementGoldCount(amount)
+        end
+
+    else
+        --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+    end
+end
+
+function ShroudOnUpdate()
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F12") and not _uiShowToolbarToggleSent then
+        --print('ctrl-shift-f12 DOWN')
+        _uiShowToolbarToggleSent =  true
+        ocx.toggleToolbar()
+    end
+
+    if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") then
+        --print('ctrl-shift-f12 UP')
+        _uiShowToolbarToggleSent = false
+    end
+    
+    if ShroudGetOnKeyUp("LeftArrow") then
+        ocx.leftArrowClick()
+    end
+
+    if ShroudGetOnKeyUp("RightArrow") then
+        ocx.rightArrowClick()
+    end    
+end
+
+-- --[[
+--     Called once per second. 
+--     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
+-- ]]
+-- function _fg_data_periodic_1s()
+--     --print('1s timer')
+-- end
+
+--[[
+    Called once every five seconds.
+    Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
+]]
+function _fg_data_periodic_5s()
+    --print('5s timer')
+    ocx._calculatePlayerAttackStats(ocx._getPlayerName(ShroudGetPlayerName()))
+    ocx._calculateDps()
+end
+
+--[[
+    Called once every ten seconds.
+    Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
+]]
+function _fg_data_periodic_10s()
+    if ocx.areAttackDetailsDisplaying() then
+        ocx.calculateAttackDetails()
+    end
+
+    --store the current adventurer xp value & calculate attenuation
+    -- but if xp == 0 it means that game hasn't loaded yet. if you put the first value as 0, as soon
+    -- as the game finishes loading, the xp will jump to a huge value and then you'll be many hundreds
+    -- or thousands of percent attenuated. so wait until the call returns a value before beginning
+    if ShroudGetPooledAdventurerExperience() > 0 then
+        --print('10s timer. adding row with: ' .. ShroudGetPooledAdventurerExperience())
+        table.insert(_xpTable, {os.time(os.date("!*t")), ShroudGetPooledAdventurerExperience()})
+        ocx.calculateAttenuation()
+    end
+end
+
+function ocx.clearAttackData()
+    _tblAttacks = {}
+    ocx._tblDps = {}
+    ocx._tblPlayerAttackStats = {}
+end
+
+function ocx.calculateAttackDetails()
+    local maxRowsToDisplay = 10
+
+    --caching performance: if # of rows hasn't changed, nothing new to calculate, just display old data
+    local numAttackRows = #_tblAttacks
+    --local needsToRecalculate = (_lastDamageDisplayedFor ~= ocx._aggregateDamagePlayerName) or (_lastPlayerAttackStats[1] ~= numAttackRows)
+    local needsToRecalculate = true -- _lastPlayerAttackStats[1] ~= numAttackRows --TODO: be smarter about this
+
+    local tblDamageGiven, tblDamageTaken
+    if needsToRecalculate then
+        tblDamageGiven, tblDamageTaken = ocx.getPlayerDamageByAttackType(ocx._aggregateDamagePlayerName)
+
+        --reset the cache table
+        _lastPlayerAttackStats = {}
+        table.insert(_lastPlayerAttackStats, numAttackRows)
+        table.insert(_lastPlayerAttackStats, {} )
+    else
+        --setting these to empty means we don't need to recalculate
+        tblDamageGiven = {}
+        tblDamageTaken = {}
+    end
+
+    --{string: attackType, int: #attacks, int: totalDamage, int: #crits}
+    local tblNameVals = {}
+    local tblStatVals = {}
+    local numRows
+
+    if #tblDamageGiven > 0 then
+        -- ConsoleLog('calculating damage given')
+        numRows = math.min( maxRowsToDisplay, #tblDamageGiven )
+        for i = 1, numRows do
+            --if the attackType starts with 'Poisoned Weapon, ...', change it to: 'Poison: ...'
+            local attackType = tblDamageGiven[i][1]
+            local b, e = string.find(attackType, 'Poisoned Weapon, ')
+            if b ~= nil then
+                attackType = 'Poison: ' .. string.sub(attackType, e+1)
+            end
+
+            --truncate attackType if it's too long
+            attackType = ocx.truncateWithElipsis(attackType, 20)
+
+            local numAttacks = tblDamageGiven[i][2]
+            local totalDamage = tblDamageGiven[i][3]
+            local numCrits = tblDamageGiven[i][4]
+            local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
+            local avgDamage = ocx.round(totalDamage / numAttacks, 2)
+            --ocx.printNumericTable(tblDamageGiven[i][5])
+            --ocx.printNumericTable(tblDamageGiven[i][6])
+            local noncritStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][5], nil), 2)
+            local critStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][6], nil), 2)
+
+            --attack types are stored separately since their width is variable
+            -- which means it will require two labels to cause things to line up properly
+            table.insert(tblNameVals, attackType .. '\n')
+
+            table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
+            table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
+            table.insert(tblStatVals, critPercent .. '\t\t')
+            table.insert(tblStatVals, avgDamage .. '\t   ' .. noncritStdDev ..'\t    ' .. critStdDev .. '\n')
+        end
+
+        --store in a variable to be displayed elsewhere
+        ocx.damageDealtNames = table.concat(tblNameVals)
+        ocx.damageDealtStats = table.concat(tblStatVals)
+
+        --store the calculated values in the cache
+        table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
+        table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
+
+    else
+        ocx.damageDealtNames = ''
+        ocx.damageDealtStats = ''
+    end
+
+    if #tblDamageTaken > 0 then
+    -- ConsoleLog('calculating damage taken')
+        tblNameVals = {}
+        tblStatVals = {}
+        numRows = math.min( maxRowsToDisplay, #tblDamageTaken )
+        for i = 1, numRows do
+            --if the attackType starts with 'Poisoned Weapon, ...', change it to: 'Poison: ...'
+            local attackType = tblDamageTaken[i][1]
+            local b, e = string.find(attackType, 'Poisoned Weapon, ')
+            if b ~= nil then
+                attackType = 'Poison: ' .. string.sub(attackType, e+1)
+            end
+
+            --truncate attackType if it's too long
+            attackType = ocx.truncateWithElipsis(attackType, 20)
+
+            local numAttacks = tblDamageTaken[i][2]
+            local totalDamage = tblDamageTaken[i][3]
+            local numCrits = tblDamageTaken[i][4]
+            local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
+            local avgDamage = ocx.round(totalDamage / numAttacks, 2)
+
+            table.insert(tblNameVals, attackType .. '\n')
+
+            table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
+            table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
+            table.insert(tblStatVals, critPercent .. '\t\t')
+            table.insert(tblStatVals, avgDamage .. '\n')
+        end
+
+        --store in a variable to be displayed elsewhere
+        ocx.damageReceivedNames = table.concat(tblNameVals)
+        ocx.damageReceivedStats = table.concat(tblStatVals)
+
+        --store the calculated values in the cache
+        table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
+        table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
+
+    else
+        ocx.damageReceivedNames = ''
+        ocx.damageReceivedStats = ''
+    end
+end
+
+--[[
+    Calculate all of the damage given and taken by a player, grouped by attack type and sorted by damage (high to low).
+
+    Since this can get expensive, it should only calculated on demand.
+
+    @param playerName who to calculate for
+    @return a table containing the relevant data for attacks given:
+        { {string: attackType, int: #attacks, int: totalDamage, int: #crits, noncritDamages: {n, n, n, ...}, critDamages: {n, n, ...}}, ... }
+    @return a table containing the relevant data for attacks received:
+        { {string: attackType, int: #attacks, int: totalDamage, int: #crits, noncritDamages: {n, n, n, ...}, critDamages: {n, n, ...}}, ... }
+--]]
+function ocx.getPlayerDamageByAttackType(playerName)
+    local tblDamageGiven = {}
+    local tblDamageTaken = {}
+
+    for i=1, #_tblAttacks do
+        local attackTbl = _tblAttacks[i]
+        if attackTbl[IDX_ATTACKER] == playerName then
+            ocx._calculatePlayerDamage(tblDamageGiven, attackTbl)
+
+        elseif attackTbl[IDX_VICTIM] == playerName then
+            ocx._calculatePlayerDamage(tblDamageTaken, attackTbl)
+        end
+    end
+
+    --convert the table from an associative array to an indexed table, and then sort it high to low on totalDamage per attackType
+    local sortedDamageGiven = {}
+    for attackType, tbl in pairs(tblDamageGiven) do
+        table.insert(sortedDamageGiven, {attackType, tbl[1], tbl[2], tbl[3], tbl[4], tbl[5]})
+    end
+    table.sort(sortedDamageGiven, function (a, b) return a[3] > b[3] end)
+
+    local sortedDamageTaken = {}
+    for attackType, tbl in pairs(tblDamageTaken) do
+        table.insert(sortedDamageTaken, {attackType, tbl[1], tbl[2], tbl[3], tbl[4], tbl[5]})
+    end
+    table.sort(sortedDamageTaken, function (a, b) return a[3] > b[3] end)
+
+    return sortedDamageGiven, sortedDamageTaken
+end
+
+function ocx._calculatePlayerDamage(tblDamage, tblAttackRow)
+    local attackType = tblAttackRow[IDX_ATTACKTYPE]
+    local tblAttackByType = tblDamage[attackType]
+
+    --if this is the first attack of this type encountered, create a row for it
+    if tblAttackByType == nil then
+        tblAttackByType = {0, 0, 0, {}, {}} --#attacks, totalDamage, #crits, noncritDamages, critDamages
+        tblDamage[attackType] = tblAttackByType
+    end
+
+    --calculate the updated values
+    local numAttacks = tblAttackByType[1] + 1
+    local totalDamage = tblAttackByType[2] + tblAttackRow[IDX_DAMAGE]
+    local numCrits = tblAttackByType[3]
+    if tblAttackRow[IDX_ISCRIT] then numCrits = numCrits + 1 end
+
+    --put them back in the table
+    tblAttackByType[1] = numAttacks
+    tblAttackByType[2] = totalDamage
+    tblAttackByType[3] = numCrits
+    if tblAttackRow[IDX_ISCRIT] then 
+        table.insert(tblAttackByType[5], tblAttackRow[IDX_DAMAGE])
+    else
+        table.insert(tblAttackByType[4], tblAttackRow[IDX_DAMAGE])
+    end
+end
+
+function ocx._calculateDps()
+    local result, err = pcall(ocx._calculateDp2s)
+    if err then
+        print(err)
+    end
+end
+
+function ocx._calculateDp2s()
+    local numAttacks = #_tblAttacks
+    --ConsoleLog('ocx._calculateDps, #attacks: ' .. numAttacks)
+
+    if numAttacks > 0 then 
+
+        --an associative array which groups damage by attacker
+        local totalDamagePerAttacker = {}
+        local maxDamage = 0
+        local t_now = os.time(os.date("!*t"))
+        local oldestTimestamp = t_now
+
+        for i=1, numAttacks do
+            local attackTbl = _tblAttacks[i]
+            local attacker = attackTbl[IDX_ATTACKER]
+            local damage = attackTbl[IDX_DAMAGE] or 0 --just in case a nil slips in (even though it shouldn't ever happen)
+            local t_then = attackTbl[IDX_TIMESTAMP]
+
+            --see if the attack is within the DPS sliding window
+            if t_now - t_then <= DPS_WINDOW_S then 
+                --track oldest timestamp 
+                oldestTimestamp = math.min(oldestTimestamp, t_then)
+    
+                --add the damage to the appropriate attacker
+                if totalDamagePerAttacker[attacker] == nil then
+                    totalDamagePerAttacker[attacker] = damage
+                    maxDamage = math.max(maxDamage, damage)
+
+                else
+                    dmg = totalDamagePerAttacker[attacker] + damage
+                    totalDamagePerAttacker[attacker] = dmg
+                    maxDamage = math.max(maxDamage, dmg)
+                end
+            end
+        end
+
+        --find who has the most damage
+
+        -- calculate max dps of all the attackers
+        local timeToUseForDps = math.min(DPS_WINDOW_S, t_now - oldestTimestamp)
+        local maxDps = maxDamage / timeToUseForDps
+
+        --a table to hold the final calculated dps that can be sorted
+        local dpsSortableTbl = {}
+
+        --loop the associative array and do the following:
+        -- * convert total damage into dps
+        -- * build the progressBar for relative DPS
+        -- * add to a sortable table
+        for attackerName, totalDamage in pairs(totalDamagePerAttacker) do
+            local currentPlayerDps = totalDamage / timeToUseForDps
+            local progressBar = ocx._getProgressBar(0, maxDps, 20, currentPlayerDps)
+            table.insert( dpsSortableTbl, {attackerName, progressBar, math.floor(currentPlayerDps)} )
+        end
+
+        --sort the dps table and put back into the global table
+        table.sort(dpsSortableTbl, function (a, b) return a[ocx.IDX_DPS_DPS] > b[ocx.IDX_DPS_DPS] end)
+        ocx._tblDps = dpsSortableTbl
+        ocx._lastDpsVal = nil --so that the ui will refresh
+    end
+end
+
+function ocx._checkLoot(message)
+    --ConsoleLog('>>' .. message .. '<<')
+    local quantity = string.match(message, ' x(%d+).*')
+    --ConsoleLog("quantity: " .. (quantity or 'nil'))
+    local item
+    if quantity == nil then
+        --You harvested an item (Beetle Carapace).
+        quantity = 1
+        --ConsoleLog('quantity: 1')
+
+        local b, _ = string.find(message, '(', nil, true)
+        local e, _ = string.find(message, ')', nil, true)
+        item = string.sub(message, b+1, e-1)
+
+    else
+        -- You harvested an item (Raw Cotton x2).
+        local b, _ = string.find(message, '(', nil, true)
+        local e, _ = string.find(message, ' x'..quantity, nil, true)
+        item = string.sub(message, b+1, e-1)
+    end
+    --ConsoleLog('item: >>' .. item .. '<<')
+
+    --check to see if this item is tracked. if so, increment the quantity
+    local found = false
+    for i=1, #ocx._tblLoot do
+        if ocx._tblLoot[i][1] == item then
+            local oldVal = ocx._tblLoot[i][2]
+            local newVal = oldVal + quantity
+            ocx._tblLoot[i][2] = newVal
+            found = true
+            --ConsoleLog('quantity of ' .. item .. ' changed from ' .. oldVal .. ' to ' .. newVal)
+            break
+        end
+    end
+    
+    --if it was found, save the updated loot table
+    if found then
+       ocx._saveLoot()
+    end
+end
+
+-- add a new loot item to be tracked
+function ocx._addLoot(loot)
+    --add the item
+    table.insert(ocx._tblLoot, {loot, 0})
+
+    --resort the table
+    table.sort(ocx._tblLoot, function(a, b) return a[1] < b[1] end)
+
+    --save it out
+    ocx._saveLoot()
+end
+
+--remove a loot item from being tracked
+function ocx._removeLoot(loot)
+    local found = false
+    for i=1, #ocx._tblLoot do
+        if ocx._tblLoot[i][1] == loot then
+            --this is normally bad to do for the following reasons:
+            -- it causes the entire table to be reindexed. this is bad, but since our table is small, it doesn't matter
+            -- and since we're iterating, it can cause back things since things are now reindexed, but it's ok because we break the look immediately after
+            table.remove(ocx._tblLoot, i)
+            found = true
+            break
+        end
+    end
+
+    --if it was found, save the updated loot table
+    if found then
+        ocx._saveLoot()
+    end
+end
+
+--reset the loot count to 0 for either all, or a specific item 
+function ocx._resetLoot(loot)
+    local found = false
+    if loot == 'all' then
+        --reset all items to 0
+        found = true
+        for i=1, #ocx._tblLoot do
+            ocx._tblLoot[i][2] = 0
+        end
+
+    else
+        --find the specific item and reset it to 0
+        for i=1, #ocx._tblLoot do
+            if ocx._tblLoot[i][1] == loot then
+                ocx._tblLoot[i][2] = 0
+                found = true
+                break
+            end
+        end
+    end
+
+    --if it was found, save the updated loot table
+    if found then
+        ocx._saveLoot()
+    end
+end
+
+function ocx._loadLoot()
+    --local file = io.open(ShroudLuaPath .. '/ocx/loot.dat','r')
+    local file = io.open(ocx._getFileName('loot'), 'r')
+
+    if file == nil then
+        --nothing to do; table is already initialized as blank
+
+    else
+        --file exists; read each row and parse into the loot table
+        for line in file:lines() do
+            local item, quantity = string.match(line, '(.*)|(.*)')
+            table.insert(ocx._tblLoot, {item, tonumber(quantity)})
+        end
+    end
+end
+
+function ocx._saveLoot()
+    --file = io.open(ShroudLuaPath .. '/ocx/loot.dat','w')
+    local file = io.open(ocx._getFileName('loot'), 'w')
+
+    for i=1, #ocx._tblLoot do
+        -- Beetle Carapace|36
+        -- Gold Ore|256
+        file:write(ocx._tblLoot[i][1] .. '|' .. ocx._tblLoot[i][2]  .. '\n')
+    end
+
+    file:close()
+
+    --performance enhancement. let any interested parties know the loot table may have changed
+    ocx._oldLootDisplayVal = nil
+end
+
+function ocx._calculatePlayerAttackStats(playerName)
+    if #_tblAttacks > 0 then
+        --ConsoleLog('# of raw attack rows: ' .. #_tblAttacks)        
+        local numAttacks = 0
+        local numCrits = 0
+        local maxDamage = 0
+        local totalDamage = 0
+        local nonCritAttacks = 0
+
+        --loop each attack row
+        for i=1, #_tblAttacks do
+            local attackTbl = _tblAttacks[i]
+            --ConsoleLog('row[' .. i .. '] attacker: ' .. attackTbl[IDX_ATTACKER])
+
+            --if the attack is from the player, aggregate the statistics
+            if attackTbl[IDX_ATTACKER] == playerName then
+                numAttacks = numAttacks+1
+                if attackTbl[IDX_ISCRIT] then numCrits = numCrits+1 end
+                local damage = attackTbl[IDX_DAMAGE]
+                if (damage) > maxDamage then maxDamage = damage end
+                totalDamage = totalDamage + damage
+
+                --if this is a non critting attack type (such as Rend or Poison Weapon), don't count it against crit percent
+                if not attackTbl[IDX_ISCRIT] then
+                    local attackType = attackTbl[IDX_ATTACKTYPE]
+                    if attackType == 'Rend' or  string.find(attackType, 'Poisoned Weapon') ~= nil then
+                        nonCritAttacks = nonCritAttacks + 1
+                    end
+                end                
+            end
+        end
+
+        --final output values to display
+        local critPercentage = ocx.round( (numCrits / (numAttacks - nonCritAttacks)) * 100, 2)
+        local averageDamage = ocx.round(totalDamage / numAttacks, 2)
+
+        --ConsoleLog('adding attack stats for ' .. playerName .. ', #attacks: ' .. numAttacks)
+        
+        ocx._tblPlayerAttackStats[playerName] = {
+            ocx.addCommasToNumber(numAttacks),
+            ocx.addCommasToNumber(maxDamage),
+            ocx.addCommasToNumber(totalDamage),
+            averageDamage,
+            critPercentage
+        }
+    end
+end
+
+--[[
+    <attacker> attacks <victim> and hits, dealing <amount> point[s] of [critical ]damage[ from <attackType>].
+    <attacker> attacks <victim> and hits, dealing <amount> point[s] of damage past the parry.
+    <attacker> attacks <victim> and hits, dealing <amount> point[s] of glancing damage due to armor[ from <attackType].
+    <attacker> attacks <victim> and hits, dealing no damage[ from <attackType>].
+--]]
+function ocx.parseAttackLogEntry(message)
+    --break early if the line contains "dealing no damage"
+    if string.find(message, 'dealing no damage') ~= nil then
+        return
+    end
+
+    --for some reason, using string.match causes the game to go crazy during combat. using string.sub and string.find instead
+    local attackType = 'DEFAULT'
+    local b = string.find(message, ' from ')
+    if b ~= nil then
+        --attackType = string.match(message, '.*from (.*)%.')
+        attackType = string.sub(message, b+6, #message-1)
+    end
+
+    -- local attacker = string.match(message, '(.*) attacks.*')
+    local attacker = string.sub(message, 1, string.find(message, ' attacks')-1)
+
+    --local victim = string.match(message, '.*attacks (.*) and hits.*')
+    local victim = string.sub(message, string.find(message, 'attacks')+8, string.find(message, ' and hits')-1)
+
+    local isCriticalHit = string.find(message, 'critical damage') ~= nil
+
+    --if there is a comma, remove finding the last number in a string containing 1,234 will return 234.
+    message = string.gsub(message, ',', '')
+
+    local damage
+    local e = string.find(message, 'point')
+    if e ~= nil then
+        damage = tonumber(ocx.findLastNumber(message))
+    end
+
+    --in some rare cases, still get a nil damage
+    if damage == nil then
+        print('got nil damage. ignoring. msg>>>' .. message .. '<<')
+
+    else
+        table.insert(_tblAttacks, {os.time(os.date("!*t")), attacker, victim, attackType, damage, isCriticalHit} )
+    end
+end
+
+--[[
+    <victimName> has been slain by <killerName>!
+    <victimName> has been slain by <killerName>'s <attackType>!'
+]]
+function ocx._parseKillLogEntry(message)
+    local attackType = 'DEFAULT'
+
+    local b, e = string.find(message, 'has been slain by')
+    local victimName = string.sub(message, 0, b-2)
+    b = e+2
+
+    --if there is an apostraphe, it means there was an attack type specified
+    e = string.find(message, '\'')
+    if e ~= nil then
+        e = e-1
+
+        b1 = e+4
+        e1 = string.find(message, '!')-1
+        attackType = string.sub(message, b1, e1)
+
+    else
+        e = string.find(message, '!')
+        e = e-1
+    end
+
+    local killerName = string.sub(message, b, e)
+
+    --FUTURE: store the timestamp, attackType and victimName for additional data crunching
+    --store this data in the raw kills table
+    --table.insert(_tblKills, {os.time(os.date("!*t")), killerName, attackType, victimName})
+
+    --calculate the various views of this data
+    --fg_kills_calculateKillsByPlayer()
+
+    --if the killer is the player, store in the daily stats
+    if killerName == ocx._getPlayerName(ShroudGetPlayerName()) then
+        ocx._incrementKillCount()
+    end
+end
+
+function ocx._incrementKillCount()
+    local kills = _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] + 1
+    _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] = kills
+    ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS] = ocx.addCommasToNumber(kills)
+
+    ocx._saveDailyStats(_tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD], kills)
+end
+
+function ocx._incrementGoldCount(amount)
+    local oldAmount = _tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD]
+    _tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD] = amount + oldAmount
+    ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD] = ocx.addCommasToNumber(amount + oldAmount)
+    ocx._saveDailyStats(amount + oldAmount, _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS])
+end
+
+function ocx._loadDailyStats()
+    --ShroudLuaPath
+    --local file = io.open(ShroudLuaPath .. '/ocx/dailystats.dat','r')
+    local file = io.open(ocx._getFileName('dailystats'), 'r')
+    if file == nil then      
+        --set defaults
+        table.insert(_tblDailyStats, 0)     
+        table.insert(_tblDailyStats, 0)
+
+        table.insert(ocx._tblDailyStatsFormatted, '0')
+        table.insert(ocx._tblDailyStatsFormatted, '0')
+
+        --create an initial file
+        ocx._saveDailyStats(0, 0)
+
+    else
+        --read the existing data from the file
+        local data = {}
+        for line in file:lines() do
+            table.insert(data, line)
+        end
+        file:close()
+
+        --local today = tonumber(string.match(ShroudServerTime, '%d+/(%d+)/.*'))
+        local today = tonumber(os.date('%d'))
+        local fileDay = tonumber(data[1])
+        --print('today: ' .. today .. ', fileDay: ' .. fileDay)        
+        local isFileFromToday = today == fileDay
+        --print('isFileFromToday: ' .. tostring(isFileFromToday))        
+
+        if isFileFromToday then
+            --use the values read from the file
+            table.insert(_tblDailyStats, tonumber(data[2]))
+            table.insert(_tblDailyStats, tonumber(data[3]))
+
+            table.insert(ocx._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[2])))
+            table.insert(ocx._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[3])))
+
+        else
+            --set default
+            table.insert(_tblDailyStats, 0)
+            table.insert(_tblDailyStats, 0)
+
+            table.insert(ocx._tblDailyStatsFormatted, '0')
+            table.insert(ocx._tblDailyStatsFormatted, '0')            
+
+            --reset the file
+            ocx._saveDailyStats(0, 0)
+        end
+    end
+end
+
+function ocx._saveDailyStats(gold, kills)
+    --file = io.open(ShroudLuaPath .. '/ocx/dailystats.dat','w')
+    local file = io.open(ocx._getFileName('dailystats'), 'w')
+    file:write(os.date('%d') .. '\n')
+    file:write(gold .. '\n')
+    file:write(kills .. '\n')
+    file:close()
+end
+
+--[[
+    The Shroud API call to get player name (ShroudGetPlayerName()) can return extra data appended to the 
+    end of the player name, such as "<name>[PVP]" or "<name>[AFK]". This will strip off the extra stuff 
+    at the end and get at the actual player name.
+
+    @param the system supplied name of the player
+    @return a string which is the player's name without a postfix
+--]]
+function ocx._getPlayerName(playerName)
+    if playerName:find('%[') == nil then
+        return playerName
+    else
+        return playerName:match('(.*)%[.*')
+    end
+end
+
+--[[
+    Create a string representation of a progress bar from the given values.
+
+    An example of a bar with min=0, max=100, width=20, progress=50
+    ■■■■■■■■■■□□□□□□□□□□
+
+    (credit for using the unicode squares to get a monospaced progress bar goes to: Drake Aedus)
+
+    @param min the minimum value for the progress bar (for example, 0)
+    @param max the maximum value for the progress bar (for example, 100)
+    @param width render the progress bar in this many characters
+    @param progress the current progress to render (for example, 50)
+    @param fgColor the color to use for the foreground (default: #0066ff - blue)
+    @param bgColor the color to use for the background (default: #000a1a - dark blue)
+    @return the progress bar represented as a string
+    @author Feldon Grimshaw
+]]
+function ocx._getProgressBar(min, max, width, progress, fgColor, bgColor)
+    -- how many total 'ticks' are there in the progress bar
+    local spread = max - min
+
+    --how much percent does each text character comprise? 
+    -- ex: if the range is 0..100 and the width is 20, then each step is 5 (i.e. 5%)
+    local step = spread / width   
+
+    --how many steps should be filled up. this isn't perfect and will have rounding down to the nearest step value
+    -- but for a text-based progress bar it's close enough. the error can be minimized by increasing the width of the bar
+    local fill = math.floor(progress / step)
+
+    --define the characters to use for drawing the progress bar
+    local FILL = '\u{25A0}' -- unicode "black square" ■
+    local BLANK = '\u{25A1}' --unicode "white square" □
+    fgColor = fgColor or '#0066ff'
+    bgColor = bgColor or '#000a1a'
+
+    -- populate a table with the progress data. each table entry represents one step. it will either be filled or blank.
+    local strbuf = {}
+    table.insert(strbuf, '<color=' .. fgColor .. '>')
+    table.insert(strbuf, string.rep(FILL, fill))
+    table.insert(strbuf, '</color><color=' .. bgColor .. '>')
+    table.insert(strbuf, string.rep(BLANK, width-fill ))
+    table.insert(strbuf, '</color>')
+
+    --collapse the table entries into a single string (more efficient than string concatanation)
+    --ConsoleLog(table.concat(strbuf))
+    return table.concat(strbuf)
+end
+
+--[[
+    @param playerName the name of the player
+    @param partyMemberNames an associative array of party members {'memberA' = true, 'memberB = true, ...} (for quick lookup)
+    @return a table of names in sorted order {'player1', 'player2', 'player3', ...}
+--]]
+function ocx.getAttackerNamesInSortedOrder(playerName, partyMemberNames)
+    local attackers = {}
+
+    --put into an associative array to collapse to just the names of the attackers
+    for i=1, #_tblAttacks do
+        attackers[_tblAttacks[i][2]] = true
+    end
+
+    --convert to an array so it can be sorted
+    --sort. playerName first, then by party members, then all others alphabetically
+    --lua table sorting is very limited. need to build up a table as we go and sort in parts.
+    --part 1: you
+    --part 2: all your party members, alphabetized
+    --part 3: everyone else, alphabetized
+
+    --set these in the ocx namespace so they are available to the sort function
+    ocx.playerName = playerName
+    ocx.partyMemberNames = partyMemberNames
+
+    local tblPartyMembers = {}
+    local tblOthers = {}
+    for k,v in pairs(attackers) do
+        if k == playerName or partyMemberNames[k] ~= nil then
+            table.insert(tblPartyMembers, k)
+        else
+            table.insert(tblOthers, k)
+        end
+    end
+
+    table.sort(tblPartyMembers, function(a,b)
+        if a == ocx.playerName then 
+            return true 
+        else
+            return a < b
+        end
+    end)
+
+    table.sort(tblOthers, function(a,b) return a < b end)
+
+    --combine the two tables
+    local tblSortedAndCombined = {}
+    for i=1,#tblPartyMembers do
+        table.insert(tblSortedAndCombined, tblPartyMembers[i])
+    end
+    for i=1,#tblOthers do
+        table.insert(tblSortedAndCombined, tblOthers[i])
+    end
+
+    return tblSortedAndCombined
+end
+
+function ocx.calculateAttenuation()
+    local result, err = pcall(ocx.calculateAttenuation2)
+    if err then
+        print(err)
+    end
+end
+
+--[[
+    This algorithm assumes that nothing is training.
+]]
+function ocx.calculateAttenuation2()
+    local now = os.time(os.date("!*t"))
+    local xpNow = ShroudGetPooledAdventurerExperience()
+
+    --special case: when the game first loads, and if the window is showing, this call can happen before shroud finishes
+    -- initializing, in which case xp returns 0. if a row with 0 is put in, and then 10s later the timer fires, and suddenly
+    -- you have 100million xp, you're going to be massivelyl attenuated (as far as the algorithm is concerned). this will 
+    -- prevent that case.
+    if xpNow == 0 then return end
+
+    local timeMinus1Hour = now - 3600
+
+    --possible the user opened the window before there is anything to display (i.e. the 10s timer hasn't fired yet).
+    -- if so, stick in an initial value
+    if #_xpTable == 0 then
+        --print('no entry yet. adding initial row with: ' .. xpNow)
+        table.insert(_xpTable, {now, xpNow})
+    end
+
+    --loop backwards through _xpTable until the first entry is reached or the current entry is older than 1 hour.
+    local entryToUse = nil
+    for i=#_xpTable, 1, -1 do
+        if _xpTable[i][1] < timeMinus1Hour then
+            --the previous entry is the last one within the attenuation window. break out of the loop and it will be used
+            break
+        end
+
+        --store this as the entry to use
+        entryToUse = _xpTable[i]
+    end
+    
+    local xpThen = entryToUse[2]
+    ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
+
+    --convert to a pretty string to be used by the UI
+    ocx.poolInfo = '<color=lightblue><b>Adv Pool</b>:</color><color=yellow><b>  ' 
+        .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>  (' .. ocx.round(ocx.percentToAttenuation, 2) .. '%)\n'
+        .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
+        .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
+
+    --persist the xp data so it can remain between play sessions
+    ocx._saveXp()
+end
+
+function ocx._saveXp()
+    local timeMinus1Hour = os.time(os.date("!*t")) - 3600
+
+    --file = io.open(ShroudLuaPath .. '/ocx/xp.dat','w')
+    local file = io.open(ocx._getFileName('xp'), 'w')
+
+    for i=1, #_xpTable, 1 do
+        --if the entry is older than 1 hour, ignore it
+        if _xpTable[i][1] >= timeMinus1Hour then
+            --store as: timestamp|xp
+            file:write(_xpTable[i][1] .. '|' .. _xpTable[i][2]  .. '\n')
+        end
+    end
+
+    file:close()
+end
+
+function ocx._loadXp()
+    --local file = io.open(ShroudLuaPath .. '/ocx/xp.dat','r')
+    local file = io.open(ocx._getFileName('xp'), 'r')
+
+    if file ~= nil then
+        for line in file:lines() do
+            local timestamp, xp = string.match(line, '(.*)|(.*)')
+            table.insert(_xpTable, {tonumber(timestamp), tonumber(xp)})
+        end
+        file:close()
+    end
+end
+
+--[[
+    Given a windowName, return the file name to use. 
+    It will follow this pattern:
+
+    <LuaPath>/ocx/<windowName-playerName>.dat
+
+    where playerName will be the players name, but with all spaces removoed.
+]]
+function ocx._getFileName(windowName)
+    local playerName = ocx._getPlayerName(ShroudGetPlayerName())
+    playerName = playerName:gsub(' ', '') --replace any spaces in the name with empty string
+    return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.dat'
+end

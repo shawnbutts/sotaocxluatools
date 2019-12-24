@@ -1,0 +1,93 @@
+# OCX Lua script Change Log
+
+## Commands
+  * "left-shift, left-control, f12" will toggle the toolbar on and off
+  * while aggregate attack stats are showing, you can press left/right arrow keys to cycle which player's damage is showing
+  * "!addgold [amount]" will manually add gold to your daily count.  This is to account for things like vendor sales, the oracle, quest completions, etc. that
+    give gold but don't show an entry in the logs.
+  * "!addloot [name]" will begin tracking the given loot type (example: !addloot Gold Ore)
+    * *loot is case sensitive*
+  * "!removeloot [name]" will stop tracking the given loot type
+  * "!resetloot [all|name]" will reset either all tracked loot, or just the given loot type
+
+## Changelog
+
+### 1.2.2 - 24 Dec 2019
+  * persist attenuation information between sessions
+  * use avatar name in persisted files so that multiple accounts on the same machine can play without clobbering each other
+  * NEW: installer zip!
+
+### 1.2.1 - 18 Dec 2019
+  * fixed another issue with attack details so it's more performant
+  * added attenuation calculation (rev 1) to XP window - will show percent complete, and show attenuation icon if attenuated
+  * split standard deviation to crit vs non crit columns on attack details
+
+### 1.2.0 - 15 Dec 2019
+  * added the toolbar
+  * enhanced the attack details window so it doesn't slow down the game while it's being displayed
+  * all windows can now be moved
+  * all windows retain position/visibility between sessions
+  * the only keystroke you need to remember is ctrl-shift-f12 to toggle the toolbar
+  * lua filenames have changed. **remove all the old files**, since there are some that no longer exist in the new version and they will conflict.
+
+### 1.1.5 - 5 Dec 2019
+  * fixed a minor UI issue with the loot window when there were only none or very few items
+  * fixed a bug where the loot window's position wasn't saving correctly
+  * all windows can now be moved
+
+### 1.1.4 - 4 Dec 2019
+  * moved extended stats windows off of the chararcter sheet and onto their own window. character sheet was reporting strange x/y values depending on screen resolution.
+  * moved all the data files into a subfolder called ocx. **you will need to create this folder**. lua can't do it for you without adding a heavy file io library!
+  * added the ability to move the loot window. to move, click the mouse button (not click and hold), move the window, and then click the mouse button again to stop moving.
+
+### 1.1.0 - 3 Dec 2019
+  * fixed a divide by zero error on standard deviation if only 1 attack of a certain type has occurred
+  * fixed a loot bug when in party mode that was counting other's loot as your own
+  * display the current xp pools below the character sheet
+  * display the effective magic resist values to the right of the character sheet
+
+### 1.0.9 - 30 Nov 2019
+  * on attacks which don't (shouldn't) crit (such as Rend and Poisoned Weapon), do not count them against your aggregate crit%
+  * show current virtue values (truth/lova/courage) when displaying your character sheet
+  * add in standard deviation on aggregate attack damage
+
+### 1.0.7 / 1.0.8 - 29 Nov 2019
+  * truncate long values in the loot table & long 'poison' names in the attack stats
+  * can now cycle the aggregate stats window using the left/right arrows
+
+### 1.0.6 - 28 Nov 2019
+  * enhanced the aggregate attack/damage stats window to perform much better
+  * added average damage per attack type on the attack/damage stats window
+  * added loot tracking. "left-shift, left-control, L" to toggle the ui (!ocx will also toggle this in case ctrl-shift-L isn't working for you)
+  * added the "!addloot [name]" command
+  * added the "!removeloot [name]" command
+  * added the "!resetloot [all|name]" command
+  * added the "!dmg" command in case ctrl-shift-f10 isn't working for you
+
+### 1.0.5 - 26 Nov 2019
+  * added a new stats window showing aggregate attack/damage stats for current player. hotkey to toggle: ctrl-shift-f10
+
+### 1.0.4 - 24 Nov 2019
+  * added the "!addgold [amount]" command
+  * added ctrl-shift-f11 to reset attack stats
+
+### 1.0.3 - 24 Nov 2019
+Normalize ShroudGetPlayerName() returning name[PVP] and name[AFK] or name, etc so that stats don't go away when you go into/out of PVP zones.
+
+### 1.0.0 - 1.0.2
+Initial release and alpha phase bug fixes
+
+## Requested Features and known issues
+  * parse the local/zone chat logs to look for others in a pvp zone and display a list
+    * need more detail on what i should look for. Vesper?
+  * Show healing stats.
+    * need more detail about what type of stats to show, and some example log file entries with that data.
+  * possible to alert when hit with a debuff (poison for example?)
+    * give me a list of what types of debuffs you might expect
+  * (multiple) garden timer(s)
+  * todo: supply bundle - what do the log messages look like, for loot tracking?
+    * You received: item.
+  * 3 countdown timers where you can add 30s at a time, and then start them
+    * make them about the size of current toolbar button
+  * harvest percentages (success vs fail, based on type)
+  * change persisted files to include player name to prevent multiple players on same machine/account from clobbering data
