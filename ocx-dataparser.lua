@@ -47,6 +47,7 @@ ocx.IDX_DPS_DPS = 3
 local DPS_WINDOW_S = 300 -- use a 5 minute sliding window when calculating DPS
 
 local _uiShowToolbarToggleSent = false
+local _dataManagerInitialized = false
 
 --for attack detail information
 ocx.damageDealtNames = 'TBD'
@@ -64,16 +65,28 @@ ocx.poolInfo = ''
 --the actual percentage of attenuation
 ocx.percentToAttenuation = 0
 
-function ShroudOnStart()
-    -- setup repeating calls at various periods (1s, 5s, 10s)
-    -- until i have a need for it, don't call it: ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
-    ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
-    ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
+function ocx._dataManagerInitialize()
+    -- it can sometimes take a moment for the player name to be set by the system. this initialization code
+    -- requires it to be set before it will work, so don't initialize until the player name is set.
+    --print('dm playerName: ' .. tostring(ShroudGetPlayerName()))
+    local playerName = ShroudGetPlayerName()
+    if playerName == nil or playerName == 'none' or playerName == '' then
+        return
+    end
 
     --load long term storage items from disk
     ocx._loadDailyStats()
     ocx._loadLoot()
     ocx._loadXp()
+
+    _dataManagerInitialized = true
+end
+
+function ShroudOnStart()
+    -- setup repeating calls at various periods (1s, 5s, 10s)
+    -- until i have a need for it, don't call it: ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
+    ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
+    ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
 end
 
 function ShroudOnConsoleInput(type, player, message) 
@@ -127,6 +140,10 @@ function ShroudOnConsoleInput(type, player, message)
 end
 
 function ShroudOnUpdate()
+    if not _dataManagerInitialized then
+        ocx._dataManagerInitialize()
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F12") and not _uiShowToolbarToggleSent then
         --print('ctrl-shift-f12 DOWN')
         _uiShowToolbarToggleSent =  true
@@ -948,7 +965,7 @@ function ocx.calculateAttenuation2()
         --store this as the entry to use
         entryToUse = _xpTable[i]
     end
-    
+
     local xpThen = entryToUse[2]
     ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
 

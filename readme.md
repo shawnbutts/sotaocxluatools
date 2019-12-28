@@ -12,6 +12,9 @@
 
 ## Changelog
 
+### 1.2.3
+  * few minor bug fixes found during testing
+  
 ### 1.2.2 - 24 Dec 2019
   * persist attenuation information between sessions
   * use avatar name in persisted files so that multiple accounts on the same machine can play without clobbering each other
@@ -77,17 +80,11 @@ Normalize ShroudGetPlayerName() returning name[PVP] and name[AFK] or name, etc s
 ### 1.0.0 - 1.0.2
 Initial release and alpha phase bug fixes
 
-## Requested Features and known issues
-  * parse the local/zone chat logs to look for others in a pvp zone and display a list
-    * need more detail on what i should look for. Vesper?
-  * Show healing stats.
-    * need more detail about what type of stats to show, and some example log file entries with that data.
-  * possible to alert when hit with a debuff (poison for example?)
-    * give me a list of what types of debuffs you might expect
-  * (multiple) garden timer(s)
-  * todo: supply bundle - what do the log messages look like, for loot tracking?
-    * You received: item.
+## Requested Features
   * 3 countdown timers where you can add 30s at a time, and then start them
     * make them about the size of current toolbar button
   * harvest percentages (success vs fail, based on type)
-  * change persisted files to include player name to prevent multiple players on same machine/account from clobbering data
+  * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
+  * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
+  * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
+  * another loot filter to show "lifetime" values as opposed to just since last reset.

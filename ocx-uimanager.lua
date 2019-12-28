@@ -13,6 +13,7 @@ function ShroudOnStart() end
 -- REMOVE:END
 
 local _textureIds = {} --associative array of the loaded textures (key=filename (w/o extension))
+local _uiManagerInitialized = false
 
 local _toolbarShowing = false
 local _toolbarMoving = false
@@ -73,6 +74,14 @@ local _currentAttackerIdx = 1
 ocx._aggregateDamagePlayerName = nil
 
 function ocx._uiInitialize()
+    -- it can sometimes take a moment for the player name to be set by the system. this initialization code
+    -- requires it to be set before it will work, so don't initialize until the player name is set.
+    --print('playerName: ' .. tostring(ShroudGetPlayerName()))
+    local playerName = ShroudGetPlayerName()
+    if playerName == nil or playerName == 'none' or playerName == '' then
+        return
+    end
+
     --load all of the images
     _textureIds['ocx_black'] = ShroudLoadTexture('ocximages/ocx_black.png')
     _textureIds['ocx_black-50'] = ShroudLoadTexture('ocximages/ocx_black-50.png')
@@ -152,13 +161,12 @@ function ocx._uiInitialize()
     --initialize the aggregate stats values to show the current player
     _currentAttackerIdx = 1
     ocx._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
-end
 
-local _uiManagerInitialized = false
+    _uiManagerInitialized = true
+end
 
 function ShroudOnGUI()
     if not _uiManagerInitialized then
-        _uiManagerInitialized = true
         ocx._uiInitialize()
     end
 
@@ -595,8 +603,8 @@ function ocx._displayDailyStats()
     local x = _dailyStatsX or ShroudGetScreenX() - 205
     local y = _dailyStatsY or 270
 
-    local gold = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD]
-    local kills = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS]
+    local gold = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD] or 0
+    local kills = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS] or 0
 
     ShroudDrawTexture(x, y, 200, 55, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x+45, y, 150, 20, '<color=#1ac6ff>══ Daily Stats ══</color>')
