@@ -12,8 +12,8 @@
 
 ## Changelog
 
-### 1.2.3
-  * few minor bug fixes found during testing
+### 1.2.3 - 30 Dec 2019
+  * replaced the virtues window (which is no longer supported by Catnip) with a set of timer windows
   
 ### 1.2.2 - 24 Dec 2019
   * persist attenuation information between sessions

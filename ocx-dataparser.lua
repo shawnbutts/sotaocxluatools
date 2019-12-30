@@ -84,7 +84,7 @@ end
 
 function ShroudOnStart()
     -- setup repeating calls at various periods (1s, 5s, 10s)
-    -- until i have a need for it, don't call it: ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
+    ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
     ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
     ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
 end
@@ -164,13 +164,16 @@ function ShroudOnUpdate()
     end    
 end
 
--- --[[
---     Called once per second. 
---     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
--- ]]
--- function _fg_data_periodic_1s()
---     --print('1s timer')
--- end
+--[[
+    Called once per second. 
+    Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
+]]
+function _fg_data_periodic_1s()
+    local now = os.time(os.date("!*t"))
+    ocx._updateTimerValue(ocx.timer1, now)
+    ocx._updateTimerValue(ocx.timer2, now)
+    ocx._updateTimerValue(ocx.timer3, now)
+end
 
 --[[
     Called once every five seconds.
@@ -744,6 +747,20 @@ function ocx._incrementGoldCount(amount)
     ocx._saveDailyStats(amount + oldAmount, _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS])
 end
 
+function ocx._updateTimerValue(timer, now)
+    if timer.showing then
+        if timer.running then
+            local diffInSeconds = now - timer.startTimeS
+            local seconds = timer.timeS - diffInSeconds
+            timer.clockString = ocx.secondsToClock(seconds)
+
+            if seconds <= 0 then timer.running = false end
+        else
+            timer.clockString = ocx.secondsToClock(timer.timeS)
+        end
+    end
+end
+
 function ocx._loadDailyStats()
     --ShroudLuaPath
     --local file = io.open(ShroudLuaPath .. '/ocx/dailystats.dat','r')
@@ -966,6 +983,7 @@ function ocx.calculateAttenuation2()
         entryToUse = _xpTable[i]
     end
 
+    if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away 
     local xpThen = entryToUse[2]
     ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
 

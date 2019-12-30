@@ -70,6 +70,42 @@ local _attackDetailsX = nil
 local _attackDetailsY = nil
 local WINDOW_NAME_ATTACKDETAILS = 'attack_details'
 
+ocx.timer1 = {
+    name = 'timer1',
+    showing = false,
+    moving = false,
+    x = 200,
+    y = 200,
+    running = false,
+    timeS = 60,
+    startTimeS = nil,
+    clockString = ''
+}
+
+ocx.timer2 = {
+    name = 'timer2',
+    showing = false,
+    moving = false,
+    x = 450,
+    y = 200,
+    running = false,
+    timeS = 300,
+    startTimeS = nil,
+    clockString = ''
+}
+
+ocx.timer3 = {
+    name = 'timer3',
+    showing = false,
+    moving = false,
+    x = 700,
+    y = 200,
+    running = false,
+    timeS = 600,
+    startTimeS = nil,
+    clockString = ''
+}
+
 local _currentAttackerIdx = 1
 ocx._aggregateDamagePlayerName = nil
 
@@ -158,6 +194,24 @@ function ocx._uiInitialize()
         _attackDetailsShowing = windowState[WINDOW_NAME_ATTACKDETAILS][3]
     end
 
+    if windowState[ocx.timer1.name] ~= nil then
+        ocx.timer1.x = windowState[ocx.timer1.name][1]
+        ocx.timer1.y = windowState[ocx.timer1.name][2]
+        ocx.timer1.showing = windowState[ocx.timer1.name][3]
+    end
+
+    if windowState[ocx.timer2.name] ~= nil then
+        ocx.timer2.x = windowState[ocx.timer2.name][1]
+        ocx.timer2.y = windowState[ocx.timer2.name][2]
+        ocx.timer2.showing = windowState[ocx.timer2.name][3]
+    end
+    
+    if windowState[ocx.timer3.name] ~= nil then
+        ocx.timer3.x = windowState[ocx.timer3.name][1]
+        ocx.timer3.y = windowState[ocx.timer3.name][2]
+        ocx.timer3.showing = windowState[ocx.timer3.name][3]
+    end
+
     --initialize the aggregate stats values to show the current player
     _currentAttackerIdx = 1
     ocx._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
@@ -179,6 +233,9 @@ function ShroudOnGUI()
     if _lootWindowShowing then ocx._displayLootWindow() end
     if _dpsShowing then ocx._displayDps() end
     if _attackDetailsShowing then ocx._displayAttackDetails() end
+    if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
+    if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
+    if ocx.timer3.showing then ocx._displayTimer(ocx.timer3) end    
 end
 
 function ocx.areAttackDetailsDisplaying()
@@ -201,10 +258,20 @@ function ocx._displayToolbar()
         if _xpShowing then ocx.calculateAttenuation() end
         ocx._saveWindowState(WINDOW_NAME_XP, _xpX or 0, _xpY or 0, _xpShowing)
     end
-    if ShroudButton(x+58, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Virtues</size>', '') then
-        _virtuesShowing = not _virtuesShowing
-        ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX or 0, _virtuesY or 0, _virtuesShowing)
-    end
+    -- until virtues start to work again, don't bother having ui for it
+    -- if ShroudButton(x+58, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Virtues</size>', '') then
+    --     _virtuesShowing = not _virtuesShowing
+    --     ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX or 0, _virtuesY or 0, _virtuesShowing)
+    -- end
+    --instead, show the timers toggle
+    if ShroudButton(x+58, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Timers</size>', '') then
+        ocx.timer1.showing = not ocx.timer1.showing
+        ocx.timer2.showing = not ocx.timer2.showing
+        ocx.timer3.showing = not ocx.timer3.showing
+        ocx._saveWindowState(ocx.timer1.name, ocx.timer1.x, ocx.timer1.y, ocx.timer1.showing)
+        ocx._saveWindowState(ocx.timer2.name, ocx.timer2.x, ocx.timer2.y, ocx.timer2.showing)
+        ocx._saveWindowState(ocx.timer3.name, ocx.timer3.x, ocx.timer3.y, ocx.timer3.showing)
+    end    
     if ShroudButton(x+111, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Daily\nStats</size>', '') then
         _dailyStatsShowing = not _dailyStatsShowing
         ocx._saveWindowState(WINDOW_NAME_DAILYSTATS, _dailyStatsX or 0, _dailyStatsY or 0, _dailyStatsShowing)
@@ -624,6 +691,55 @@ function ocx._displayDailyStats()
         _dailyStatsX = ShroudMouseX - 176 -10
         _dailyStatsY = ShroudMouseY - 3 -10
     end      
+end
+
+function ocx._displayTimer(timer)
+    local x = timer.x
+    local y = timer.y
+    local w = 132
+    local h = 60
+
+    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
+
+    local PLAY = '\u{25BA}'
+    local STOP = '\u{25A0}'
+
+    --display the current time remaining
+    ShroudGUILabel(x+35, y+30, 100, 25, '<size=20>' .. timer.clockString .. '</size>')
+
+    --play/pause(stop)
+    local symbol
+    if timer.running then symbol = STOP else symbol = PLAY end
+    if ShroudButton(x+3, y+3, 20, 25, _textureIds['ocx_black'], symbol, '') == true then
+        timer.running = not timer.running
+
+        if timer.running then
+            timer.startTimeS = os.time(os.date("!*t"))
+        end
+    end
+
+    --add time
+    if ShroudButton(x+23, y+3, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
+        timer.timeS = timer.timeS + 30
+    end
+
+    --remove time
+    if ShroudButton(x+63, y+3, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
+        timer.timeS = timer.timeS - 30
+    end
+
+    --window movement
+    if ShroudButton(x+w-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+        timer.moving = not timer.moving
+
+        if not timer.moving then
+            ocx._saveWindowState(timer.name, timer.x, timer.y, timer.showing)
+        end
+    end
+    if timer.moving then
+        timer.x = ShroudMouseX - w+23 -10
+        timer.y = ShroudMouseY - 3 -10
+    end        
 end
 
 --[[

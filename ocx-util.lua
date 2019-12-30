@@ -36,6 +36,17 @@ function ocx.addCommasToNumber(n)
 end
 
 --[[
+    Lua doesn't have a built in modulous operator. This will provide that functionality.
+
+    This will give the result of a % b
+
+    @author https://stackoverflow.com/questions/9695697/lua-replacement-for-the-operator
+]]
+function ocx.mod(a, b)
+    return a - math.floor(a/b)*b
+end
+
+--[[
     when a critical hit happens, hidden control codes are being returned in the string (and they're numeric). 
     this will go past all that and return the final number, which is the actual number we want.
 
@@ -121,6 +132,27 @@ function ocx.toboolean(val)
         return val
     else
         return false
+    end
+end
+
+--[[
+    Turn a value from the number of seconds into a clock value.
+    For example, 300 seconds will be converted to 05:00.
+
+    @param seconds how many seconds
+    @return the clock value of the input
+
+    Adapted from these solutions:
+      * https://gist.github.com/jesseadams/791673
+      * https://stackoverflow.com/questions/45364628/lua-4-script-to-convert-seconds-elapsed-to-days-hours-minutes-seconds
+]]
+function ocx.secondsToClock(seconds)
+    if seconds <= 0 then
+        return '00:00'
+    else
+        local minutes = math.floor(ocx.mod(seconds,3600)/60)
+        local seconds = math.floor(ocx.mod(seconds,60))
+        return string.format("%02d:%02d",minutes,seconds)
     end
 end
 
