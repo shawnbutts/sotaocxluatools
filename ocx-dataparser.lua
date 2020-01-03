@@ -126,6 +126,7 @@ function ShroudOnConsoleInput(type, player, message)
 
     elseif type == 'Loot' then
         if string.find(msg, 'harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
+            --something picked up during harvesting or looting
             ocx._checkLoot(msg)
 
         elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
@@ -134,10 +135,9 @@ function ShroudOnConsoleInput(type, player, message)
             ocx._incrementGoldCount(amount)
         end
 
-    --TODO: farming should also count as loot; it is in this form:
-    --[[
-        
-    ]]
+    elseif type == 'Inventory' and string.find(msg, 'added to inventory') ~= nil then
+        --something picked up during farming
+        ocx._checkLoot(msg)
 
     else
         --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)

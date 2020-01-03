@@ -14,6 +14,7 @@
 
 ### 1.2.4 - TBD
   * added a stopwatch toggle to the timers so they can either count up or down
+  * bug fix: farmed items weren't being tracked by the loot window
 
 ### 1.2.3 - 30 Dec 2019
   * replaced the virtues window (which is no longer supported by Catnip) with a set of timer windows
