@@ -134,6 +134,11 @@ function ShroudOnConsoleInput(type, player, message)
             ocx._incrementGoldCount(amount)
         end
 
+    --TODO: farming should also count as loot; it is in this form:
+    --[[
+        
+    ]]
+
     else
         --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
     end
@@ -750,11 +755,17 @@ end
 function ocx._updateTimerValue(timer, now)
     if timer.showing then
         if timer.running then
-            local diffInSeconds = now - timer.startTimeS
-            local seconds = timer.timeS - diffInSeconds
-            timer.clockString = ocx.secondsToClock(seconds)
+            if timer.timer then
+                local diffInSeconds = now - timer.startTimeS
+                local seconds = timer.timeS - diffInSeconds
+                timer.clockString = ocx.secondsToClock(seconds)
 
-            if seconds <= 0 then timer.running = false end
+                if seconds <= 0 then timer.running = false end
+            else
+                -- stopwatch
+                local diffInSeconds = now - timer.startTimeS
+                timer.clockString = ocx.secondsToClock(diffInSeconds)
+            end
         else
             timer.clockString = ocx.secondsToClock(timer.timeS)
         end

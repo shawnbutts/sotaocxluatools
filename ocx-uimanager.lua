@@ -77,7 +77,9 @@ ocx.timer1 = {
     x = 200,
     y = 200,
     running = false,
+    timer = true,
     timeS = 60,
+    origTimeS = 60,
     startTimeS = nil,
     clockString = ''
 }
@@ -89,7 +91,9 @@ ocx.timer2 = {
     x = 450,
     y = 200,
     running = false,
+    timer = true,
     timeS = 300,
+    origTimeS = 300,
     startTimeS = nil,
     clockString = ''
 }
@@ -101,7 +105,9 @@ ocx.timer3 = {
     x = 700,
     y = 200,
     running = false,
+    timer = true,
     timeS = 600,
+    origTimeS = 600,
     startTimeS = nil,
     clockString = ''
 }
@@ -703,6 +709,8 @@ function ocx._displayTimer(timer)
 
     local PLAY = '\u{25BA}'
     local STOP = '\u{25A0}'
+    local UP = '\u{25B2}'
+    local DOWN = '\u{25BC}'
 
     --display the current time remaining
     ShroudGUILabel(x+35, y+30, 100, 25, '<size=20>' .. timer.clockString .. '</size>')
@@ -710,7 +718,7 @@ function ocx._displayTimer(timer)
     --play/pause(stop)
     local symbol
     if timer.running then symbol = STOP else symbol = PLAY end
-    if ShroudButton(x+3, y+3, 20, 25, _textureIds['ocx_black'], symbol, '') == true then
+    if ShroudButton(x+3, y+3, 23, 25, _textureIds['ocx_black'], symbol, '') == true then
         timer.running = not timer.running
 
         if timer.running then
@@ -718,13 +726,28 @@ function ocx._displayTimer(timer)
         end
     end
 
+    --up/down (toggle between timer (down) and stopwatch (up))
+    local direction
+    if timer.timer then direction = DOWN else direction = UP end
+    if ShroudButton(x+3, y+31, 23, 25, _textureIds['ocx_black'], direction, '') == true then
+        timer.timer = not timer.timer
+
+        if not timer.timer then
+            --set time to 0
+            timer.startTimeS = os.time(os.date("!*t"))
+            timer.timeS = 0
+        else
+            timer.timeS = timer.origTimeS
+        end
+    end
+
     --add time
-    if ShroudButton(x+23, y+3, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
+    if ShroudButton(x+26, y+3, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
         timer.timeS = timer.timeS + 30
     end
 
     --remove time
-    if ShroudButton(x+63, y+3, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
+    if ShroudButton(x+66, y+3, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
         timer.timeS = timer.timeS - 30
     end
 

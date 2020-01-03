@@ -150,9 +150,14 @@ function ocx.secondsToClock(seconds)
     if seconds <= 0 then
         return '00:00'
     else
+        local hours = math.floor(ocx.mod(seconds, 86400)/3600)
         local minutes = math.floor(ocx.mod(seconds,3600)/60)
         local seconds = math.floor(ocx.mod(seconds,60))
-        return string.format("%02d:%02d",minutes,seconds)
+        if hours > 0 then
+            return string.format("%02d:%02d:%02d", hours, minutes, seconds)
+        else
+            return string.format("%02d:%02d", minutes, seconds)
+        end
     end
 end
 

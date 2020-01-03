@@ -12,6 +12,9 @@
 
 ## Changelog
 
+### 1.2.4 - TBD
+  * added a stopwatch toggle to the timers so they can either count up or down
+
 ### 1.2.3 - 30 Dec 2019
   * replaced the virtues window (which is no longer supported by Catnip) with a set of timer windows
   
@@ -81,10 +84,9 @@ Normalize ShroudGetPlayerName() returning name[PVP] and name[AFK] or name, etc s
 Initial release and alpha phase bug fixes
 
 ## Requested Features
-  * 3 countdown timers where you can add 30s at a time, and then start them
-    * make them about the size of current toolbar button
   * harvest percentages (success vs fail, based on type)
   * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
   * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
   * another loot filter to show "lifetime" values as opposed to just since last reset.
+  * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
