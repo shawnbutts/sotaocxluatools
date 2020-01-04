@@ -12,7 +12,7 @@
 
 ## Changelog
 
-### 1.2.4 - TBD
+### 1.2.4 - 4 Jan 2020
   * added a stopwatch toggle to the timers so they can either count up or down
   * bug fix: farmed items weren't being tracked by the loot window
 
@@ -91,3 +91,13 @@ Initial release and alpha phase bug fixes
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
   * another loot filter to show "lifetime" values as opposed to just since last reset.
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
+  * pet damage to DPS window
+  * rearrange all the files to be under one subtree: ocx (except the main lua file of course). 
+    * ocx/ (where all the .dat files will go)
+    * ocx/images/* (where all the image files will go)
+  * gives timers a title, and have a way to rename them
+    * !renametimer [id] [title]
+      * !renametimer 1 Troll
+      * !renametimer 2 Atten
+  * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
+  * gold per hour by zone
