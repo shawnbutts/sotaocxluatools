@@ -1,5 +1,11 @@
 --[[
     Common Helper Methods
+
+    API docs: 
+      * Atos: https://docs.google.com/document/d/1B24KOsc8dT-VZluxPMo3UgBPjyoCCT3IHMmDsT2kxUM/edit
+      * DC: https://docs.google.com/spreadsheets/d/1zmuAF9Wf8jWfSxjfWCCC-NspDbWGNkvDvlyghB_fexM/edit#gid=634347005
+
+      to view all exposed functions: for n in pairs(_G) do print(n) end
 ]]
 ocx = ocx or {}
 -- REMOVE:BEGIN

@@ -15,7 +15,7 @@ function ShroudOnStart() end
 local _textureIds = {} --associative array of the loaded textures (key=filename (w/o extension))
 local _uiManagerInitialized = false
 
-local _toolbarShowing = false
+local _toolbarShowing = true
 local _toolbarMoving = false
 local _toolbarX = nil
 local _toolbarY = nil
@@ -124,22 +124,24 @@ function ocx._uiInitialize()
         return
     end
 
+    --print('scene name: ' .. ShroudGetCurrentSceneName())
+
     --load all of the images
-    _textureIds['ocx_black'] = ShroudLoadTexture('ocximages/ocx_black.png')
-    _textureIds['ocx_black-50'] = ShroudLoadTexture('ocximages/ocx_black-50.png')
-    _textureIds['ocx_book_of_truth'] = ShroudLoadTexture('ocximages/ocx_book_of_truth.png')
-    _textureIds['ocx_candle_of_love'] = ShroudLoadTexture('ocximages/ocx_candle_of_love.png')
-    _textureIds['ocx_bell_of_courage'] = ShroudLoadTexture('ocximages/ocx_bell_of_courage.png')
-    _textureIds['ocx_earth'] = ShroudLoadTexture('ocximages/ocx_earth.png')
-    _textureIds['ocx_air'] = ShroudLoadTexture('ocximages/ocx_air.png')
-    _textureIds['ocx_fire'] = ShroudLoadTexture('ocximages/ocx_fire.png')
-    _textureIds['ocx_water'] = ShroudLoadTexture('ocximages/ocx_water.png')
-    _textureIds['ocx_sun'] = ShroudLoadTexture('ocximages/ocx_sun.png')
-    _textureIds['ocx_moon'] = ShroudLoadTexture('ocximages/ocx_moon.png')
-    _textureIds['ocx_life'] = ShroudLoadTexture('ocximages/ocx_life.png')
-    _textureIds['ocx_death'] = ShroudLoadTexture('ocximages/ocx_death.png')
-    _textureIds['ocx_chaos'] = ShroudLoadTexture('ocximages/ocx_chaos.png')
-    _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocximages/ocx_attenuated.png')
+    _textureIds['ocx_black'] = ShroudLoadTexture('ocx/images/ocx_black.png')
+    _textureIds['ocx_black-50'] = ShroudLoadTexture('ocx/images/ocx_black-50.png')
+    _textureIds['ocx_book_of_truth'] = ShroudLoadTexture('ocx/images/ocx_book_of_truth.png')
+    _textureIds['ocx_candle_of_love'] = ShroudLoadTexture('ocx/images/ocx_candle_of_love.png')
+    _textureIds['ocx_bell_of_courage'] = ShroudLoadTexture('ocx/images/ocx_bell_of_courage.png')
+    _textureIds['ocx_earth'] = ShroudLoadTexture('ocx/images/ocx_earth.png')
+    _textureIds['ocx_air'] = ShroudLoadTexture('ocx/images/ocx_air.png')
+    _textureIds['ocx_fire'] = ShroudLoadTexture('ocx/images/ocx_fire.png')
+    _textureIds['ocx_water'] = ShroudLoadTexture('ocx/images/ocx_water.png')
+    _textureIds['ocx_sun'] = ShroudLoadTexture('ocx/images/ocx_sun.png')
+    _textureIds['ocx_moon'] = ShroudLoadTexture('ocx/images/ocx_moon.png')
+    _textureIds['ocx_life'] = ShroudLoadTexture('ocx/images/ocx_life.png')
+    _textureIds['ocx_death'] = ShroudLoadTexture('ocx/images/ocx_death.png')
+    _textureIds['ocx_chaos'] = ShroudLoadTexture('ocx/images/ocx_chaos.png')
+    _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
 
     --load all of the window state from disk
     local windowState = ocx._loadWindowState()
@@ -228,6 +230,10 @@ end
 function ShroudOnGUI()
     if not _uiManagerInitialized then
         ocx._uiInitialize()
+
+        --just because initialize was called doesn't mean it was initialized. it can sometimes take a 
+        -- second or so for things to settle. thus, check again and return if not yet initialized
+        if not _uiManagerInitialized then return end
     end
 
     if _toolbarShowing then ocx._displayToolbar() end

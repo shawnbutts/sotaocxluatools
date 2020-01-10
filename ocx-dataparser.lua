@@ -1044,7 +1044,7 @@ end
 
     <LuaPath>/ocx/<windowName-playerName>.dat
 
-    where playerName will be the players name, but with all spaces removoed.
+    where playerName will be the players name, but with all spaces removed.
 ]]
 function ocx._getFileName(windowName)
     local playerName = ocx._getPlayerName(ShroudGetPlayerName())

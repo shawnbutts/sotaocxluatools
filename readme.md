@@ -12,6 +12,10 @@
 
 ## Changelog
 
+### 1.2.5 - TBD
+  * show toolbar by default (new users see nothing when first loading the script)
+  * change the images directory to be underneath "ocx". the old ocximages directory may be safely deleted
+
 ### 1.2.4 - 4 Jan 2020
   * added a stopwatch toggle to the timers so they can either count up or down
   * bug fix: farmed items weren't being tracked by the loot window
@@ -85,19 +89,24 @@ Normalize ShroudGetPlayerName() returning name[PVP] and name[AFK] or name, etc s
 Initial release and alpha phase bug fixes
 
 ## Requested Features
-  * harvest percentages (success vs fail, based on type)
   * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
   * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
-  * another loot filter to show "lifetime" values as opposed to just since last reset.
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
   * pet damage to DPS window
-  * rearrange all the files to be under one subtree: ocx (except the main lua file of course). 
-    * ocx/ (where all the .dat files will go)
-    * ocx/images/* (where all the image files will go)
   * gives timers a title, and have a way to rename them
     * !renametimer [id] [title]
       * !renametimer 1 Troll
       * !renametimer 2 Atten
   * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
   * gold per hour by zone
+  * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
+  * dot window:
+    * show what dots are currently on you (poison, rend, torpid, etc)
+  * update dps to have different sliding windows: 30s, 1m, 2m, 5m
+
+## Backlog - features not yet possible (at least not without 'kludging' or 'guessing')
+  * harvest percentages (success vs fail, based on type)
+    * can't be done because there's no way to differentiate between one harvest and another or even one harvest with meticulous collections.
+    * the logs look like: "You harvested an item...". It would have to be guesswork based on timestamps and delays between items
+    * plus when there's a failure, it just says "Harvest Failed" - without any indications of what type of harvest it was
