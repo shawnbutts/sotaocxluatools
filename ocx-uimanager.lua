@@ -81,7 +81,10 @@ ocx.timer1 = {
     timeS = 60,
     origTimeS = 60,
     startTimeS = nil,
-    clockString = ''
+    clockString = '',
+    titleKey = 'timer1Title',
+    titlePrefix = '1: ',
+    defaultTitle = 'Timer 1'
 }
 
 ocx.timer2 = {
@@ -95,7 +98,10 @@ ocx.timer2 = {
     timeS = 300,
     origTimeS = 300,
     startTimeS = nil,
-    clockString = ''
+    clockString = '',
+    titleKey = 'timer2Title',
+    titlePrefix = '2: ',
+    defaultTitle = 'Timer 2'
 }
 
 ocx.timer3 = {
@@ -109,7 +115,10 @@ ocx.timer3 = {
     timeS = 600,
     origTimeS = 600,
     startTimeS = nil,
-    clockString = ''
+    clockString = '',
+    titleKey = 'timer3Title',
+    titlePrefix = '3: ',
+    defaultTitle = 'Timer 3'
 }
 
 local _currentAttackerIdx = 1
@@ -709,7 +718,7 @@ function ocx._displayTimer(timer)
     local x = timer.x
     local y = timer.y
     local w = 132
-    local h = 60
+    local h = 85
 
     ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
 
@@ -718,13 +727,15 @@ function ocx._displayTimer(timer)
     local UP = '\u{25B2}'
     local DOWN = '\u{25BC}'
 
-    --display the current time remaining
-    ShroudGUILabel(x+35, y+30, 100, 25, '<size=20>' .. timer.clockString .. '</size>')
+    --display the title and current time remaining
+    local title = ocx.config[timer.titleKey] or timer.defaultTitle
+    ShroudGUILabel(x+5, y, 150, 20, '<color=#1ac6ff> ' .. timer.titlePrefix ..  ocx.truncateWithElipsis(title, 15) .. ' </color>')
+    ShroudGUILabel(x+35, y+50, 100, 25, '<size=20>' .. timer.clockString .. '</size>')
 
     --play/pause(stop)
     local symbol
     if timer.running then symbol = STOP else symbol = PLAY end
-    if ShroudButton(x+3, y+3, 23, 25, _textureIds['ocx_black'], symbol, '') == true then
+    if ShroudButton(x+3, y+23, 23, 25, _textureIds['ocx_black'], symbol, '') == true then
         timer.running = not timer.running
 
         if timer.running then
@@ -735,7 +746,7 @@ function ocx._displayTimer(timer)
     --up/down (toggle between timer (down) and stopwatch (up))
     local direction
     if timer.timer then direction = DOWN else direction = UP end
-    if ShroudButton(x+3, y+31, 23, 25, _textureIds['ocx_black'], direction, '') == true then
+    if ShroudButton(x+3, y+51, 23, 25, _textureIds['ocx_black'], direction, '') == true then
         timer.timer = not timer.timer
 
         if not timer.timer then
@@ -748,12 +759,12 @@ function ocx._displayTimer(timer)
     end
 
     --add time
-    if ShroudButton(x+26, y+3, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
+    if ShroudButton(x+26, y+23, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
         timer.timeS = timer.timeS + 30
     end
 
     --remove time
-    if ShroudButton(x+66, y+3, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
+    if ShroudButton(x+66, y+23, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
         timer.timeS = timer.timeS - 30
     end
 

@@ -65,6 +65,9 @@ ocx.poolInfo = ''
 --the actual percentage of attenuation
 ocx.percentToAttenuation = 0
 
+--hold various configuration properties
+ocx.config = {}
+
 function ocx._dataManagerInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
     -- requires it to be set before it will work, so don't initialize until the player name is set.
@@ -78,6 +81,7 @@ function ocx._dataManagerInitialize()
     ocx._loadDailyStats()
     ocx._loadLoot()
     ocx._loadXp()
+    ocx._loadConfig()
 
     _dataManagerInitialized = true
 end
@@ -122,6 +126,25 @@ function ShroudOnConsoleInput(type, player, message)
         elseif string.find(msg, '!resetloot') ~= nil then
             local loot = string.match(msg, '!resetloot (.*)')
             ocx._resetLoot(loot)
+
+        elseif string.find(msg, '!renametimer') ~= nil then
+            local timerNum, timerTitle = string.match(msg, '(%d+) (.*)')
+            --print("#: ", timerNum, ", title: ", timerTitle)
+            local timerTitleChanged = false
+            if timerNum == '1' then 
+                ocx.config['timer1Title'] = timerTitle
+                timerTitleChanged = true
+            elseif timerNum == '2' then 
+                ocx.config['timer2Title'] = timerTitle
+                timerTitleChanged = true
+            elseif timerNum == '3' then 
+                ocx.config['timer3Title'] = timerTitle
+                timerTitleChanged = true
+            end
+            if timerTitleChanged then
+                ocx.saveConfig()
+            end
+            
         end
 
     elseif type == 'Loot' then
@@ -845,7 +868,8 @@ function ocx._getPlayerName(playerName)
     if playerName:find('%[') == nil then
         return playerName
     else
-        return playerName:match('(.*)%[.*')
+        --return playerName:match('(.*)%[.*') <- this doesn't work if there are multiple [] in the name, such as Feldon[PVP][AFK]
+        return playerName:sub(1, playerName:find('%[') - 1)
     end
 end
 
@@ -1036,6 +1060,25 @@ function ocx._loadXp()
         end
         file:close()
     end
+end
+
+function ocx._loadConfig()
+    local file = io.open(ocx._getFileName('config'), 'r')
+    if file ~= nil then
+        for line in file:lines() do
+            local key, val = string.match(line, '(.*)=(.*)')
+            ocx.config[key] = val
+        end
+        file:close()
+    end
+end
+
+function ocx.saveConfig()
+    local file = io.open(ocx._getFileName('config'), 'w')
+    for key, val in pairs(ocx.config) do
+        file:write(key .. '=' .. val .. '\n')
+    end
+    file:close()
 end
 
 --[[

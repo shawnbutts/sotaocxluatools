@@ -9,12 +9,15 @@
     * *loot is case sensitive*
   * "!removeloot [name]" will stop tracking the given loot type
   * "!resetloot [all|name]" will reset either all tracked loot, or just the given loot type
+  * "!renametimer [timerNumber] [title]" will change the title of a timer. TimerNumber is either 1, 2 or 3.
 
 ## Changelog
 
-### 1.2.5 - TBD
-  * show toolbar by default (new users see nothing when first loading the script)
+### 1.2.5 - 12 Jan 2020
+  * You can now set the title of the timers, via the "!renametimer" command
+  * show toolbar by default (otherwise new users see nothing when first loading the script)
   * change the images directory to be underneath "ocx". the old ocximages directory may be safely deleted
+  * bug fix: if your player name had two or more substates, it wouldn't find the name correctly and config files wouldn't load. ('Feldon[PVP][AFK]', for example)
 
 ### 1.2.4 - 4 Jan 2020
   * added a stopwatch toggle to the timers so they can either count up or down
@@ -94,10 +97,6 @@ Initial release and alpha phase bug fixes
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
   * pet damage to DPS window
-  * gives timers a title, and have a way to rename them
-    * !renametimer [id] [title]
-      * !renametimer 1 Troll
-      * !renametimer 2 Atten
   * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
   * gold per hour by zone
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
