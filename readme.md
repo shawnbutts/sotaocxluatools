@@ -1,17 +1,25 @@
 # OCX Lua script Change Log
 
 ## Commands
-  * "left-shift, left-control, f12" will toggle the toolbar on and off
+  * "!ocxhelp" will show the commands in the lua console
+  * "left-control, left-shift, f12" will toggle the toolbar on and off
   * while aggregate attack stats are showing, you can press left/right arrow keys to cycle which player's damage is showing
   * "!addgold [amount]" will manually add gold to your daily count.  This is to account for things like vendor sales, the oracle, quest completions, etc. that
     give gold but don't show an entry in the logs.
-  * "!addloot [name]" will begin tracking the given loot type (example: !addloot Gold Ore)
+  * "!addloot [type]" will begin tracking the given loot type (example: !addloot Gold Ore)
     * *loot is case sensitive*
-  * "!removeloot [name]" will stop tracking the given loot type
-  * "!resetloot [all|name]" will reset either all tracked loot, or just the given loot type
+  * "!removeloot [type]" will stop tracking the given loot type
+  * "!resetloot [all|type]" will reset either all tracked loot, or just the given loot type
   * "!renametimer [timerNumber] [title]" will change the title of a timer. TimerNumber is either 1, 2 or 3.
 
 ## Changelog
+
+### 1.2.6 - 15 Jan 2020
+  * enhanced the DPS window to allow changing the sliding window time. you can now select 30 seconds, 5 minutes (the default), 30 minutes, or 1 hour
+  * new command, "!ocxhelp" will show the commands in the lua console
+  * removed a debug message which was cluttering the lua tab
+  * bug fix: some looted items (those with parenthesis, like supply bundles) would not work in the loot tracker
+  * increased the width of the loot window by 20px to show a few more characters on long loot names
 
 ### 1.2.5 - 12 Jan 2020
   * You can now set the title of the timers, via the "!renametimer" command
@@ -102,7 +110,6 @@ Initial release and alpha phase bug fixes
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
-  * update dps to have different sliding windows: 30s, 1m, 2m, 5m
 
 ## Backlog - features not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)

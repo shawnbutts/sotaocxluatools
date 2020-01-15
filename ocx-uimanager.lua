@@ -411,6 +411,14 @@ function ocx._displayLootWindow()
     local x = _lootX or ShroudGetScreenX()-205
     local y = _lootY or 330
 
+    --if x+width > screen width, move the window over 
+    -- (i resized it and so if someone had it on the edge, it could be cut off and they would be unable to reach the movement button)
+    if x + 220 > ShroudGetScreenX() then
+        local howMuchOver = x + 220 - ShroudGetScreenX()
+        x = x - howMuchOver
+        ocx._saveWindowState(WINDOW_NAME_LOOT, x, y, _lootWindowShowing)
+    end
+
     local rowHeight = 0
     if #ocx._tblLoot == 0 then
         rowHeight = 26
@@ -426,8 +434,8 @@ function ocx._displayLootWindow()
         rowHeight = 16
     end
 
-    ShroudDrawTexture(x, y, 200, rowHeight*(#ocx._tblLoot+1), _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+60, y, 196, 20, '<color=#1ac6ff>══ Loot ══</color>')
+    ShroudDrawTexture(x, y, 220, rowHeight*(#ocx._tblLoot+1), _textureIds['ocx_black-50'], StretchToFit)
+    ShroudGUILabel(x+70, y, 196, 20, '<color=#1ac6ff>══ Loot ══</color>')
 
     local valToDisplay
     if  #ocx._tblLoot == _oldLootTableSize and ocx._oldLootDisplayVal ~= nil then
@@ -435,7 +443,7 @@ function ocx._displayLootWindow()
     else
         local val = {}
         for i=1, #ocx._tblLoot do
-            local lootType = ocx.truncateWithElipsis(ocx._tblLoot[i][1], 15)
+            local lootType = ocx.truncateWithElipsis(ocx._tblLoot[i][1], 18)
             table.insert(val, ocx._tblLoot[i][2] .. '\t' ..lootType .. '\n')
         end
         _oldLootTableSize = #ocx._tblLoot
@@ -444,7 +452,7 @@ function ocx._displayLootWindow()
     end
     ShroudGUILabel(x+10, y+16, 196, rowHeight*#ocx._tblLoot, valToDisplay)
 
-    if ShroudButton(x+175, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+195, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _lootWindowMoving = not _lootWindowMoving
 
         if not _lootWindowMoving then
@@ -453,21 +461,44 @@ function ocx._displayLootWindow()
     end
 
     if _lootWindowMoving then
-        _lootX = ShroudMouseX - 175 -10
+        _lootX = ShroudMouseX - 195 -10
         _lootY = ShroudMouseY - 3 -10
     end
 end
-
---local numDpsRecalculations = 0
 
 function ocx._displayDps()
     local maxRowsToDisplay = 8
     local x = _dpsX or ShroudGetScreenX()-305
     local y = _dpsY or 5
 
-    ShroudDrawTexture(x, y, 300, 150, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+95, y, 296, 20, '<color=#1ac6ff>══ DPS Meter ══</color>')
-  
+    ShroudDrawTexture(x, y, 300, 155, _textureIds['ocx_black-50'], StretchToFit)
+    ShroudGUILabel(x+15, y, 296, 20, '<color=#1ac6ff>══ DPS Meter ══</color>')
+
+    --buttons to change the sliding window time
+    local slidingWindowButtonTextColor
+    local slidingWindowButtonSelectedColor = 'yellow'
+
+    if ocx.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+    if ShroudButton(x+130, y+5, 35, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
+        ocx.dpsSlidingWindowS = 30
+        ocx.calculateDps()
+    end
+    if ocx.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+    if ShroudButton(x+170, y+5, 30, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
+        ocx.dpsSlidingWindowS = 300
+        ocx.calculateDps()
+    end
+    if ocx.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+    if ShroudButton(x+205, y+5, 35, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
+        ocx.dpsSlidingWindowS = 1800
+        ocx.calculateDps()
+    end
+    if ocx.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+    if ShroudButton(x+245, y+5, 25, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
+        ocx.dpsSlidingWindowS = 3600
+        ocx.calculateDps()
+    end
+
     local val = ''
     if #ocx._tblDps > 0 then
         if ocx._lastDpsVal == nil then
@@ -478,14 +509,11 @@ function ocx._displayDps()
                 val = val .. '<size=6>' .. tbl[ocx.IDX_DPS_PROGRESS] .. '</size> ' .. tbl[ocx.IDX_DPS_DPS] .. '\t' .. attackerName .. '\n'
             end  
             ocx._lastDpsVal = val
-            --numDpsRecalculations = numDpsRecalculations + 1
         else
             val = ocx._lastDpsVal  
         end 
-        ShroudGUILabel(x+10, y+20, 296, 400, val)
+        ShroudGUILabel(x+10, y+25, 296, 400, val)
     end
-    --ShroudGUILabel(200, 300, 200, 20, '#dpsRecalculations: ' .. numDpsRecalculations)
-    --ShroudGUILabel(200, 320, 200, 20, '#ocx._tblDps: ' .. #ocx._tblDps)
 
     if ShroudButton(x+275, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _dpsWindowMoving = not _dpsWindowMoving
@@ -821,7 +849,6 @@ function ocx._loadWindowState()
     local yPos = nil
     local windowState = {}
 
-    --file = io.open(ShroudLuaPath .. '/ocx/windowstate.dat','r')
     local file = io.open(ocx._getFileName('windowstate'), 'r')
     if file ~= nil then
         for line in file:lines() do

@@ -44,7 +44,8 @@ ocx._tblDps = {}
 ocx.IDX_DPS_ATTACKER = 1
 ocx.IDX_DPS_PROGRESS = 2
 ocx.IDX_DPS_DPS = 3
-local DPS_WINDOW_S = 300 -- use a 5 minute sliding window when calculating DPS
+--the current value for number of seconds to use for the sliding window when calculating DPS
+ocx.dpsSlidingWindowS = 300
 
 local _uiShowToolbarToggleSent = false
 local _dataManagerInitialized = false
@@ -91,6 +92,10 @@ function ShroudOnStart()
     ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
     ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
     ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
+
+    ShroudConsoleLog('╔═══════════════════════════════╗')
+    ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
+    ShroudConsoleLog('╚═══════════════════════════════╝')
 end
 
 function ShroudOnConsoleInput(type, player, message) 
@@ -99,7 +104,7 @@ function ShroudOnConsoleInput(type, player, message)
     --msg = string.match(message, '.*: (.*)')
     msg = string.sub(message, string.find(message, ':')+2)
 
-    print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+    --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
 
     if type == 'CombatSelf' or type == 'CombatParty' then      
         if string.find(msg, 'slain') ~= nil then
@@ -144,7 +149,24 @@ function ShroudOnConsoleInput(type, player, message)
             if timerTitleChanged then
                 ocx.saveConfig()
             end
-            
+
+        elseif string.find(msg, '!ocxhelp') ~= nil then
+            local CMD_COL = '1E90FF'
+            local DESC_COL = 'E65722'
+            local DIV_COL = '008040'
+            local ARG_COL = 'B8860B'
+            ShroudConsoleLog('')
+            ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + F12[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Toolbar[-]')
+            ShroudConsoleLog('')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!addgold[-] [' .. ARG_COL .. ']\[amount\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']manually add gold to your daily count[-]')
+            ShroudConsoleLog('')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!addloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']begin tracking the given loot type[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!removeloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']stop tracking the given loot type[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for given loot type[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot all[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for all loot types[-]')
+            ShroudConsoleLog('')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!renametimer[-] [' .. ARG_COL .. ']\[timerNumber\] \[title\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']change the title of a timer[-]')
+            ShroudConsoleLog('')
         end
 
     elseif type == 'Loot' then
@@ -210,7 +232,7 @@ end
 function _fg_data_periodic_5s()
     --print('5s timer')
     ocx._calculatePlayerAttackStats(ocx._getPlayerName(ShroudGetPlayerName()))
-    ocx._calculateDps()
+    ocx.calculateDps()
 end
 
 --[[
@@ -425,7 +447,7 @@ function ocx._calculatePlayerDamage(tblDamage, tblAttackRow)
     end
 end
 
-function ocx._calculateDps()
+function ocx.calculateDps()
     local result, err = pcall(ocx._calculateDp2s)
     if err then
         print(err)
@@ -434,7 +456,6 @@ end
 
 function ocx._calculateDp2s()
     local numAttacks = #_tblAttacks
-    --ConsoleLog('ocx._calculateDps, #attacks: ' .. numAttacks)
 
     if numAttacks > 0 then 
 
@@ -444,6 +465,8 @@ function ocx._calculateDp2s()
         local t_now = os.time(os.date("!*t"))
         local oldestTimestamp = t_now
 
+--local numAttacksInWindow = 0
+
         for i=1, numAttacks do
             local attackTbl = _tblAttacks[i]
             local attacker = attackTbl[IDX_ATTACKER]
@@ -451,7 +474,8 @@ function ocx._calculateDp2s()
             local t_then = attackTbl[IDX_TIMESTAMP]
 
             --see if the attack is within the DPS sliding window
-            if t_now - t_then <= DPS_WINDOW_S then 
+            if t_now - t_then <= ocx.dpsSlidingWindowS then 
+-- numAttacksInWindow = numAttacksInWindow + 1
                 --track oldest timestamp 
                 oldestTimestamp = math.min(oldestTimestamp, t_then)
     
@@ -467,11 +491,12 @@ function ocx._calculateDp2s()
                 end
             end
         end
+-- print("# attacks in window: " .. numAttacksInWindow .. ", window: " .. ocx.dpsSlidingWindowS)
 
         --find who has the most damage
 
         -- calculate max dps of all the attackers
-        local timeToUseForDps = math.min(DPS_WINDOW_S, t_now - oldestTimestamp)
+        local timeToUseForDps = math.min(ocx.dpsSlidingWindowS, t_now - oldestTimestamp)
         local maxDps = maxDamage / timeToUseForDps
 
         --a table to hold the final calculated dps that can be sorted
@@ -505,7 +530,17 @@ function ocx._checkLoot(message)
         --ConsoleLog('quantity: 1')
 
         local b, _ = string.find(message, '(', nil, true)
-        local e, _ = string.find(message, ')', nil, true)
+
+        --special case: sometimes it can end in multiple ), which messes up the parsing
+        --ex: You looted an item (Supply Bundle (Yellow)).
+        local e
+        if string.find(message, '))') ~= nil then
+            e, _ = string.find(message, '))', nil, true)
+            e = e + 1   
+        else
+            e, _ = string.find(message, ')', nil, true)
+        end
+        
         item = string.sub(message, b+1, e-1)
 
     else
@@ -1033,9 +1068,20 @@ function ocx.calculateAttenuation2()
 end
 
 function ocx._saveXp()
+    local result, err = pcall(ocx._saveXp2)
+    if err then
+        print(err)
+    end
+end
+
+function ocx._saveXp2()
     local timeMinus1Hour = os.time(os.date("!*t")) - 3600
 
-    --file = io.open(ShroudLuaPath .. '/ocx/xp.dat','w')
+    --print('ShroudGetPlayerName: ' .. tostring(ShroudGetPlayerName()))
+    --print('_getPlayerName: ' ..  ocx._getPlayerName(ShroudGetPlayerName()))
+    --print('adjustedPlayerName: ' .. ocx._getPlayerName(ShroudGetPlayerName()):gsub(' ', ''))
+    --print('final xp filename: ' .. ocx._getFileName('xp'))
+
     local file = io.open(ocx._getFileName('xp'), 'w')
 
     for i=1, #_xpTable, 1 do
@@ -1050,7 +1096,6 @@ function ocx._saveXp()
 end
 
 function ocx._loadXp()
-    --local file = io.open(ShroudLuaPath .. '/ocx/xp.dat','r')
     local file = io.open(ocx._getFileName('xp'), 'r')
 
     if file ~= nil then
