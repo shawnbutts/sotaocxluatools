@@ -52,12 +52,13 @@ local _dataManagerInitialized = false
 
 --for attack detail information
 ocx.damageDealtNames = 'TBD'
-ocx.damageDealtStats = 'TBD'
+ocx.damageDealtStats1 = ''
+ocx.damageDealtStats2 = ''
 ocx.damageReceivedNames = 'TBD'
-ocx.damageReceivedStats = 'TBD'
---idx 1: # rows
---idx 2: {givenNames, givenValues, takenNames, takenValues}
-local _lastPlayerAttackStats = {0, {}}
+ocx.damageReceivedStats = ''
+-- --idx 1: # rows
+-- --idx 2: {givenNames, givenValues, takenNames, takenValues}
+-- local _lastPlayerAttackStats = {0, {}}
 
 --holds snapshots of your total adventurer xp (every 10 seconds). used for attenuation calculation
 local _xpTable = {}
@@ -273,10 +274,11 @@ function ocx.calculateAttackDetails()
     if needsToRecalculate then
         tblDamageGiven, tblDamageTaken = ocx.getPlayerDamageByAttackType(ocx._aggregateDamagePlayerName)
 
-        --reset the cache table
-        _lastPlayerAttackStats = {}
-        table.insert(_lastPlayerAttackStats, numAttackRows)
-        table.insert(_lastPlayerAttackStats, {} )
+        -- --reset the cache table
+        -- _lastPlayerAttackStats = {}
+        -- table.insert(_lastPlayerAttackStats, numAttackRows)
+        -- table.insert(_lastPlayerAttackStats, {} )
+        -- table.insert(_lastPlayerAttackStats, {} )
     else
         --setting these to empty means we don't need to recalculate
         tblDamageGiven = {}
@@ -286,6 +288,7 @@ function ocx.calculateAttackDetails()
     --{string: attackType, int: #attacks, int: totalDamage, int: #crits}
     local tblNameVals = {}
     local tblStatVals = {}
+    local tblStatVals2 = {}
     local numRows
 
     if #tblDamageGiven > 0 then
@@ -306,11 +309,11 @@ function ocx.calculateAttackDetails()
             local totalDamage = tblDamageGiven[i][3]
             local numCrits = tblDamageGiven[i][4]
             local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
-            local avgDamage = ocx.round(totalDamage / numAttacks, 2)
-            --ocx.printNumericTable(tblDamageGiven[i][5])
-            --ocx.printNumericTable(tblDamageGiven[i][6])
+            --local avgDamage = ocx.round(totalDamage / numAttacks, 2)
             local noncritStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][5], nil), 2)
             local critStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][6], nil), 2)
+            local avgNonCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][5]), 2)
+            local avgCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][6]), 2)
 
             --attack types are stored separately since their width is variable
             -- which means it will require two labels to cause things to line up properly
@@ -319,20 +322,25 @@ function ocx.calculateAttackDetails()
             table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
             table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
             table.insert(tblStatVals, critPercent .. '\t\t')
-            table.insert(tblStatVals, avgDamage .. '\t   ' .. noncritStdDev ..'\t    ' .. critStdDev .. '\n')
+            --table.insert(tblStatVals, avgDamage .. '\t   ' .. noncritStdDev ..'\t    ' .. critStdDev .. '\n')
+            table.insert(tblStatVals, avgNonCritDmgTotal .. ' ± ' .. noncritStdDev .. '\n')
+            table.insert(tblStatVals2, avgCritDmgTotal .. ' ± ' .. critStdDev .. '\n')
         end
 
         --store in a variable to be displayed elsewhere
         ocx.damageDealtNames = table.concat(tblNameVals)
-        ocx.damageDealtStats = table.concat(tblStatVals)
+        ocx.damageDealtStats1 = table.concat(tblStatVals)
+        ocx.damageDealtStats2 = table.concat(tblStatVals2)
 
-        --store the calculated values in the cache
-        table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
-        table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
+        -- --store the calculated values in the cache
+        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
+        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
+        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals2) )
 
     else
         ocx.damageDealtNames = ''
-        ocx.damageDealtStats = ''
+        ocx.damageDealtStats1 = ''
+        ocx.damageDealtStats2 = ''
     end
 
     if #tblDamageTaken > 0 then
@@ -369,9 +377,9 @@ function ocx.calculateAttackDetails()
         ocx.damageReceivedNames = table.concat(tblNameVals)
         ocx.damageReceivedStats = table.concat(tblStatVals)
 
-        --store the calculated values in the cache
-        table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
-        table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
+        -- --store the calculated values in the cache
+        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
+        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
 
     else
         ocx.damageReceivedNames = ''

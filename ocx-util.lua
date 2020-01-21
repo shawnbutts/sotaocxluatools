@@ -95,11 +95,7 @@ function ocx.calculateStandardDeviation(vals, mean)
    --print('#vals: ' .. #vals)
    --step 1: calculate the mean (i.e. the average)
    if mean == nil then
-       local total = 0
-       for i=1, #vals do
-           total = total + vals[i]
-       end
-       mean = total / #vals
+       mean = ocx.average(vals)
    end
    --print('mean: ' .. mean)
 
@@ -121,6 +117,20 @@ function ocx.calculateStandardDeviation(vals, mean)
 end
 
 --[[
+    Given a table of numbers, find the average value.
+
+    @param tbl the table (must contain only numeric values)
+    @return number a float which is the average of all the values in the table
+]]
+function ocx.average(tbl)
+    local sum = 0
+    for i=1, #tbl do
+        sum = sum + tbl[i]
+    end
+    return sum / #tbl
+end
+
+--[[
     Convert any data type to a boolean. 'true', '1', true all return true, everything else returns false
 
     @param val the value to convert
@@ -138,6 +148,32 @@ function ocx.toboolean(val)
         return val
     else
         return false
+    end
+end
+
+--[[
+    Wrap the native pcall to get consistent error handling.
+
+    @param logInfo an informational string to display when there is an error
+    @param fx the function to pcall
+    @param failureFx an optional function to call if there is a failure (cleanup)
+    @param ... the optional list of arguments to pass to the function
+    @return if the pcall is successful and returns a value, this will pass it back to the caller
+]]
+function ocx.pcall(logInfo, fx, failureFx, ...)
+    --print('type fx: ' .. type(fx))
+    local success, response = pcall(fx, ...)
+    --print('success: ' .. tostring(success))
+    if not success then
+        print('>>> ERROR (' .. tostring(logInfo) .. ') <<<')
+        print(response)
+        print(debug.traceback())
+        print('>>> END ERROR <<<')
+
+        if failureFx ~= nil then pcall(failureFx) end
+    else
+        --print('got response: ' .. tostring(response))
+        return response
     end
 end
 

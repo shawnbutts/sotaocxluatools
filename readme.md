@@ -14,6 +14,10 @@
 
 ## Changelog
 
+### 1.2.7 - TBD
+  * increase text size of xp window (12 to 14)
+  * enhance damage detail window stats to further break up crit vs non crit damage
+
 ### 1.2.6 - 15 Jan 2020
   * enhanced the DPS window to allow changing the sliding window time. you can now select 30 seconds, 5 minutes (the default), 30 minutes, or 1 hour
   * new command, "!ocxhelp" will show the commands in the lua console
@@ -110,6 +114,11 @@ Initial release and alpha phase bug fixes
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
+  * show time since last "!resetloot all" occurred
+  * allow gold to be tracked in the loot window
+  * add paging to the loot window if more than X items? (> and < buttons ?)
+  * allow timers to be shown/hidden individually
+  * ability to manually reset daily counts
 
 ## Backlog - features not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)

@@ -245,9 +245,17 @@ function ShroudOnGUI()
         if not _uiManagerInitialized then return end
     end
 
-    if _toolbarShowing then ocx._displayToolbar() end
+    if _toolbarShowing then 
+        -- ocx._displayToolbar() 
+        ocx.pcall('displayToolbar', ocx._displayToolbar, function() _toolbarShowing = false end)
+    end
+
     if _dailyStatsShowing then ocx._displayDailyStats() end
-    if _xpShowing then ocx._displayXp() end
+
+    if _xpShowing then
+        ocx.pcall('displayXp', ocx._displayXp, function() _xpShowing = false end)
+    end
+
     if _virtuesShowing then ocx._displayVirtues() end
     if _magicResistShowing then ocx._displayMagicResist() end
     if _attackStatsShowing then ocx._displayAttackStats() end
@@ -370,7 +378,7 @@ function ocx.rightArrowClick()
 end
 
 function ocx._displayAttackDetails()
-    local width = 765
+    local width = 825
     local height = 430
     local x = _attackDetailsX or (ShroudGetScreenX() / 2) - (width / 2)
     local y = _attackDetailsY or (ShroudGetScreenY() / 2) - (height / 2)
@@ -378,14 +386,16 @@ function ocx._displayAttackDetails()
 
     ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x + width/2 - 170, y, 400, 25, '<color=#1ac6ff>══ Aggregate Damage: ' .. ocx._aggregateDamagePlayerName .. ' ══</color>')
-    ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>\t\t\t\t\t\t\t\t\t<color=#70BFE7>     <b>crit</b></color>')
-    ShroudGUILabel(x + 10, y+(16*2), 755, 25, 
-        '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\tAvg Dmg ± StdDev\t± StdDev</color></b>')
+    --ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>\t\t\t\t\t\t\t\t\t<color=#70BFE7>     <b>crit</b></color>')
+    ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>')
+    --ShroudGUILabel(x + 10, y+(16*2), 755, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\tAvg Dmg ± StdDev\t± StdDev</color></b>')
+    ShroudGUILabel(x + 10, y+(16*2), 815, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\thits(avg ± StdDev)\tcrits(avg ± StdDev)</color></b>')
     ShroudGUILabel(x + 10, y+(16*13), 200, 25, '<b><color=#E3E840>Damage Taken</color></b>')
     ShroudGUILabel(x + 10, y+(16*14), 680, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\tAvg Dmg</color></b>')
 
     ShroudGUILabel(x+10, y+(16*3), 200, 25*numRows, ocx.damageDealtNames)
-    ShroudGUILabel(x+138, y+(16*3), 575, 25*numRows, ocx.damageDealtStats)    
+    ShroudGUILabel(x+138, y+(16*3), 535, 25*numRows, ocx.damageDealtStats1)
+    ShroudGUILabel(x+650, y+(16*3), 150, 25*numRows, ocx.damageDealtStats2)
 
     ShroudGUILabel(x+10, y+(16*15), 200, 25*numRows, ocx.damageReceivedNames)
     ShroudGUILabel(x+138, y+(16*15), 540, 25*numRows, ocx.damageReceivedStats)    
@@ -512,7 +522,7 @@ function ocx._displayDps()
         else
             val = ocx._lastDpsVal  
         end 
-        ShroudGUILabel(x+10, y+25, 296, 400, val)
+        ShroudGUILabel(x+10, y+30, 296, 400, val)
     end
 
     if ShroudButton(x+275, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
@@ -678,30 +688,16 @@ function ocx._displayVirtues()
 end
 
 function ocx._displayXp()
-    local result, err = pcall(ocx._displayXp2)
-    if err then
-        print(err)
-        _xpShowing = false
-    end
-end
-
-function ocx._displayXp2()
     local x = _xpX or (ShroudGetScreenX() / 2) + 220
     local y = _xpY or (ShroudGetScreenY() / 2) - 200
 
-    -- --display the XP pool
-    -- local poolDisplayVal = '<color=lightblue><b>Adv Pool</b>:</color><color=yellow><b>  ' 
-    --     .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>\n'
-    --     .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
-    --     .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
-
-    ShroudDrawTexture(x-355, y+44, 240, 40, _textureIds['ocx_black-50'], StretchToFit)
+    ShroudDrawTexture(x-355, y+44, 250, 40, _textureIds['ocx_black-50'], StretchToFit)
     if ocx.percentToAttenuation >= 100 then
         ShroudDrawTexture(x-180, y+64, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
     end
-    ShroudGUILabel(x-350, y+44, 220, 40, ocx.poolInfo)    
+    ShroudGUILabel(x-350, y+44, 250, 40, '<size=14>' .. ocx.poolInfo .. '</size>')
 
-    if ShroudButton(x-139, y+47, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x-129, y+47, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _xpMoving = not _xpMoving
 
         if not _xpMoving then
@@ -710,7 +706,7 @@ function ocx._displayXp2()
     end
 
     if _xpMoving then
-        _xpX = ShroudMouseX + 139 -10
+        _xpX = ShroudMouseX + 129 -10
         _xpY = ShroudMouseY - 47 -10
     end        
 end
