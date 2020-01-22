@@ -250,7 +250,9 @@ function ShroudOnGUI()
         ocx.pcall('displayToolbar', ocx._displayToolbar, function() _toolbarShowing = false end)
     end
 
-    if _dailyStatsShowing then ocx._displayDailyStats() end
+    if _dailyStatsShowing then 
+       ocx.pcall('displayDailyStats', ocx._displayDailyStats, function() _dailyStatsShowing = false end)
+    end
 
     if _xpShowing then
         ocx.pcall('displayXp', ocx._displayXp, function() _xpShowing = false end)
@@ -280,7 +282,7 @@ function ocx._displayToolbar()
     local x = _toolbarX or 200
     local y = _toolbarY or 10
 
-    ShroudDrawTexture(x, y, 455, 61, _textureIds['ocx_black-50'], StretchToFit)
+    ShroudDrawTexture(x, y, 465, 61, _textureIds['ocx_black-50'], StretchToFit)
 
     if ShroudButton(x+5, y+7, 48, 48, _textureIds['ocx_black'], 'XP', '') then
         _xpShowing = not _xpShowing
@@ -293,31 +295,41 @@ function ocx._displayToolbar()
     --     ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX or 0, _virtuesY or 0, _virtuesShowing)
     -- end
     --instead, show the timers toggle
-    if ShroudButton(x+58, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Timers</size>', '') then
+    ShroudGUILabel(x+68, y+7, 48, 20, 'Timers')
+    if ShroudButton(x+58, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>1</size>', '') then
         ocx.timer1.showing = not ocx.timer1.showing
-        ocx.timer2.showing = not ocx.timer2.showing
-        ocx.timer3.showing = not ocx.timer3.showing
         ocx._saveWindowState(ocx.timer1.name, ocx.timer1.x, ocx.timer1.y, ocx.timer1.showing)
+    end
+    if ShroudButton(x+78, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>2</size>', '') then
+        ocx.timer2.showing = not ocx.timer2.showing
         ocx._saveWindowState(ocx.timer2.name, ocx.timer2.x, ocx.timer2.y, ocx.timer2.showing)
+    end
+    if ShroudButton(x+98, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>3</size>', '') then
+        ocx.timer3.showing = not ocx.timer3.showing
         ocx._saveWindowState(ocx.timer3.name, ocx.timer3.x, ocx.timer3.y, ocx.timer3.showing)
-    end    
-    if ShroudButton(x+111, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Daily\nStats</size>', '') then
+    end
+
+    if ShroudButton(x+121, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Daily\nStats</size>', '') then
         _dailyStatsShowing = not _dailyStatsShowing
         ocx._saveWindowState(WINDOW_NAME_DAILYSTATS, _dailyStatsX or 0, _dailyStatsY or 0, _dailyStatsShowing)
     end
-    if ShroudButton(x+164, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Magic\nResist</size>', '') then
+
+    if ShroudButton(x+174, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Magic\nResist</size>', '') then
         _magicResistShowing = not _magicResistShowing
         ocx._saveWindowState(WINDOW_NAME_MAGICRESIST, _magicResistX or 0, _magicResistY or 0, _magicResistShowing)
     end
-    if ShroudButton(x+217, y+7, 48, 48, _textureIds['ocx_black'], 'DPS', '') then
+
+    if ShroudButton(x+227, y+7, 48, 48, _textureIds['ocx_black'], 'DPS', '') then
         _dpsShowing = not _dpsShowing
         ocx._saveWindowState(WINDOW_NAME_DPS, _dpsX or 0, _dpsY or 0, _dpsShowing)
     end
-    if ShroudButton(x+270, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nStats</size>', '') then
+
+    if ShroudButton(x+280, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nStats</size>', '') then
         _attackStatsShowing = not _attackStatsShowing
         ocx._saveWindowState(WINDOW_NAME_ATTACKSTATS, _attackStatsX or 0, _attackStatsY or 0, _attackStatsShowing)
     end
-    if ShroudButton(x+323, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nDetail</size>', '') then
+
+    if ShroudButton(x+333, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nDetail</size>', '') then
         _attackDetailsShowing = not _attackDetailsShowing
         ocx._saveWindowState(WINDOW_NAME_ATTACKDETAILS, _attackDetailsX or 0, _attackDetailsY or 0, _attackDetailsShowing)
 
@@ -328,12 +340,13 @@ function ocx._displayToolbar()
             ocx.calculateAttackDetails()
         end
     end
-    if ShroudButton(x+376, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Loot\nTracker</size>', '') then
+
+    if ShroudButton(x+386, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Loot\nTracker</size>', '') then
         _lootWindowShowing = not _lootWindowShowing
         ocx._saveWindowState(WINDOW_NAME_LOOT, _lootX or 0, _lootY or 0, _lootWindowShowing)
     end
 
-    if ShroudButton(x+430, y+7, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+440, y+7, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _toolbarMoving = not _toolbarMoving
 
         if not _toolbarMoving then
@@ -342,7 +355,7 @@ function ocx._displayToolbar()
     end
 
     if _toolbarMoving then
-        _toolbarX = ShroudMouseX - 430 -10
+        _toolbarX = ShroudMouseX - 440 -10
         _toolbarY = ShroudMouseY - 7 -10
     end
 end
