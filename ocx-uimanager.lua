@@ -246,7 +246,6 @@ function ShroudOnGUI()
     end
 
     if _toolbarShowing then 
-        -- ocx._displayToolbar() 
         ocx.pcall('displayToolbar', ocx._displayToolbar, function() _toolbarShowing = false end)
     end
 
@@ -258,7 +257,7 @@ function ShroudOnGUI()
         ocx.pcall('displayXp', ocx._displayXp, function() _xpShowing = false end)
     end
 
-    if _virtuesShowing then ocx._displayVirtues() end
+    --if _virtuesShowing then ocx._displayVirtues() end
     if _magicResistShowing then ocx._displayMagicResist() end
     if _attackStatsShowing then ocx._displayAttackStats() end
     if _lootWindowShowing then ocx._displayLootWindow() end
@@ -281,6 +280,8 @@ end
 function ocx._displayToolbar()
     local x = _toolbarX or 200
     local y = _toolbarY or 10
+
+    x, y = ocx._ensureWindowOnScreen(x, y, 465, 61, _toolbarShowing, WINDOW_NAME_TOOLBAR)
 
     ShroudDrawTexture(x, y, 465, 61, _textureIds['ocx_black-50'], StretchToFit)
 
@@ -397,6 +398,8 @@ function ocx._displayAttackDetails()
     local y = _attackDetailsY or (ShroudGetScreenY() / 2) - (height / 2)
     local numRows = 10
 
+    x, y = ocx._ensureWindowOnScreen(x, y, width, height, _attackDetailsShowing, WINDOW_NAME_ATTACKDETAILS)
+
     ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x + width/2 - 170, y, 400, 25, '<color=#1ac6ff>══ Aggregate Damage: ' .. ocx._aggregateDamagePlayerName .. ' ══</color>')
     --ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>\t\t\t\t\t\t\t\t\t<color=#70BFE7>     <b>crit</b></color>')
@@ -434,14 +437,6 @@ function ocx._displayLootWindow()
     local x = _lootX or ShroudGetScreenX()-205
     local y = _lootY or 330
 
-    --if x+width > screen width, move the window over 
-    -- (i resized it and so if someone had it on the edge, it could be cut off and they would be unable to reach the movement button)
-    if x + 220 > ShroudGetScreenX() then
-        local howMuchOver = x + 220 - ShroudGetScreenX()
-        x = x - howMuchOver
-        ocx._saveWindowState(WINDOW_NAME_LOOT, x, y, _lootWindowShowing)
-    end
-
     local rowHeight = 0
     if #ocx._tblLoot == 0 then
         rowHeight = 26
@@ -457,7 +452,11 @@ function ocx._displayLootWindow()
         rowHeight = 16
     end
 
-    ShroudDrawTexture(x, y, 220, rowHeight*(#ocx._tblLoot+1), _textureIds['ocx_black-50'], StretchToFit)
+    local height = rowHeight*(#ocx._tblLoot+1)
+
+    x, y = ocx._ensureWindowOnScreen(x, y, 220, height, _lootWindowShowing, WINDOW_NAME_LOOT)
+
+    ShroudDrawTexture(x, y, 220, height, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x+70, y, 196, 20, '<color=#1ac6ff>══ Loot ══</color>')
 
     local valToDisplay
@@ -493,6 +492,8 @@ function ocx._displayDps()
     local maxRowsToDisplay = 8
     local x = _dpsX or ShroudGetScreenX()-305
     local y = _dpsY or 5
+
+    x, y = ocx._ensureWindowOnScreen(x, y, 300, 155, _dpsShowing, WINDOW_NAME_DPS)
 
     ShroudDrawTexture(x, y, 300, 155, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x+15, y, 296, 20, '<color=#1ac6ff>══ DPS Meter ══</color>')
@@ -569,7 +570,9 @@ function ocx._displayAttackStats()
     local x = _attackStatsX or ShroudGetScreenX()-205
     local y = _attackStatsY or 160
 
-    ShroudDrawTexture(x, y, 200, 105, _textureIds['ocx_black-50'], StretchToFit)
+    x, y = ocx._ensureWindowOnScreen(x, y, 220, 105, _attackStatsShowing, WINDOW_NAME_ATTACKSTATS)
+
+    ShroudDrawTexture(x, y, 220, 105, _textureIds['ocx_black-50'], StretchToFit)
     ShroudGUILabel(x+40, y, 196, 20, '<color=#1ac6ff>══ Attack Stats ══</color>')
 
     local attackData = ocx._tblPlayerAttackStats[playerName]
@@ -597,7 +600,7 @@ function ocx._displayAttackStats()
     --attackData = attackData or {0}
     --ShroudGUILabel(200, 250, 400, 20, '#recalcs on attack stats: ' .. _numRecalsOnAttackStats .. '\t#attacks: ' .. attackData[1])
 
-    if ShroudButton(x+175, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+195, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _attackStatsMoving = not _attackStatsMoving
 
         if not _attackStatsMoving then
@@ -606,11 +609,11 @@ function ocx._displayAttackStats()
     end
 
     if _attackStatsMoving then
-        _attackStatsX = ShroudMouseX - 175 -10
+        _attackStatsX = ShroudMouseX - 195 -10
         _attackStatsY = ShroudMouseY - 5 -10
     end
 
-    if ShroudButton(x+175, y+30, 20, 20, _textureIds['ocx_black'], 'R', '') == true then
+    if ShroudButton(x+192, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
         ocx.clearAttackData()
     end
 end
@@ -620,8 +623,8 @@ function ocx._displayMagicResist()
     local y = _magicResistY or (ShroudGetScreenY() / 2) - 200
 
     --display the magic resist values to the right (mR = magicResist x,y offset to easily move everything as a group)
-    local mrX = x-85
-    local mrY = y
+    mrX, mrY = ocx._ensureWindowOnScreen(x-85, y, 155, 265, _magicResistShowing, WINDOW_NAME_MAGICRESIST)
+
     local earthResistanceEffective = ocx.round(ShroudGetStatValueByNumber(331) + ShroudGetStatValueByNumber(159) / 2, 2)
     local airResistanceEffective = ocx.round(ShroudGetStatValueByNumber(332) + ShroudGetStatValueByNumber(160) / 2, 2)
     local fireResistanceEffective = ocx.round(ShroudGetStatValueByNumber(329) + ShroudGetStatValueByNumber(157) / 2, 2)
@@ -667,50 +670,54 @@ function ocx._displayMagicResist()
     end
 end
 
-function ocx._displayVirtues()
-    local x = _virtuesX or (ShroudGetScreenX() / 2) + 200
-    local y = _virtuesY or (ShroudGetScreenY() / 2) - 200
+-- function ocx._displayVirtues()
+--     local x = _virtuesX or (ShroudGetScreenX() / 2) + 200
+--     local y = _virtuesY or (ShroudGetScreenY() / 2) - 200
 
-    --display the virtue values
-    local virtueTruth = ShroudGetStatValueByNumber(319)
-    local virtueLove = ShroudGetStatValueByNumber(318)
-    local virtueCourage = ShroudGetStatValueByNumber(317)
-    ShroudDrawTexture(x-355, y+3, 264, 37, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudDrawTexture(x-350, y+6, 32, 32, _textureIds['ocx_book_of_truth'], ScaleToFit)
-    ShroudGUILabel(x-316, y, 50, 20, '<color=white><size=10>Truth</size></color>')
-    ShroudGUILabel(x-316, y+16, 50, 20, '<color=#1ac6ff>' .. virtueTruth .. '</color>')
-    ShroudDrawTexture(x-270, y+3, 32, 32, _textureIds['ocx_candle_of_love'], ScaleToFit)
-    ShroudGUILabel(x-240, y, 50, 20, '<color=white><size=10>Love</size></color>')
-    ShroudGUILabel(x-240, y+16, 50, 20, '<color=#1ac6ff>' .. virtueLove .. '</color>')
-    ShroudDrawTexture(x-195, y+4, 32, 32, _textureIds['ocx_bell_of_courage'], ScaleToFit)
-    ShroudGUILabel(x-160, y, 50, 20, '<color=white><size=10>Courage</size></color>')
-    ShroudGUILabel(x-160, y+16, 50, 20, '<color=#1ac6ff>' .. virtueCourage .. '</color>')
+--     --display the virtue values
+--     local virtueTruth = ShroudGetStatValueByNumber(319)
+--     local virtueLove = ShroudGetStatValueByNumber(318)
+--     local virtueCourage = ShroudGetStatValueByNumber(317)
+--     ShroudDrawTexture(x-355, y+3, 264, 37, _textureIds['ocx_black-50'], StretchToFit)
+--     ShroudDrawTexture(x-350, y+6, 32, 32, _textureIds['ocx_book_of_truth'], ScaleToFit)
+--     ShroudGUILabel(x-316, y, 50, 20, '<color=white><size=10>Truth</size></color>')
+--     ShroudGUILabel(x-316, y+16, 50, 20, '<color=#1ac6ff>' .. virtueTruth .. '</color>')
+--     ShroudDrawTexture(x-270, y+3, 32, 32, _textureIds['ocx_candle_of_love'], ScaleToFit)
+--     ShroudGUILabel(x-240, y, 50, 20, '<color=white><size=10>Love</size></color>')
+--     ShroudGUILabel(x-240, y+16, 50, 20, '<color=#1ac6ff>' .. virtueLove .. '</color>')
+--     ShroudDrawTexture(x-195, y+4, 32, 32, _textureIds['ocx_bell_of_courage'], ScaleToFit)
+--     ShroudGUILabel(x-160, y, 50, 20, '<color=white><size=10>Courage</size></color>')
+--     ShroudGUILabel(x-160, y+16, 50, 20, '<color=#1ac6ff>' .. virtueCourage .. '</color>')
 
-    if ShroudButton(x-115, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _virtuesMoving = not _virtuesMoving
+--     if ShroudButton(x-115, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+--         _virtuesMoving = not _virtuesMoving
 
-        if not _virtuesMoving then
-            ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX, _virtuesY, _virtuesShowing)
-        end
-    end
+--         if not _virtuesMoving then
+--             ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX, _virtuesY, _virtuesShowing)
+--         end
+--     end
 
-    if _virtuesMoving then
-        _virtuesX = ShroudMouseX + 115 -10
-        _virtuesY = ShroudMouseY - 5 -10
-    end    
-end
+--     if _virtuesMoving then
+--         _virtuesX = ShroudMouseX + 115 -10
+--         _virtuesY = ShroudMouseY - 5 -10
+--     end    
+-- end
 
 function ocx._displayXp()
-    local x = _xpX or (ShroudGetScreenX() / 2) + 220
-    local y = _xpY or (ShroudGetScreenY() / 2) - 200
+    local width = 250
+    local height = 40    
+    local x = _xpX or (ShroudGetScreenX() / 2) - (width / 2)
+    local y = _xpY or (ShroudGetScreenY() / 2) - (height / 2)
 
-    ShroudDrawTexture(x-355, y+44, 250, 40, _textureIds['ocx_black-50'], StretchToFit)
+    x, y = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
+
+    ShroudDrawTexture(x, y, 250, 40, _textureIds['ocx_black-50'], StretchToFit)
     if ocx.percentToAttenuation >= 100 then
-        ShroudDrawTexture(x-180, y+64, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
+        ShroudDrawTexture(x+200, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
     end
-    ShroudGUILabel(x-350, y+44, 250, 40, '<size=14>' .. ocx.poolInfo .. '</size>')
+    ShroudGUILabel(x+5, y, width, height, '<size=14>' .. ocx.poolInfo .. '</size>')
 
-    if ShroudButton(x-129, y+47, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+228, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _xpMoving = not _xpMoving
 
         if not _xpMoving then
@@ -719,25 +726,27 @@ function ocx._displayXp()
     end
 
     if _xpMoving then
-        _xpX = ShroudMouseX + 129 -10
-        _xpY = ShroudMouseY - 47 -10
-    end        
+        _xpX = ShroudMouseX -228 -10
+        _xpY = ShroudMouseY -3 -10
+    end       
 end
 
 function ocx._displayDailyStats()
     local x = _dailyStatsX or ShroudGetScreenX() - 205
     local y = _dailyStatsY or 270
 
+    x, y = ocx._ensureWindowOnScreen(x, y, 220, 55, _dailyStatsShowing, WINDOW_NAME_DAILYSTATS)
+
     local gold = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD] or 0
     local kills = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS] or 0
 
-    ShroudDrawTexture(x, y, 200, 55, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+45, y, 150, 20, '<color=#1ac6ff>══ Daily Stats ══</color>')
+    ShroudDrawTexture(x, y, 220, 55, _textureIds['ocx_black-50'], StretchToFit)
+    ShroudGUILabel(x+45, y, 160, 20, '<color=#1ac6ff>══ Daily Stats ══</color>')
 
     local val = '<color=#d4af37>Daily Gold</color>\t\t' .. gold .. '\n<color=red>Daily Kills</color>\t\t' .. kills
     ShroudGUILabel(x+10, y+16, 190, 40, val)
     
-    if ShroudButton(x+176, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+196, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _dailyStatsMoving = not _dailyStatsMoving
 
         if not _dailyStatsMoving then
@@ -746,7 +755,7 @@ function ocx._displayDailyStats()
     end
 
     if _dailyStatsMoving then
-        _dailyStatsX = ShroudMouseX - 176 -10
+        _dailyStatsX = ShroudMouseX - 196 -10
         _dailyStatsY = ShroudMouseY - 3 -10
     end      
 end
@@ -756,6 +765,8 @@ function ocx._displayTimer(timer)
     local y = timer.y
     local w = 132
     local h = 85
+
+    x, y = ocx._ensureWindowOnScreen(x, y, w, h, timer.showing, timer.name)
 
     ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
 
@@ -870,3 +881,38 @@ function ocx._loadWindowState()
     return windowState
 end
 
+function ocx._ensureWindowOnScreen(x, y, width, height, showing, name)
+    local needsToSave = false
+
+    --check X too big
+    if x + width > ShroudGetScreenX() then
+        local howMuchOver = x + width - ShroudGetScreenX()
+        x = x - howMuchOver
+        needsToSave = true
+    end
+
+    --check X too small
+    if x < 0 then
+        x = 0
+        needsToSave = true
+    end
+
+    --check Y too big
+    if y + height > ShroudGetScreenY() then
+        local howMuchUp = y + height - ShroudGetScreenY()
+        y = y - howMuchUp
+        needsToSave = true
+    end
+
+    --check Y too small
+    if y < 0 then
+        y = 0
+        needsToSave = true
+    end
+
+    if needsToSave then
+        ocx._saveWindowState(name, x, y, showing)
+    end
+
+    return x, y
+end

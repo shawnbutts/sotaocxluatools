@@ -18,6 +18,7 @@
   * increase text size of xp window (12 to 14)
   * enhance damage detail window stats to further break up crit vs non crit damage
   * allow timers to be shown/hidden individually
+  * ensure windows aren't offscreen
 
 ### 1.2.6 - 15 Jan 2020
   * enhanced the DPS window to allow changing the sliding window time. you can now select 30 seconds, 5 minutes (the default), 30 minutes, or 1 hour
