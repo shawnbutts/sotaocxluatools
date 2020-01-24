@@ -803,6 +803,19 @@ function ocx._parseKillLogEntry(message)
     end
 end
 
+function ocx.resetDailyStats()
+    _tblDailyStats = {}
+    table.insert(_tblDailyStats, 0)     
+    table.insert(_tblDailyStats, 0)
+
+    ocx._tblDailyStatsFormatted = {}
+    table.insert(ocx._tblDailyStatsFormatted, '0')
+    table.insert(ocx._tblDailyStatsFormatted, '0')
+
+    --create an initial file
+    ocx._saveDailyStats(0, 0)
+end
+
 function ocx._incrementKillCount()
     local kills = _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] + 1
     _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] = kills

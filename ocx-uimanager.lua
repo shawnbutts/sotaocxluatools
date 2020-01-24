@@ -134,6 +134,7 @@ function ocx._uiInitialize()
     end
 
     --print('scene name: ' .. ShroudGetCurrentSceneName())
+    --ocx.pcall('ocx._displayInventory', ocx._displayInventory, null)
 
     --load all of the images
     _textureIds['ocx_black'] = ShroudLoadTexture('ocx/images/ocx_black.png')
@@ -745,6 +746,10 @@ function ocx._displayDailyStats()
 
     local val = '<color=#d4af37>Daily Gold</color>\t\t' .. gold .. '\n<color=red>Daily Kills</color>\t\t' .. kills
     ShroudGUILabel(x+10, y+16, 190, 40, val)
+
+    if ShroudButton(x+192, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
+        ocx.resetDailyStats()
+    end
     
     if ShroudButton(x+196, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _dailyStatsMoving = not _dailyStatsMoving
@@ -916,3 +921,13 @@ function ocx._ensureWindowOnScreen(x, y, width, height, showing, name)
 
     return x, y
 end
+
+-- function ocx._displayInventory()
+--     local inventory = ShroudGetInventory()
+--     for _, item in ipairs(inventory) do
+--         local name, durability, primaryDurability, maxDurability, weight, quantity, value = item
+--         print(string.format(
+--             "%s, %d, %d, %d, %d, %d, %d",
+--             name, durability, primaryDurability, maxDurability, weight, quantity, value))
+--     end
+-- end
