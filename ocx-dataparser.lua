@@ -65,7 +65,7 @@ local _xpTable = {}
 --hold all the data that the xp window should display
 ocx.poolInfo = ''
 --the actual percentage of attenuation
-ocx.percentToAttenuation = 0
+--ocx.percentToAttenuation = 0
 
 --hold various configuration properties
 ocx.config = {}
@@ -171,7 +171,8 @@ function ShroudOnConsoleInput(type, player, message)
         end
 
     elseif type == 'Loot' then
-        if string.find(msg, 'harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
+        if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
+            --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
             --something picked up during harvesting or looting
             ocx._checkLoot(msg)
 
@@ -179,6 +180,12 @@ function ShroudOnConsoleInput(type, player, message)
             local amount = string.match(msg, '%d+')
             --print(amount)
             ocx._incrementGoldCount(amount)
+
+        elseif string.find(msg, 'You won') ~= nil and string.find(msg, 'It has been placed in your inventory.') ~= nil then
+            --You won Supply Bundle (Blue)!  It has been placed in your inventory.
+            --You won Obsidian Chip!  It has been placed in your inventory.
+            --print(msg)
+            ocx._checkLoot(msg)
         end
 
     elseif type == 'Inventory' and string.find(msg, 'added to inventory') ~= nil then
@@ -456,10 +463,7 @@ function ocx._calculatePlayerDamage(tblDamage, tblAttackRow)
 end
 
 function ocx.calculateDps()
-    local result, err = pcall(ocx._calculateDp2s)
-    if err then
-        print(err)
-    end
+    ocx.pcall('calculateDps', ocx._calculateDp2s, null)
 end
 
 function ocx._calculateDp2s()
@@ -537,19 +541,25 @@ function ocx._checkLoot(message)
         quantity = 1
         --ConsoleLog('quantity: 1')
 
-        local b, _ = string.find(message, '(', nil, true)
+        if string.find(message, 'You won') ~= nil then
+            --party loot roll
+            item = string.match(message, 'You won (.*)!')
 
-        --special case: sometimes it can end in multiple ), which messes up the parsing
-        --ex: You looted an item (Supply Bundle (Yellow)).
-        local e
-        if string.find(message, '))') ~= nil then
-            e, _ = string.find(message, '))', nil, true)
-            e = e + 1   
         else
-            e, _ = string.find(message, ')', nil, true)
+            local b, _ = string.find(message, '(', nil, true)
+
+            --special case: sometimes it can end in multiple ), which messes up the parsing
+            --ex: You looted an item (Supply Bundle (Yellow)).
+            local e
+            if string.find(message, '))') ~= nil then
+                e, _ = string.find(message, '))', nil, true)
+                e = e + 1   
+            else
+                e, _ = string.find(message, ')', nil, true)
+            end
+            
+            item = string.sub(message, b+1, e-1)
         end
-        
-        item = string.sub(message, b+1, e-1)
 
     else
         -- You harvested an item (Raw Cotton x2).
@@ -1034,24 +1044,28 @@ function ocx.getAttackerNamesInSortedOrder(playerName, partyMemberNames)
 end
 
 function ocx.calculateAttenuation()
-    local result, err = pcall(ocx.calculateAttenuation2)
-    if err then
-        print(err)
-    end
+    ocx.pcall('calculateAttenuation', ocx.calculateAttenuation2, null)
 end
 
 --[[
     This algorithm assumes that nothing is training.
 ]]
 function ocx.calculateAttenuation2()
+    --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
+    -- by waiting for the initialization flag, it ensures that load has been called first
+    if not _dataManagerInitialized then 
+        ocx.poolInfo = 'Initializing ...'
+        return 
+    end
+
     local now = os.time(os.date("!*t"))
     local xpNow = ShroudGetPooledAdventurerExperience()
 
-    --special case: when the game first loads, and if the window is showing, this call can happen before shroud finishes
-    -- initializing, in which case xp returns 0. if a row with 0 is put in, and then 10s later the timer fires, and suddenly
-    -- you have 100million xp, you're going to be massivelyl attenuated (as far as the algorithm is concerned). this will 
-    -- prevent that case.
-    if xpNow == 0 then return end
+    -- --special case: when the game first loads, and if the window is showing, this call can happen before shroud finishes
+    -- -- initializing, in which case xp returns 0. if a row with 0 is put in, and then 10s later the timer fires, and suddenly
+    -- -- you have 100million xp, you're going to be massivelyl attenuated (as far as the algorithm is concerned). this will 
+    -- -- prevent that case.
+    -- if xpNow == 0 then return end
 
     local timeMinus1Hour = now - 3600
 
@@ -1064,6 +1078,7 @@ function ocx.calculateAttenuation2()
 
     --loop backwards through _xpTable until the first entry is reached or the current entry is older than 1 hour.
     local entryToUse = nil
+--print("#_xpTable: " .. #_xpTable .. ', now: ' .. now .. ', -1hr: ' .. timeMinus1Hour)
     for i=#_xpTable, 1, -1 do
         if _xpTable[i][1] < timeMinus1Hour then
             --the previous entry is the last one within the attenuation window. break out of the loop and it will be used
@@ -1074,34 +1089,29 @@ function ocx.calculateAttenuation2()
         entryToUse = _xpTable[i]
     end
 
-    if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away 
+    if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away
     local xpThen = entryToUse[2]
-    ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
+--print('xpThen: ' .. xpThen)
+    --ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
+    local xpDelta = ocx.addCommasToNumber((xpNow - xpThen))
 
     --convert to a pretty string to be used by the UI
-    ocx.poolInfo = '<color=lightblue><b>Adv Pool</b>:</color><color=yellow><b>  ' 
-        .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>  (' .. ocx.round(ocx.percentToAttenuation, 2) .. '%)\n'
+    ocx.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
+        .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>\n' --  (' .. ocx.round(ocx.percentToAttenuation, 2) .. '%)
+        .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
         .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
         .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
 
     --persist the xp data so it can remain between play sessions
-    ocx._saveXp()
+    ocx.pcall('saveXp', ocx._saveXp, null)
 end
 
 function ocx._saveXp()
-    local result, err = pcall(ocx._saveXp2)
-    if err then
-        print(err)
-    end
-end
+    --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
+    -- by waiting for the initialization flag, it ensures that load has been called first
+    if not _dataManagerInitialized then return end
 
-function ocx._saveXp2()
     local timeMinus1Hour = os.time(os.date("!*t")) - 3600
-
-    --print('ShroudGetPlayerName: ' .. tostring(ShroudGetPlayerName()))
-    --print('_getPlayerName: ' ..  ocx._getPlayerName(ShroudGetPlayerName()))
-    --print('adjustedPlayerName: ' .. ocx._getPlayerName(ShroudGetPlayerName()):gsub(' ', ''))
-    --print('final xp filename: ' .. ocx._getFileName('xp'))
 
     local file = io.open(ocx._getFileName('xp'), 'w')
 

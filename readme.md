@@ -1,4 +1,4 @@
-# OCX Lua script Change Log
+# OCX Lua Tools
 
 ## Commands
   * "!ocxhelp" will show the commands in the lua console
@@ -14,12 +14,43 @@
 
 ## Changelog
 
-### 1.2.7 - TBD
+### 1.2.7 - 26 Jan 2020
   * increase text size of xp window (12 to 14)
   * enhance damage detail window stats to further break up crit vs non crit damage
   * allow timers to be shown/hidden individually
   * can now manually reset daily counts
   * ensure windows aren't offscreen
+  * on xp, rather than show % of attenuation (which is going away), show how much xp gained in the last hour
+  * bug fix with the loot windown when in party mode
+
+## Known Issues
+  * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
+  * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).
+
+## Requested Features
+  * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
+  * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
+  * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
+  * pet damage to DPS window
+  * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
+  * gold per hour by zone
+  * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
+  * dot window:
+    * show what dots are currently on you (poison, rend, torpid, etc)
+  * show time since last "!resetloot all" occurred
+  * allow gold to be tracked in the loot window
+  * add paging to the loot window if more than X items? (> and < buttons ?)
+
+
+## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
+  * harvest percentages (success vs fail, based on type)
+    * can't be done because there's no way to differentiate between one harvest and another or even one harvest with meticulous collections.
+    * the logs look like: "You harvested an item...". It would have to be guesswork based on timestamps and delays between items
+    * plus when there's a failure, it just says "Harvest Failed" - without any indications of what type of harvest it was
+  * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
+    * don't have access to your current gold count; would require you to enter it each day
+
+## Previous Changelogs
 
 ### 1.2.6 - 15 Jan 2020
   * enhanced the DPS window to allow changing the sliding window time. you can now select 30 seconds, 5 minutes (the default), 30 minutes, or 1 hour
@@ -105,25 +136,3 @@ Normalize ShroudGetPlayerName() returning name[PVP] and name[AFK] or name, etc s
 
 ### 1.0.0 - 1.0.2
 Initial release and alpha phase bug fixes
-
-## Requested Features
-  * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
-  * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
-  * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
-  * pet damage to DPS window
-  * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
-  * gold per hour by zone
-  * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
-  * dot window:
-    * show what dots are currently on you (poison, rend, torpid, etc)
-  * show time since last "!resetloot all" occurred
-  * allow gold to be tracked in the loot window
-  * add paging to the loot window if more than X items? (> and < buttons ?)
-
-## Backlog - features not yet possible (at least not without 'kludging' or 'guessing')
-  * harvest percentages (success vs fail, based on type)
-    * can't be done because there's no way to differentiate between one harvest and another or even one harvest with meticulous collections.
-    * the logs look like: "You harvested an item...". It would have to be guesswork based on timestamps and delays between items
-    * plus when there's a failure, it just says "Harvest Failed" - without any indications of what type of harvest it was
-  * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
-    * don't have access to your current gold count; would require you to enter it each day

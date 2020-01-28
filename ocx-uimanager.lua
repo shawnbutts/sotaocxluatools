@@ -706,16 +706,16 @@ end
 
 function ocx._displayXp()
     local width = 250
-    local height = 40    
+    local height = 60
     local x = _xpX or (ShroudGetScreenX() / 2) - (width / 2)
     local y = _xpY or (ShroudGetScreenY() / 2) - (height / 2)
 
     x, y = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
 
-    ShroudDrawTexture(x, y, 250, 40, _textureIds['ocx_black-50'], StretchToFit)
-    if ocx.percentToAttenuation >= 100 then
-        ShroudDrawTexture(x+200, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
-    end
+    ShroudDrawTexture(x, y, 250, height, _textureIds['ocx_black-50'], StretchToFit)
+    --if ocx.percentToAttenuation >= 100 then
+    --    ShroudDrawTexture(x+200, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
+    --end
     ShroudGUILabel(x+5, y, width, height, '<size=14>' .. ocx.poolInfo .. '</size>')
 
     if ShroudButton(x+228, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
