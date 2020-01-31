@@ -99,13 +99,14 @@ function ShroudOnStart()
     ShroudConsoleLog('╚═══════════════════════════════╝')
 end
 
+-- function ShroudOnConsoleInput(type, player, message) end
 function ShroudOnConsoleInput(type, player, message) 
     -- message has a preamble "to <recipient[s]> [<type>]: the message"
     --this will strip off the extra stuff in front and deliver just "the message"
     --msg = string.match(message, '.*: (.*)')
     msg = string.sub(message, string.find(message, ':')+2)
 
-    --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+-- print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
 
     if type == 'CombatSelf' or type == 'CombatParty' then      
         if string.find(msg, 'slain') ~= nil then
@@ -197,6 +198,7 @@ function ShroudOnConsoleInput(type, player, message)
     end
 end
 
+-- function ShroudOnUpdate() end
 function ShroudOnUpdate()
     if not _dataManagerInitialized then
         ocx._dataManagerInitialize()
@@ -227,10 +229,22 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_1s()
+-- print('1s timer')
     local now = os.time(os.date("!*t"))
-    ocx._updateTimerValue(ocx.timer1, now)
-    ocx._updateTimerValue(ocx.timer2, now)
-    ocx._updateTimerValue(ocx.timer3, now)
+    if ocx.timer1.showing then 
+-- print('updateTimerValue: 1')
+        ocx._updateTimerValue(ocx.timer1, now)
+    end
+
+    if ocx.timer2.showing then 
+-- print('updateTimerValue: 2')
+        ocx._updateTimerValue(ocx.timer2, now)
+    end
+    
+    if ocx.timer3.showing then 
+-- print('updateTimerValue: 3')
+        ocx._updateTimerValue(ocx.timer3, now)
+    end
 end
 
 --[[
@@ -239,7 +253,9 @@ end
 ]]
 function _fg_data_periodic_5s()
     --print('5s timer')
+-- print('_calculatePlayerAttackStats')
     ocx._calculatePlayerAttackStats(ocx._getPlayerName(ShroudGetPlayerName()))
+-- print('calculateDps')
     ocx.calculateDps()
 end
 
@@ -248,7 +264,9 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_10s()
+-- print('10s timer')
     if ocx.areAttackDetailsDisplaying() then
+-- print('calculateAttackDetails')
         ocx.calculateAttackDetails()
     end
 
@@ -257,6 +275,7 @@ function _fg_data_periodic_10s()
     -- as the game finishes loading, the xp will jump to a huge value and then you'll be many hundreds
     -- or thousands of percent attenuated. so wait until the call returns a value before beginning
     if ShroudGetPooledAdventurerExperience() > 0 then
+-- print('calculateAttenuation')
         --print('10s timer. adding row with: ' .. ShroudGetPooledAdventurerExperience())
         table.insert(_xpTable, {os.time(os.date("!*t")), ShroudGetPooledAdventurerExperience()})
         ocx.calculateAttenuation()
@@ -316,21 +335,19 @@ function ocx.calculateAttackDetails()
             local totalDamage = tblDamageGiven[i][3]
             local numCrits = tblDamageGiven[i][4]
             local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
-            --local avgDamage = ocx.round(totalDamage / numAttacks, 2)
             local noncritStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][5], nil), 2)
             local critStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][6], nil), 2)
             local avgNonCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][5]), 2)
             local avgCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][6]), 2)
 
             --attack types are stored separately since their width is variable
-            -- which means it will require two labels to cause things to line up properly
             table.insert(tblNameVals, attackType .. '\n')
 
             table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
             table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
             table.insert(tblStatVals, critPercent .. '\t\t')
-            --table.insert(tblStatVals, avgDamage .. '\t   ' .. noncritStdDev ..'\t    ' .. critStdDev .. '\n')
             table.insert(tblStatVals, avgNonCritDmgTotal .. ' ± ' .. noncritStdDev .. '\n')
+
             table.insert(tblStatVals2, avgCritDmgTotal .. ' ± ' .. critStdDev .. '\n')
         end
 
@@ -842,22 +859,20 @@ function ocx._incrementGoldCount(amount)
 end
 
 function ocx._updateTimerValue(timer, now)
-    if timer.showing then
-        if timer.running then
-            if timer.timer then
-                local diffInSeconds = now - timer.startTimeS
-                local seconds = timer.timeS - diffInSeconds
-                timer.clockString = ocx.secondsToClock(seconds)
+    if timer.running then
+        if timer.timer then
+            local diffInSeconds = now - timer.startTimeS
+            local seconds = timer.timeS - diffInSeconds
+            timer.clockString = ocx.secondsToClock(seconds)
 
-                if seconds <= 0 then timer.running = false end
-            else
-                -- stopwatch
-                local diffInSeconds = now - timer.startTimeS
-                timer.clockString = ocx.secondsToClock(diffInSeconds)
-            end
+            if seconds <= 0 then timer.running = false end
         else
-            timer.clockString = ocx.secondsToClock(timer.timeS)
+            -- stopwatch
+            local diffInSeconds = now - timer.startTimeS
+            timer.clockString = ocx.secondsToClock(diffInSeconds)
         end
+    else
+        timer.clockString = ocx.secondsToClock(timer.timeS)
     end
 end
 
@@ -1103,7 +1118,8 @@ function ocx.calculateAttenuation2()
         .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
 
     --persist the xp data so it can remain between play sessions
-    ocx.pcall('saveXp', ocx._saveXp, null)
+    --ocx.pcall('saveXp', ocx._saveXp, null)
+    ocx._saveXp()
 end
 
 function ocx._saveXp()

@@ -14,6 +14,9 @@
 
 ## Changelog
 
+### 1.2.8 - TBD
+  * performance improvements
+  
 ### 1.2.7 - 26 Jan 2020
   * increase text size of xp window (12 to 14)
   * enhance damage detail window stats to further break up crit vs non crit damage
@@ -40,6 +43,9 @@
   * show time since last "!resetloot all" occurred
   * allow gold to be tracked in the loot window
   * add paging to the loot window if more than X items? (> and < buttons ?)
+  * about window
+  * Reset button for xp (also corresponding command !resetxp)
+  * new command: !resetdaily (reset daily counts; same as the "r" button)
 
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
