@@ -203,6 +203,160 @@ function ocx.secondsToClock(seconds)
     end
 end
 
+local _tblCharToFullwidthChar = {
+    a='ａ',
+    b='ｂ',
+    c='ｃ',
+    d='ｄ',
+    e='ｅ',
+    f='ｆ',
+    g='ｇ',
+    h='ｈ',
+    i='ｉ',
+    j='ｊ',
+    k='ｋ',
+    l='ｌ',
+    m='ｍ',
+    n='ｎ',
+    o='ｏ',
+    p='ｐ',
+    q='ｑ',
+    r='ｒ',
+    s='ｓ',
+    t='ｔ',
+    u='ｕ',
+    v='ｖ',
+    w='ｗ',
+    x='ｘ',
+    y='ｙ',
+    z='ｚ',
+    A='Ａ',
+    B='Ｂ',
+    C='Ｃ',
+    D='Ｄ',
+    E='Ｅ',
+    F='Ｆ',
+    G='Ｇ',
+    H='Ｈ',
+    I='Ｉ',
+    J='Ｊ',
+    K='Ｋ',
+    L='Ｌ',
+    M='Ｍ',
+    N='Ｎ',
+    O='Ｏ',
+    P='Ｐ',
+    Q='Ｑ',
+    R='Ｒ',
+    S='Ｓ',
+    T='Ｔ',
+    U='Ｕ',
+    V='Ｖ',
+    W='Ｗ',
+    X='Ｘ',
+    Y='Ｙ',
+    Z='Ｚ',
+    ['0']='０',
+    ['1']='１',
+    ['2']='２',
+    ['3']='３',
+    ['4']='４',
+    ['5']='５',
+    ['6']='６',
+    ['7']='７',
+    ['8']='８',
+    ['9']='９'
+}
+
+--[[
+    Convert a string from the default font to the "full width" unicode font.
+    https://jrgraphix.net/r/Unicode/FF00-FFEF
+    https://lingojam.com/FullWidthTextGenerator
+
+    @param str the string to converty
+    @retur the converted string
+]]
+function ocx.toMonospace(str)
+    if str == nil then return nil end
+    local result = {}
+
+    for char in tostring(str):gmatch(".") do
+        table.insert(result, _tblCharToFullwidthChar[char] or ocx._toSpecialMonospace(char))
+    end
+
+    return table.concat(result)
+end
+
+function ocx._toSpecialMonospace(char)
+        --if char == ' ' then return '＿'--'ﾠ'
+    if char == '\n' then return '\n'
+    elseif char == '±' then return '±'
+    elseif char == '%' then return '％'
+    elseif char == '!' then return '！'
+    elseif char == '"' then return '＂'
+    elseif char == '#' then return '＃'
+    elseif char == '$' then return '＄'
+    elseif char == '&' then return '＆'
+    elseif char == "'" then return '＇'
+    elseif char == '(' then return '（'
+    elseif char == ')' then return '）'
+    elseif char == '*' then return '＊'
+    elseif char == '+' then return '＋'
+    elseif char == ',' then return '，'
+    elseif char == '-' then return '－'
+    elseif char == '.' then return '．'
+    elseif char == '/' then return '／'
+    elseif char == ':' then return '：'
+    elseif char == ';' then return '；'
+    elseif char == '<' then return '＜'
+    elseif char == '=' then return '＝'
+    elseif char == '>' then return '＞'
+    elseif char == '?' then return '？'
+    elseif char == '@' then return '＠'
+    elseif char == '[' then return '［'
+    elseif char == '\\' then return '＼'
+    elseif char == ']' then return '］'
+    elseif char == '^' then return '＾'
+    elseif char == '_'  then return '＿'
+    elseif char == '`' then return '｀'
+    elseif char == '{' then return '｛'
+    elseif char == '|' then return '｜'
+    elseif char == '}' then return '｝'
+    elseif char == '…' then return '…'
+    elseif char == '~' then return '～'
+    else 
+        --print('unknown char: >>' .. tostring(char) .. '<<, hex: ' .. tostring(tonumber(char,16)))
+        return '<color=#00000000>＿</color>'--'￭' 
+    end
+end
+
+--[[
+    Given a string, make sure the width is exactly the given size, either by padding or truncating.
+
+    @param str the string to modify
+    @param width the desired width
+    @param leftJustify - optional. default=false (i.e. right align)
+    @return the modified string
+]]
+function ocx.fitToWidth(str, width, leftJustify)
+    --print('s: ' .. tostring(str) .. ', w: ' .. tostring(width))
+    if str == nil then return nil end
+    leftJustify = leftJustify or false
+    if string.len(str) < width then
+        local numCharsToAdd = width - string.len(str)
+        for i=1, numCharsToAdd do
+            if leftJustify then
+                str = str .. 'ﾠ'
+            else
+                str = 'ﾠ' .. str
+            end
+        end
+    elseif string.len(str) > width then
+        str = ocx.truncateWithElipsis(str, width-1) -- -1 because the existing function adds the ellipses to the end and thus is longer
+    end
+    return str
+end
+
 -- function ocx.printNumericTable(inTbl)
 --     local tbl = {}
 --     table.insert(tbl, '(')

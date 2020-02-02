@@ -16,7 +16,8 @@
 
 ### 1.2.8 - TBD
   * performance improvements
-  
+  * rework the ui on attack details to show everything in aligned columns
+
 ### 1.2.7 - 26 Jan 2020
   * increase text size of xp window (12 to 14)
   * enhance damage detail window stats to further break up crit vs non crit damage

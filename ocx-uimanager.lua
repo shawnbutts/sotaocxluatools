@@ -139,6 +139,7 @@ function ocx._uiInitialize()
     --load all of the images
     _textureIds['ocx_black'] = ShroudLoadTexture('ocx/images/ocx_black.png')
     _textureIds['ocx_black-50'] = ShroudLoadTexture('ocx/images/ocx_black-50.png')
+    _textureIds['ocx_black-75'] = ShroudLoadTexture('ocx/images/ocx_black-75.png')
     --_textureIds['ocx_book_of_truth'] = ShroudLoadTexture('ocx/images/ocx_book_of_truth.png')
     --_textureIds['ocx_candle_of_love'] = ShroudLoadTexture('ocx/images/ocx_candle_of_love.png')
     --_textureIds['ocx_bell_of_courage'] = ShroudLoadTexture('ocx/images/ocx_bell_of_courage.png')
@@ -243,6 +244,7 @@ function ocx._uiInitialize()
         if _attackDetailsShowing then
             local x, y, width, height = ocx._getAttackDetailsCoords()
             _attackDetailsX, _attackDetailsY = ocx._ensureWindowOnScreen(x, y, width, height, _attackDetailsShowing, WINDOW_NAME_ATTACKDETAILS)
+            ocx.calculateAttackDetails()
         end
     end
 
@@ -331,13 +333,6 @@ function ShroudOnGUI()
     -- ShroudGUILabel(600, 360, 200, 25, getBlankSpaces(8,10) .. '<color=white><size=10>' .. '５' .. '</size></color>')  
 
 end
-
--- function getBlankSpaces(num, size)
---     str = '<color=#00000000><size=' .. size .. '>'
---     for i=1, num do str = str .. '０' end
---     str = str .. '</size></color>'
---     return str
--- end
 
 function ocx.areAttackDetailsDisplaying()
     return _attackDetailsShowing
@@ -486,7 +481,7 @@ function ocx.rightArrowClick()
 end
 
 function ocx._getAttackDetailsCoords()
-    local width = 825
+    local width = 895
     local height = 430
     local x = _attackDetailsX or (ShroudGetScreenX() / 2) - (width / 2)
     local y = _attackDetailsY or (ShroudGetScreenY() / 2) - (height / 2)
@@ -499,22 +494,19 @@ function ocx._displayAttackDetails()
 
     local numRows = 10
 
-    ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
+    ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-75'], StretchToFit)
     ShroudGUILabel(x + width/2 - 170, y, 400, 25, '<color=#1ac6ff>══ Aggregate Damage: ' .. ocx._aggregateDamagePlayerName .. ' ══</color>')
-    --ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>\t\t\t\t\t\t\t\t\t<color=#70BFE7>     <b>crit</b></color>')
     ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>')
-    --ShroudGUILabel(x + 10, y+(16*2), 755, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\tAvg Dmg ± StdDev\t± StdDev</color></b>')
-    ShroudGUILabel(x + 10, y+(16*2), 815, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\thits(avg ± StdDev)\tcrits(avg ± StdDev)</color></b>')
-    ShroudGUILabel(x + 10, y+(16*13), 200, 25, '<b><color=#E3E840>Damage Taken</color></b>')
-    ShroudGUILabel(x + 10, y+(16*14), 680, 25, '<b><color=#70BFE7>Attack Type\t#Attacks\t\tTotal Dmg\t\tCrit %\t\tAvg Dmg</color></b>')
+    ShroudGUILabel(x+10, y+(16*2), width-20, 25*(numRows+1), ocx.damageDealtStats1)
+    ShroudGUILabel(x + 10, y+(16*13), 200, 25, '<b><color=#E3E840>Damage Taken</color></b>')  
+    ShroudGUILabel(x + 10, y+(16*14), width-20, 25*(numRows+1), ocx.damageReceivedStats)
 
-    ShroudGUILabel(x+10, y+(16*3), 200, 25*numRows, ocx.damageDealtNames)
-    ShroudGUILabel(x+138, y+(16*3), 535, 25*numRows, ocx.damageDealtStats1)
-    ShroudGUILabel(x+650, y+(16*3), 150, 25*numRows, ocx.damageDealtStats2)
+    --refresh
+    if ShroudButton(x+width-28, y+30, 25, 20, _textureIds['ocx_black'], '\u{21BB}', '') == true then
+        ocx.calculateAttackDetails()
+    end
 
-    ShroudGUILabel(x+10, y+(16*15), 200, 25*numRows, ocx.damageReceivedNames)
-    ShroudGUILabel(x+138, y+(16*15), 540, 25*numRows, ocx.damageReceivedStats)    
-
+    --move
     if ShroudButton(x+width-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _attackDetailsMoving = not _attackDetailsMoving
 

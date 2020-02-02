@@ -51,10 +51,7 @@ local _uiShowToolbarToggleSent = false
 local _dataManagerInitialized = false
 
 --for attack detail information
-ocx.damageDealtNames = 'TBD'
 ocx.damageDealtStats1 = ''
-ocx.damageDealtStats2 = ''
-ocx.damageReceivedNames = 'TBD'
 ocx.damageReceivedStats = ''
 -- --idx 1: # rows
 -- --idx 2: {givenNames, givenValues, takenNames, takenValues}
@@ -265,10 +262,9 @@ end
 ]]
 function _fg_data_periodic_10s()
 -- print('10s timer')
-    if ocx.areAttackDetailsDisplaying() then
--- print('calculateAttackDetails')
-        ocx.calculateAttackDetails()
-    end
+    -- if ocx.areAttackDetailsDisplaying() then
+    --     ocx.calculateAttackDetails()
+    -- end
 
     --store the current adventurer xp value & calculate attenuation
     -- but if xp == 0 it means that game hasn't loaded yet. if you put the first value as 0, as soon
@@ -312,13 +308,17 @@ function ocx.calculateAttackDetails()
     end
 
     --{string: attackType, int: #attacks, int: totalDamage, int: #crits}
-    local tblNameVals = {}
     local tblStatVals = {}
-    local tblStatVals2 = {}
     local numRows
 
+    -- damage given header
+    table.insert(tblStatVals, '<b><color=#70BFE7><size=10>')
+    table.insert(tblStatVals, ocx.toMonospace('Attack Type          #Attacks  Total Damage  '))
+    table.insert(tblStatVals, ocx.toMonospace('Crit %'))
+    table.insert(tblStatVals, ocx.toMonospace('    Hits(avg±std)    Crits(avg±std)'))
+    table.insert(tblStatVals, '</size></color></b>\n')
+
     if #tblDamageGiven > 0 then
-        -- ConsoleLog('calculating damage given')
         numRows = math.min( maxRowsToDisplay, #tblDamageGiven )
         for i = 1, numRows do
             --if the attackType starts with 'Poisoned Weapon, ...', change it to: 'Poison: ...'
@@ -328,49 +328,50 @@ function ocx.calculateAttackDetails()
                 attackType = 'Poison: ' .. string.sub(attackType, e+1)
             end
 
-            --truncate attackType if it's too long
-            attackType = ocx.truncateWithElipsis(attackType, 20)
-
             local numAttacks = tblDamageGiven[i][2]
             local totalDamage = tblDamageGiven[i][3]
             local numCrits = tblDamageGiven[i][4]
-            local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
-            local noncritStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][5], nil), 2)
-            local critStdDev = ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][6], nil), 2)
+            local critPercent = string.format('%0.2f', ocx.round(100 * (numCrits / numAttacks), 2)) .. '%'
+            local noncritStdDev = string.format('%0.2f', ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][5], nil), 2))
+            local critStdDev = string.format('%0.2f', ocx.round(ocx.calculateStandardDeviation(tblDamageGiven[i][6], nil), 2))
             local avgNonCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][5]), 2)
             local avgCritDmgTotal = ocx.round(ocx.average(tblDamageGiven[i][6]), 2)
 
-            --attack types are stored separately since their width is variable
-            table.insert(tblNameVals, attackType .. '\n')
+            -- sometimes these are "nan", and in lua, "nan" isn't equal to anything, including itself
+            if avgNonCritDmgTotal ~= avgNonCritDmgTotal then avgNonCritDmgTotal = 0 end
+            if avgCritDmgTotal ~= avgCritDmgTotal then avgCritDmgTotal = 0 end
+            avgNonCritDmgTotal = string.format('%0.2f', avgNonCritDmgTotal)
+            avgCritDmgTotal = string.format('%0.2f', avgCritDmgTotal)
 
-            table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
-            table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
-            table.insert(tblStatVals, critPercent .. '\t\t')
-            table.insert(tblStatVals, avgNonCritDmgTotal .. ' ± ' .. noncritStdDev .. '\n')
+            --build up the 'damage given' display string
+            table.insert(tblStatVals, '<size=10>')
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, true)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(numAttacks), 9)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(totalDamage), 14)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(critPercent, 8)))
 
-            table.insert(tblStatVals2, avgCritDmgTotal .. ' ± ' .. critStdDev .. '\n')
+            table.insert(tblStatVals, '<color=#19CF43>' .. ocx.toMonospace(ocx.fitToWidth(avgNonCritDmgTotal, 8))) --19CF43 = green
+            table.insert(tblStatVals, ocx.toMonospace(' ± '))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(noncritStdDev, 6))  .. '</color>')
+
+            table.insert(tblStatVals, '  <color=#FFFF00>' .. ocx.toMonospace(ocx.fitToWidth(avgCritDmgTotal, 7)))
+            table.insert(tblStatVals, ocx.toMonospace(' ± '))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(critStdDev, 6)) .. '</color>')
+
+            table.insert(tblStatVals, '</size>\n')
         end
-
-        --store in a variable to be displayed elsewhere
-        ocx.damageDealtNames = table.concat(tblNameVals)
-        ocx.damageDealtStats1 = table.concat(tblStatVals)
-        ocx.damageDealtStats2 = table.concat(tblStatVals2)
-
-        -- --store the calculated values in the cache
-        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
-        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
-        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals2) )
-
-    else
-        ocx.damageDealtNames = ''
-        ocx.damageDealtStats1 = ''
-        ocx.damageDealtStats2 = ''
     end
+    ocx.damageDealtStats1 = table.concat(tblStatVals)
+
+    tblStatVals = {}
+
+    -- damage taken header
+    table.insert(tblStatVals, '<b><color=#70BFE7><size=10>')
+    table.insert(tblStatVals, ocx.toMonospace('Attack Type          #Attacks  Total Damage  '))
+    table.insert(tblStatVals, ocx.toMonospace('Crit %    Avg Dmg'))
+    table.insert(tblStatVals, '</size></color></b>\n')
 
     if #tblDamageTaken > 0 then
-    -- ConsoleLog('calculating damage taken')
-        tblNameVals = {}
-        tblStatVals = {}
         numRows = math.min( maxRowsToDisplay, #tblDamageTaken )
         for i = 1, numRows do
             --if the attackType starts with 'Poisoned Weapon, ...', change it to: 'Poison: ...'
@@ -380,35 +381,25 @@ function ocx.calculateAttackDetails()
                 attackType = 'Poison: ' .. string.sub(attackType, e+1)
             end
 
-            --truncate attackType if it's too long
-            attackType = ocx.truncateWithElipsis(attackType, 20)
-
             local numAttacks = tblDamageTaken[i][2]
             local totalDamage = tblDamageTaken[i][3]
             local numCrits = tblDamageTaken[i][4]
-            local critPercent = ocx.round(100 * (numCrits / numAttacks), 2) .. '%'
-            local avgDamage = ocx.round(totalDamage / numAttacks, 2)
+            local critPercent = string.format('%0.2f', ocx.round(100 * (numCrits / numAttacks), 2)) .. '%'
+            local avgDamage = string.format('%0.2f', ocx.round(totalDamage / numAttacks, 2))
 
-            table.insert(tblNameVals, attackType .. '\n')
-
-            table.insert(tblStatVals, ocx.addCommasToNumber(numAttacks) .. '\t\t' )
-            table.insert(tblStatVals, ocx.addCommasToNumber(totalDamage) .. '\t\t' )
-            table.insert(tblStatVals, critPercent .. '\t\t')
-            table.insert(tblStatVals, avgDamage .. '\n')
+            --build up the 'damage taken' display string
+            table.insert(tblStatVals, '<size=10>')
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, true)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(numAttacks), 9)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(totalDamage), 14)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(critPercent, 8)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(avgDamage, 9)))
+            table.insert(tblStatVals, '</size>\n')
         end
-
-        --store in a variable to be displayed elsewhere
-        ocx.damageReceivedNames = table.concat(tblNameVals)
-        ocx.damageReceivedStats = table.concat(tblStatVals)
-
-        -- --store the calculated values in the cache
-        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblNameVals) )
-        -- table.insert( _lastPlayerAttackStats[2], table.concat(tblStatVals) )
-
-    else
-        ocx.damageReceivedNames = ''
-        ocx.damageReceivedStats = ''
     end
+    
+    --store in a variable to be displayed elsewhere
+    ocx.damageReceivedStats = table.concat(tblStatVals)
 end
 
 --[[
