@@ -64,7 +64,7 @@ ocx.damageReceivedStats = ''
 --holds snapshots of your total adventurer xp (every 10 seconds). used for attenuation calculation
 local _xpTable = {}
 --hold all the data that the xp window should display
-ocx.poolInfo = ''
+ocx.poolInfo = 'Initializing ...'
 --the actual percentage of attenuation
 --ocx.percentToAttenuation = 0
 
@@ -276,7 +276,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_10s()
-    ocx.calculateAttenuation()
+    ocx.pcall('xp', ocx.calculateAttenuation, null)
 end
 
 function ocx.clearAttackData()
@@ -1059,32 +1059,20 @@ end
 function ocx.calculateAttenuation()
     --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
     -- by waiting for the initialization flag, it ensures that load has been called first
-    if not _dataManagerInitialized then 
+    if not _dataManagerInitialized then
         ocx.poolInfo = 'Initializing ...'
         return 
     end
 
     local now = os.time(os.date("!*t"))
     local xpNow = ShroudGetPooledAdventurerExperience()
-
-    -- --special case: when the game first loads, and if the window is showing, this call can happen before shroud finishes
-    -- -- initializing, in which case xp returns 0. if a row with 0 is put in, and then 10s later the timer fires, and suddenly
-    -- -- you have 100million xp, you're going to be massivelyl attenuated (as far as the algorithm is concerned). this will 
-    -- -- prevent that case.
-    -- if xpNow == 0 then return end
-
     local timeMinus1Hour = now - 3600
 
-    --possible the user opened the window before there is anything to display (i.e. the 10s timer hasn't fired yet).
-    -- if so, stick in an initial value
-    if #_xpTable == 0 then
-        --print('no entry yet. adding initial row with: ' .. xpNow)
-        table.insert(_xpTable, {now, xpNow})
-    end
+    table.insert(_xpTable, {now, xpNow})
 
     --loop backwards through _xpTable until the first entry is reached or the current entry is older than 1 hour.
     local entryToUse = nil
---print("#_xpTable: " .. #_xpTable .. ', now: ' .. now .. ', -1hr: ' .. timeMinus1Hour)
+    -- print("#_xpTable: " .. #_xpTable .. ', now: ' .. now .. ', -1hr: ' .. timeMinus1Hour)
     for i=#_xpTable, 1, -1 do
         if _xpTable[i][1] < timeMinus1Hour then
             --the previous entry is the last one within the attenuation window. break out of the loop and it will be used

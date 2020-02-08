@@ -182,7 +182,7 @@ function ocx._uiInitialize()
             _xpX, _xpY = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
             ocx.calculateAttenuation() 
         end
-    end 
+    end
 
     -- if windowState[WINDOW_NAME_VIRTUES] ~= nil then
     --     _virtuesX = windowState[WINDOW_NAME_VIRTUES][1]
@@ -834,7 +834,6 @@ function ocx._displayXp()
     --    ShroudDrawTexture(x+190, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
     --end
     ShroudGUILabel(x+5, y, width, height, '<size=14>' .. ocx.poolInfo .. '</size>')
-
     if ShroudButton(x+193, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
         ocx.resetXp()
     end
