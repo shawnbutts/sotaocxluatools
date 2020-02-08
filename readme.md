@@ -11,21 +11,16 @@
   * "!removeloot [type]" will stop tracking the given loot type
   * "!resetloot [all|type]" will reset either all tracked loot, or just the given loot type
   * "!renametimer [timerNumber] [title]" will change the title of a timer. TimerNumber is either 1, 2 or 3.
+  * !resetdaily will reset the daily count stats
 
 ## Changelog
 
-### 1.2.8 - TBD
+### 1.2.8 - 8 Feb 2020
   * performance improvements
   * rework the ui on attack details to show everything in aligned columns
-
-### 1.2.7 - 26 Jan 2020
-  * increase text size of xp window (12 to 14)
-  * enhance damage detail window stats to further break up crit vs non crit damage
-  * allow timers to be shown/hidden individually
-  * can now manually reset daily counts
-  * ensure windows aren't offscreen
-  * on xp, rather than show % of attenuation (which is going away), show how much xp gained in the last hour
-  * bug fix with the loot windown when in party mode
+  * new command: !resetdaily (reset daily counts; same as the "R" button on the window)
+  * new command: !resetxp (reset the xp tracker; same as the "R" button on the window)
+  * added an about window
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
@@ -37,17 +32,13 @@
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
   * pet damage to DPS window
   * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
-  * gold per hour by zone
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
   * show time since last "!resetloot all" occurred
   * allow gold to be tracked in the loot window
   * add paging to the loot window if more than X items? (> and < buttons ?)
-  * about window
-  * Reset button for xp (also corresponding command !resetxp)
-  * new command: !resetdaily (reset daily counts; same as the "r" button)
-
+  * crafting stats: # or % of exceptionals/failures
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)
@@ -56,8 +47,19 @@
     * plus when there's a failure, it just says "Harvest Failed" - without any indications of what type of harvest it was
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
     * don't have access to your current gold count; would require you to enter it each day
+  * gold per hour by zone
+    * same - can't access how much gold you have
 
 ## Previous Changelogs
+
+### 1.2.7 - 26 Jan 2020
+  * increase text size of xp window (12 to 14)
+  * enhance damage detail window stats to further break up crit vs non crit damage
+  * allow timers to be shown/hidden individually
+  * can now manually reset daily counts
+  * ensure windows aren't offscreen
+  * on xp, rather than show % of attenuation (which is going away), show how much xp gained in the last hour
+  * bug fix with the loot windown when in party mode
 
 ### 1.2.6 - 15 Jan 2020
   * enhanced the DPS window to allow changing the sliding window time. you can now select 30 seconds, 5 minutes (the default), 30 minutes, or 1 hour

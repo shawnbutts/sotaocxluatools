@@ -7,6 +7,9 @@
       * handling Local "!..." user commands
 ]]
 ocx = ocx or {}
+ocx.VERSION = '1.2.8'
+ocx.aboutText = ''
+
 -- REMOVE:BEGIN
 function ShroudOnGUI() end
 -- REMOVE:END
@@ -19,6 +22,7 @@ ocx.IDX_DAILYTOTAL_KILLS = 2
 -- keep track of all the attacks for this session
 -- each row in the table contains: {int:timestamp, string:attacker, string:victim, string:attackType, int:damage, bool:critical}
 local _tblAttacks = {}
+ocx.numAttacks = 0
 local IDX_TIMESTAMP = 1
 local IDX_ATTACKER = 2
 local IDX_VICTIM = 3
@@ -67,6 +71,9 @@ ocx.poolInfo = ''
 --hold various configuration properties
 ocx.config = {}
 
+--hold the players name once initialization is complete so this doesn't have to be recomputed all the time
+ocx.playerName = nil
+
 function ocx._dataManagerInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
     -- requires it to be set before it will work, so don't initialize until the player name is set.
@@ -76,11 +83,14 @@ function ocx._dataManagerInitialize()
         return
     end
 
+    ocx.playerName = ocx._getPlayerName(ShroudGetPlayerName())
+
     --load long term storage items from disk
     ocx._loadDailyStats()
     ocx._loadLoot()
     ocx._loadXp()
     ocx._loadConfig()
+    ocx.pcall('loadAbout', ocx._loadAbout, null)
 
     _dataManagerInitialized = true
 end
@@ -96,6 +106,7 @@ function ShroudOnStart()
     ShroudConsoleLog('╚═══════════════════════════════╝')
 end
 
+-- ocx.__C_ = 0
 -- function ShroudOnConsoleInput(type, player, message) end
 function ShroudOnConsoleInput(type, player, message) 
     -- message has a preamble "to <recipient[s]> [<type>]: the message"
@@ -103,6 +114,7 @@ function ShroudOnConsoleInput(type, player, message)
     --msg = string.match(message, '.*: (.*)')
     msg = string.sub(message, string.find(message, ':')+2)
 
+-- ocx.__C_ = ocx.__C_ + 1
 -- print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
 
     if type == 'CombatSelf' or type == 'CombatParty' then      
@@ -113,8 +125,7 @@ function ShroudOnConsoleInput(type, player, message)
             ocx.parseAttackLogEntry(msg)
         end    
 
-    --elseif type == 'Local' and player == ocx._getPlayerName(ShroudGetPlayerName()) then
-    elseif player == ocx._getPlayerName(ShroudGetPlayerName()) and msg:sub(1,1) == '!' then
+    elseif player == ocx.playerName and msg:sub(1,1) == '!' then
         if string.find(msg, '!addgold') ~= nil then
             local goldToAdd = tonumber(string.match(msg, '%d+'))
             ocx._incrementGoldCount(goldToAdd)
@@ -130,6 +141,12 @@ function ShroudOnConsoleInput(type, player, message)
         elseif string.find(msg, '!resetloot') ~= nil then
             local loot = string.match(msg, '!resetloot (.*)')
             ocx._resetLoot(loot)
+
+        elseif string.find(msg, '!resetdaily') ~= nil then
+            ocx.resetDailyStats()
+
+        elseif string.find(msg, '!resetxp') ~= nil then
+            ocx.resetXp()
 
         elseif string.find(msg, '!renametimer') ~= nil then
             local timerNum, timerTitle = string.match(msg, '(%d+) (.*)')
@@ -164,6 +181,9 @@ function ShroudOnConsoleInput(type, player, message)
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for given loot type[-]')
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot all[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for all loot types[-]')
             ShroudConsoleLog('')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!resetdaily[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the daily stats[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!resetxp[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the xp tracker[-]')
+            ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!renametimer[-] [' .. ARG_COL .. ']\[timerNumber\] \[title\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']change the title of a timer[-]')
             ShroudConsoleLog('')
         end
@@ -190,7 +210,7 @@ function ShroudOnConsoleInput(type, player, message)
         --something picked up during farming
         ocx._checkLoot(msg)
 
-    else
+    -- else
         --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
     end
 end
@@ -199,16 +219,17 @@ end
 function ShroudOnUpdate()
     if not _dataManagerInitialized then
         ocx._dataManagerInitialize()
+        return
     end
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F12") and not _uiShowToolbarToggleSent then
-        --print('ctrl-shift-f12 DOWN')
+        -- print('ctrl-shift-f12 DOWN')
         _uiShowToolbarToggleSent =  true
         ocx.toggleToolbar()
     end
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") then
-        --print('ctrl-shift-f12 UP')
+        -- print('ctrl-shift-f12 UP')
         _uiShowToolbarToggleSent = false
     end
     
@@ -226,20 +247,17 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_1s()
--- print('1s timer')
     local now = os.time(os.date("!*t"))
+
     if ocx.timer1.showing then 
--- print('updateTimerValue: 1')
         ocx._updateTimerValue(ocx.timer1, now)
     end
 
     if ocx.timer2.showing then 
--- print('updateTimerValue: 2')
         ocx._updateTimerValue(ocx.timer2, now)
     end
     
     if ocx.timer3.showing then 
--- print('updateTimerValue: 3')
         ocx._updateTimerValue(ocx.timer3, now)
     end
 end
@@ -249,10 +267,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_5s()
-    --print('5s timer')
--- print('_calculatePlayerAttackStats')
-    ocx._calculatePlayerAttackStats(ocx._getPlayerName(ShroudGetPlayerName()))
--- print('calculateDps')
+    ocx._calculatePlayerAttackStats(ocx.playerName)
     ocx.calculateDps()
 end
 
@@ -261,21 +276,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_10s()
--- print('10s timer')
-    -- if ocx.areAttackDetailsDisplaying() then
-    --     ocx.calculateAttackDetails()
-    -- end
-
-    --store the current adventurer xp value & calculate attenuation
-    -- but if xp == 0 it means that game hasn't loaded yet. if you put the first value as 0, as soon
-    -- as the game finishes loading, the xp will jump to a huge value and then you'll be many hundreds
-    -- or thousands of percent attenuated. so wait until the call returns a value before beginning
-    if ShroudGetPooledAdventurerExperience() > 0 then
--- print('calculateAttenuation')
-        --print('10s timer. adding row with: ' .. ShroudGetPooledAdventurerExperience())
-        table.insert(_xpTable, {os.time(os.date("!*t")), ShroudGetPooledAdventurerExperience()})
-        ocx.calculateAttenuation()
-    end
+    ocx.calculateAttenuation()
 end
 
 function ocx.clearAttackData()
@@ -470,11 +471,12 @@ function ocx._calculatePlayerDamage(tblDamage, tblAttackRow)
     end
 end
 
-function ocx.calculateDps()
-    ocx.pcall('calculateDps', ocx._calculateDp2s, null)
-end
+-- function ocx.calculateDps()
+--     ocx.pcall('calculateDps', ocx._calculateDp2s, null)
+-- end
 
-function ocx._calculateDp2s()
+--function ocx._calculateDp2s()
+function ocx.calculateDps()
     local numAttacks = #_tblAttacks
 
     if numAttacks > 0 then 
@@ -656,7 +658,6 @@ function ocx._resetLoot(loot)
 end
 
 function ocx._loadLoot()
-    --local file = io.open(ShroudLuaPath .. '/ocx/loot.dat','r')
     local file = io.open(ocx._getFileName('loot'), 'r')
 
     if file == nil then
@@ -672,7 +673,6 @@ function ocx._loadLoot()
 end
 
 function ocx._saveLoot()
-    --file = io.open(ShroudLuaPath .. '/ocx/loot.dat','w')
     local file = io.open(ocx._getFileName('loot'), 'w')
 
     for i=1, #ocx._tblLoot do
@@ -778,6 +778,7 @@ function ocx.parseAttackLogEntry(message)
 
     else
         table.insert(_tblAttacks, {os.time(os.date("!*t")), attacker, victim, attackType, damage, isCriticalHit} )
+        ocx.numAttacks = #_tblAttacks
     end
 end
 
@@ -816,7 +817,7 @@ function ocx._parseKillLogEntry(message)
     --fg_kills_calculateKillsByPlayer()
 
     --if the killer is the player, store in the daily stats
-    if killerName == ocx._getPlayerName(ShroudGetPlayerName()) then
+    if killerName == ocx.playerName then
         ocx._incrementKillCount()
     end
 end
@@ -868,8 +869,6 @@ function ocx._updateTimerValue(timer, now)
 end
 
 function ocx._loadDailyStats()
-    --ShroudLuaPath
-    --local file = io.open(ShroudLuaPath .. '/ocx/dailystats.dat','r')
     local file = io.open(ocx._getFileName('dailystats'), 'r')
     if file == nil then      
         --set defaults
@@ -920,7 +919,6 @@ function ocx._loadDailyStats()
 end
 
 function ocx._saveDailyStats(gold, kills)
-    --file = io.open(ShroudLuaPath .. '/ocx/dailystats.dat','w')
     local file = io.open(ocx._getFileName('dailystats'), 'w')
     file:write(os.date('%d') .. '\n')
     file:write(gold .. '\n')
@@ -1049,14 +1047,16 @@ function ocx.getAttackerNamesInSortedOrder(playerName, partyMemberNames)
     return tblSortedAndCombined
 end
 
-function ocx.calculateAttenuation()
-    ocx.pcall('calculateAttenuation', ocx.calculateAttenuation2, null)
+function ocx.resetXp()
+    ocx.poolInfo = 'Initializing ...'
+    _xpTable = {}
+    ocx.calculateAttenuation()
 end
 
 --[[
     This algorithm assumes that nothing is training.
 ]]
-function ocx.calculateAttenuation2()
+function ocx.calculateAttenuation()
     --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
     -- by waiting for the initialization flag, it ensures that load has been called first
     if not _dataManagerInitialized then 
@@ -1097,7 +1097,6 @@ function ocx.calculateAttenuation2()
 
     if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away
     local xpThen = entryToUse[2]
---print('xpThen: ' .. xpThen)
     --ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
     local xpDelta = ocx.addCommasToNumber((xpNow - xpThen))
 
@@ -1109,7 +1108,6 @@ function ocx.calculateAttenuation2()
         .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
 
     --persist the xp data so it can remain between play sessions
-    --ocx.pcall('saveXp', ocx._saveXp, null)
     ocx._saveXp()
 end
 
@@ -1129,7 +1127,6 @@ function ocx._saveXp()
             file:write(_xpTable[i][1] .. '|' .. _xpTable[i][2]  .. '\n')
         end
     end
-
     file:close()
 end
 
@@ -1164,6 +1161,27 @@ function ocx.saveConfig()
     file:close()
 end
 
+function ocx._loadAbout()
+    local tbl = {}
+    local file = io.open(ShroudLuaPath .. '/ocx/about.txt', 'r')
+    for line in file:lines() do
+        --if the line containes 'color' OR 'size' then don't monospace it, just include it as-is
+        if string.find(line, 'color') ~= nil or string.find(line, 'size') ~= nil then
+            table.insert(tbl, line)
+
+        else
+            -- if the line contains '#', replace it with the version number
+            if string.find(line, '#') ~= nil then
+                line = string.gsub(line, '#', ocx.VERSION)
+            end
+
+            table.insert(tbl, ocx.toMonospace(line) .. '\n')
+        end
+    end
+    file:close()
+    ocx.aboutText = table.concat(tbl)
+end
+
 --[[
     Given a windowName, return the file name to use. 
     It will follow this pattern:
@@ -1173,7 +1191,6 @@ end
     where playerName will be the players name, but with all spaces removed.
 ]]
 function ocx._getFileName(windowName)
-    local playerName = ocx._getPlayerName(ShroudGetPlayerName())
-    playerName = playerName:gsub(' ', '') --replace any spaces in the name with empty string
+    local playerName = ocx.playerName:gsub(' ', '') --replace any spaces in the name with empty string
     return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.dat'
 end

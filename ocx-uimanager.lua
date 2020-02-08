@@ -70,6 +70,8 @@ local _attackDetailsX = nil
 local _attackDetailsY = nil
 local WINDOW_NAME_ATTACKDETAILS = 'attack_details'
 
+local _aboutWindowShowing = false
+
 ocx.timer1 = {
     name = 'timer1',
     showing = false,
@@ -127,11 +129,7 @@ ocx._aggregateDamagePlayerName = nil
 function ocx._uiInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
     -- requires it to be set before it will work, so don't initialize until the player name is set.
-    --print('playerName: ' .. tostring(ShroudGetPlayerName()))
-    local playerName = ShroudGetPlayerName()
-    if playerName == nil or playerName == 'none' or playerName == '' then
-        return
-    end
+    if ocx.playerName == nil then return end
 
     --print('scene name: ' .. ShroudGetCurrentSceneName())
     --ocx.pcall('ocx._displayInventory', ocx._displayInventory, null)
@@ -322,16 +320,10 @@ function ShroudOnGUI()
     if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
     if ocx.timer3.showing then ocx._displayTimer(ocx.timer3) end
 
-    -- ShroudGUILabel(400, 300, 200, 25, '1,235,678')
-    -- ShroudGUILabel(400, 320, 200, 25, '  784,129')
-    -- ShroudGUILabel(400, 340, 200, 25, '    1,223')
-    -- ShroudGUILabel(400, 360, 200, 25, '        5')
-
-    -- ShroudGUILabel(600, 300, 200, 25, '<color=white><size=10>' .. '１，２３５，６７８' .. '</size></color>')
-    -- ShroudGUILabel(600, 320, 200, 25, getBlankSpaces(2,10) .. '<color=white><size=10>' .. '７８４，１２９' .. '</size></color>')
-    -- ShroudGUILabel(600, 340, 200, 25, getBlankSpaces(4,10) .. '<color=white><size=10>' .. '１，２２３' .. '</size></color>')
-    -- ShroudGUILabel(600, 360, 200, 25, getBlankSpaces(8,10) .. '<color=white><size=10>' .. '５' .. '</size></color>')  
-
+    if _aboutWindowShowing then
+        --ocx.pcall('about', ocx._displayAbout, function() _aboutWindowShowing = false end)
+        ocx._displayAbout()
+    end
 end
 
 function ocx.areAttackDetailsDisplaying()
@@ -442,6 +434,10 @@ function ocx._displayToolbar()
             ocx._saveWindowState(WINDOW_NAME_TOOLBAR, _toolbarX, _toolbarY, _toolbarShowing)
             _toolbarX, _toolbarY = ocx._ensureWindowOnScreen(_toolbarX, _toolbarY, 465, 61, _toolbarShowing, WINDOW_NAME_TOOLBAR)
         end
+    end
+
+    if ShroudButton(x+435, y+29, 25, 20, _textureIds['ocx_black'], 'A', '') == true then
+        _aboutWindowShowing = true
     end
 
     if _toolbarMoving then
@@ -822,7 +818,7 @@ end
 -- end
 
 function ocx._getXpCoords()
-    local width = 230
+    local width = 220
     local height = 60
     local x = _xpX or (ShroudGetScreenX() / 2) - (width / 2)
     local y = _xpY or (ShroudGetScreenY() / 2) - (height / 2)
@@ -835,11 +831,15 @@ function ocx._displayXp()
 
     ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
     --if ocx.percentToAttenuation >= 100 then
-    --    ShroudDrawTexture(x+200, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
+    --    ShroudDrawTexture(x+190, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
     --end
     ShroudGUILabel(x+5, y, width, height, '<size=14>' .. ocx.poolInfo .. '</size>')
 
-    if ShroudButton(x+208, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+193, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
+        ocx.resetXp()
+    end
+
+    if ShroudButton(x+198, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _xpMoving = not _xpMoving
 
         if not _xpMoving then
@@ -849,7 +849,7 @@ function ocx._displayXp()
     end
 
     if _xpMoving then
-        _xpX = ShroudMouseX -208 -10
+        _xpX = ShroudMouseX -188 -10
         _xpY = ShroudMouseY -3 -10
     end       
 end
@@ -969,6 +969,26 @@ function ocx._displayTimer(timer)
     end        
 end
 
+function ocx._getAboutCoords()
+    local w = 840
+    local h = 300
+    local x = ShroudGetScreenX() / 2 - w / 2
+    local y = ShroudGetScreenY() / 2 - h / 2
+
+    return x, y, w, h
+end
+
+function ocx._displayAbout()
+    local x, y, w, h = ocx._getAboutCoords()
+
+    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black'], StretchToFit)
+    ShroudGUILabel(x+20, y+20, w-40, h-40, ocx.aboutText)
+
+    if ShroudButton(x+w-28, y+3, 25, 20, _textureIds['ocx_black'], 'X', '') == true then
+        _aboutWindowShowing = false
+    end
+end
+
 --[[
     Save the position of a window. If the window already exists, it will update the state. 
     If the window doesn't exist, it will add it. Any other windows and their statees will
@@ -986,7 +1006,6 @@ function ocx._saveWindowState(windowName, xPos, yPos, visible)
     --update (or add) the given window state
     windowState[windowName] = {xPos, yPos, visible}
 
-    --file = io.open(ShroudLuaPath .. '/ocx/windowstate.dat','w')
     local file = io.open(ocx._getFileName('windowstate'), 'w')
     for k, v in pairs(windowState) do
         file.write(k .. '|' .. v[1] .. '|' .. v[2] .. '|' .. tostring(v[3]) .. '\n')
