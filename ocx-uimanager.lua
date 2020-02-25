@@ -525,49 +525,46 @@ function ocx._getLootCoords()
     local x = _lootX or ShroudGetScreenX()-205
     local y = _lootY or 330
     local w = 220
+    local h = 400
+    local rowHeight = 16
 
-    local rowHeight = 0
-    if #ocx._tblLoot == 0 then
-        rowHeight = 26
-    elseif #ocx._tblLoot == 1 then
-        rowHeight = 20
-    elseif #ocx._tblLoot == 2 then
-        rowHeight = 19
-    elseif #ocx._tblLoot == 3 then
-        rowHeight = 18
-    elseif #ocx._tblLoot == 4 then
-        rowHeight = 17
-    else
-        rowHeight = 16
-    end
-
-    local height = rowHeight*(#ocx._tblLoot+1)
-
-    return x, y, w, height, rowHeight
+    return x, y, w, h, rowHeight
 end
 
 function ocx._displayLootWindow()
     local x, y, w, height, rowHeight = ocx._getLootCoords()
 
+    local ARROW_RIGHT_FULL = '\u{25B6}'
+    local ARROW_RIGHT_EMPTY = '\u{25B7}'
+    local ARROW_LEFT_FULL = '\u{25C0}'
+    local ARROW_LEFT_EMPTY = '\u{25C1}'
+    local leftArrow if ocx.loot.lootData.moreToLeft then leftArrow = ARROW_LEFT_FULL else leftArrow = ARROW_LEFT_EMPTY end
+    local rightArrow if ocx.loot.lootData.moreToRight then rightArrow = ARROW_RIGHT_FULL else rightArrow = ARROW_RIGHT_EMPTY end
+
     ShroudDrawTexture(x, y, w, height, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+70, y, 196, 20, '<color=#1ac6ff>══ Loot ══</color>')
-
-    local valToDisplay
-    if  #ocx._tblLoot == _oldLootTableSize and ocx._oldLootDisplayVal ~= nil then
-        valToDisplay = ocx._oldLootDisplayVal
-    else
-        local val = {}
-        for i=1, #ocx._tblLoot do
-            local lootType = ocx.truncateWithElipsis(ocx._tblLoot[i][1], 18)
-            table.insert(val, ocx._tblLoot[i][2] .. '\t' ..lootType .. '\n')
-        end
-        _oldLootTableSize = #ocx._tblLoot
-        ocx._oldLootDisplayVal = table.concat(val)
-        valToDisplay = ocx._oldLootDisplayVal
+    ShroudGUILabel(x+70, y, w-25-90, 20, '<color=#1ac6ff>══ Loot ══</color>')
+    ShroudGUILabel(x+30, y+25, w-25, 20, '<color=green>' .. ocx.loot.lootData.currentTabname .. '</color>')
+    ShroudGUILabel(x+30, y+50, w-60, 20, 'Last Reset: ' .. ocx.loot.lootData.lastReset)
+    ShroudGUILabel(x+5, y+60, w-5, 20,  '_______________________________')
+    ShroudGUILabel(x+10, y+78, w-25, height-75, ocx.loot.lootData.displayVal)
+    
+    -- change tab to left
+    if ShroudButton(x+3, y+23, 23, 25, _textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
+        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
     end
-    ShroudGUILabel(x+10, y+16, 196, rowHeight*#ocx._tblLoot, valToDisplay)
 
-    if ShroudButton(x+195, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    -- change tab to right
+    if ShroudButton(x+w-3-23, y+23, 23, 25, _textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
+        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
+    end
+
+    --reset
+    if ShroudButton(x+w-3-23, y+50, 23, 25, _textureIds['ocx_black'], 'R', '') == true then
+        ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
+    end
+
+    --move window
+    if ShroudButton(x+w-3-20, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _lootWindowMoving = not _lootWindowMoving
 
         if not _lootWindowMoving then
@@ -577,7 +574,7 @@ function ocx._displayLootWindow()
     end
 
     if _lootWindowMoving then
-        _lootX = ShroudMouseX - 195 -10
+        _lootX = ShroudMouseX - (w-20) -10
         _lootY = ShroudMouseY - 3 -10
     end
 end

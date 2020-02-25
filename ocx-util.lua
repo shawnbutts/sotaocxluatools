@@ -161,14 +161,23 @@ end
     @return if the pcall is successful and returns a value, this will pass it back to the caller
 ]]
 function ocx.pcall(logInfo, fx, failureFx, ...)
+    return ocx.pcall2(loginfo, true, fx, failureFx, ...)
+end
+
+--[[
+    Another form of pcall that will only optionally print the error/stacktrace
+]]
+function ocx.pcall2(logInfo, showerror, fx, failureFx, ...)
     --print('type fx: ' .. type(fx))
     local success, response = pcall(fx, ...)
     --print('success: ' .. tostring(success))
     if not success then
-        print('>>> ERROR (' .. tostring(logInfo) .. ') <<<')
-        print(response)
-        print(debug.traceback())
-        print('>>> END ERROR <<<')
+        if showerror then
+            print('>>> ERROR (' .. tostring(logInfo) .. ') <<<')
+            print(response)
+            print(debug.traceback())
+            print('>>> END ERROR <<<')
+        end
 
         if failureFx ~= nil then pcall(failureFx) end
     else
@@ -330,27 +339,39 @@ function ocx._toSpecialMonospace(char)
     end
 end
 
+ocx.FTW_LEFT_JUSTIFY = 1
+ocx.FTW_RIGHT_JUSTIFY = 2
+ocx.FTW_CENTER = 3
 --[[
     Given a string, make sure the width is exactly the given size, either by padding or truncating.
 
     @param str the string to modify
     @param width the desired width
-    @param leftJustify - optional. default=false (i.e. right align)
+    @param alignMethod - optional. whether to justify left/right/center. default = right
     @return the modified string
 ]]
-function ocx.fitToWidth(str, width, leftJustify)
+function ocx.fitToWidth(str, width, alignMethod)
     --print('s: ' .. tostring(str) .. ', w: ' .. tostring(width))
     if str == nil then return nil end
-    leftJustify = leftJustify or false
+    alignMethod = alignMethod or ocx.FTW_RIGHT_JUSTIFY
     if string.len(str) < width then
-        local numCharsToAdd = width - string.len(str)
-        for i=1, numCharsToAdd do
-            if leftJustify then
-                str = str .. 'ﾠ'
-            else
-                str = 'ﾠ' .. str
+        if alignMethod == ocx.FTW_LEFT_JUSTIFY or alignMethod == ocx.FTW_RIGHT_JUSTIFY then
+            local numCharsToAdd = width - string.len(str)
+            for i=1, numCharsToAdd do
+                if alignMethod == ocx.FTW_LEFT_JUSTIFY then
+                    str = str .. 'ﾠ'
+                elseif alignMethod == ocx.FTW_RIGHT_JUSTIFY then
+                    str = 'ﾠ' .. str
+                end
             end
+
+        else --center
+            local charsToLeft = math.ceil(width/2 - string.len(str)/2)
+            local charsToRight = width - string.len(str) - charsToLeft
+            for i=1, charsToLeft do str = ' ' .. str end
+            for i=1, charsToRight do str = str .. ' ' end
         end
+
     elseif string.len(str) > width then
         str = ocx.truncateWithElipsis(str, width-1) -- -1 because the existing function adds the ellipses to the end and thus is longer
     end

@@ -15,30 +15,25 @@
 
 ## Changelog
 
-### 1.2.8 - 8 Feb 2020
-  * performance improvements
-  * rework the ui on attack details to show everything in aligned columns
-  * new command: !resetdaily (reset daily counts; same as the "R" button on the window)
-  * new command: !resetxp (reset the xp tracker; same as the "R" button on the window)
-  * added an about window
+### 1.2.9 - TBD
+  * Rework the loot window
+    * multiple tabs
+    * time since last reset
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
   * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).
 
 ## Requested Features
-  * have the loot list filtered by zone (have a way to set up what loot shows in what zone).
-  * have loot filters you can apply ('mining' vs 'weapons' vs 'harvesting', etc.)
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
   * pet damage to DPS window
   * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
-  * show time since last "!resetloot all" occurred
-  * allow gold to be tracked in the loot window
-  * add paging to the loot window if more than X items? (> and < buttons ?)
   * crafting stats: # or % of exceptionals/failures
+  * healing stats:
+    * <playerName> is healed for <amount> points of health[ by <healerName>].
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)
@@ -51,6 +46,13 @@
     * same - can't access how much gold you have
 
 ## Previous Changelogs
+
+### 1.2.8 - 8 Feb 2020
+  * performance improvements
+  * rework the ui on attack details to show everything in aligned columns
+  * new command: !resetdaily (reset daily counts; same as the "R" button on the window)
+  * new command: !resetxp (reset the xp tracker; same as the "R" button on the window)
+  * added an about window
 
 ### 1.2.7 - 26 Jan 2020
   * increase text size of xp window (12 to 14)

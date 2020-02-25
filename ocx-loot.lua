@@ -1,0 +1,565 @@
+ocx = ocx or {}
+-- REMOVE:BEGIN
+function ShroudOnConsoleInput(type, player, message) end
+function ShroudOnGUI() end
+function ShroudOnStart() end
+function ShroudOnUpdate() end
+-- REMOVE:END
+
+--a 3rd party json library. eventually this will get moved out as soon as something else needs it
+ocx.json = nil
+
+-- poor man's queue; not synchronized or anything
+-- why use a queue? instead of doing work on the UI thread when the user performs an action, it will happen on a worker thread
+-- also, this will eventually get moved to its own file as soon as something else needs it
+ocx.Q = {}
+ocx.Q['loot'] = {}
+
+--the 'loot' queue commands
+ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'
+ocx.COMMAND_LOOT_CHANGE_TAB_LEFT = 'COMMAND_LOOT_CHANGE_TAB_LEFT'
+ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT = 'COMMAND_LOOT_CHANGE_TAB_RIGHT'
+
+--[[
+    @param q the queue name to use (such as 'loot')
+    @param command the command to add to the queue
+]]
+function ocx.addToQ(q, command)
+    if ocx.Q[q] ~= nil then
+        -- print('adding ' .. command .. ' to queue: ' .. q)
+        table.insert(ocx.Q[q], command)
+    end
+end
+
+--[[
+    Process the first item in the queue. This should be called from ShroudOnUpdate() so that it will happen on a worker thread
+]]
+function ocx.processQ()
+    --for now, just process one thing from each queue each 'tick'
+    for q,_ in pairs(ocx.Q) do
+        if #ocx.Q[q] > 0 then
+            local command = ocx.Q[q][1]
+            table.remove(ocx.Q[q], 1)
+            -- print('Q is processing command ' .. command .. ' from queue: ' .. q)
+
+            if command == ocx.COMMAND_LOOT_RESET then
+                ocx.loot.reset()
+            elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_LEFT then
+                ocx.loot.changeTab('left')
+            elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT then
+                ocx.loot.changeTab('right')
+            end
+        -- else
+        --     print('empty queue: ' .. q)
+        end
+    end
+end
+
+ocx.loot = {
+    -- MEMBERS --
+
+    --internal data structure which is a lua table representation of the loot json structure
+    _loot = {},
+
+    --[[
+        Data container for all the information the UI will need in order to display
+    ]]
+    lootData = {
+        moreToLeft = false,
+        moreToRight = false,
+        currentTabname = '<NONE>',
+        lastReset = '',
+        displayVal = ''
+    },
+
+    -- PUBLIC --
+
+    --this functionality will get moved into the dataparser as soon as something else needs it
+    init = function()
+        --effectively do a "require" on the json.lua library
+        local file = io.open(ocx._getRequiredFile('json.lua'), 'r')
+        local s = file:read("*all")
+        ocx.json = load(s)
+
+        ocx.loot.load()
+    end,
+
+    load = function()
+        local file = io.open(ocx._getFileName('loot2', 'json'), 'r')
+        if file ~= nil then
+            local s = file:read("*all")
+            file:close()
+            ocx.loot._loot = ocx.json().parse(s)
+        else
+            --set up a default loot table
+            ocx.loot._loot = {}
+            table.insert(ocx.loot._loot, {0, 'metadata', {['version'] = 1.0, ['currentTab'] = 1}})
+            table.insert(ocx.loot._loot, {1, 'Loot', {['lastReset']=os.time(os.date("!*t"))}, {}})
+            ocx.loot.save()
+        end
+    
+        ocx.loot._setTabTopData()
+        ocx.loot._setCurrentTabDetailData()
+        ocx.loot.setLastReset()
+    end,
+    
+    save = function()
+        local file = io.open(ocx._getFileName('loot2', 'json'), 'w')
+        local s = ocx.json().stringify(ocx.loot._loot);
+        file:write(s)
+        file:close()
+    end,
+
+    --[[
+        Add a new tab to the end of the loot tabs
+
+        @param tabname the name of the new tab
+    ]]
+    addTab = function(tabname)
+        local now = os.time(os.date("!*t"))
+
+        --make sure a tab with the same name doesn't already exist
+        for i=2,#ocx.loot._loot do
+            if ocx.loot._loot[i][2] == tabname then
+                print('tab already exists')
+                return
+            end
+        end
+
+        --add to the end
+        table.insert(ocx.loot._loot, {#ocx.loot._loot, tabname, {['lastReset']=now}, {}})
+        ocx.loot._loot[1][3]['currentTab'] = #ocx.loot._loot-1
+
+        ocx.loot.save()
+        ocx.loot._setTabTopData()
+        ocx.loot._setCurrentTabDetailData()
+        ocx.loot.setLastReset()
+    end,
+
+    --[[
+        Remove an existing tab from the loot tabs. Does nothing if the tab isn't found.
+        Also does nothing if there is only one tab.
+
+        @param tabname the name of the tab to remove
+    ]]
+    removeTab = function(tabname)
+        --don't allow removing a tab if it's the only one
+        if #ocx.loot._loot == 2 then 
+            print("Unable to remove last loot tab.")
+            return
+        end
+
+        local idx = ocx.loot._getTabIndex(tabname)
+
+        if idx ~= -1 then
+            local oldSortOrder = ocx.loot._loot[idx][1]
+            table.remove(ocx.loot._loot, idx)
+    
+            --every tab that had an index higher than tabname needs to have the sortorder decremented by 1
+            for i=2, #ocx.loot._loot do
+                if ocx.loot._loot[i][1] > oldSortOrder then
+                    ocx.loot._loot[i][1] = ocx.loot._loot[i][1] - 1
+                end
+            end
+    
+            --if the current tab was the one being removed, decrement the current tab
+            if oldSortOrder <= ocx.loot._loot[1][3]['currentTab'] then
+                ocx.loot._loot[1][3]['currentTab'] = ocx.loot._loot[1][3]['currentTab']-1
+            end
+    
+            ocx.loot.save()
+            ocx.loot._setTabTopData()
+            ocx.loot._setCurrentTabDetailData()
+        end
+    end,
+
+    --[[
+        Move a tab's order either left or right. If the tab isn't found, the direction is invalid, or the tab
+        can't be moved (first tab can't move left, last tab can't move right), it will do nothing.
+
+        @param tabname the name of the tab to move
+        @param direction the direction to move the tab. must be either 'left' or 'right'
+    ]]
+    moveTab = function(tabname, direction)
+        local idx = ocx.loot._getTabIndex(tabname)
+        -- print('---------\ntabname: ' .. tabname .. ', idx: ' .. tostring(idx) .. ', direction: ' .. direction)
+
+        if idx == -1 then 
+            -- print('tab ' .. tabname .. ' not found; ignoring')
+            return
+        elseif direction ~= 'right' and direction ~= 'left' then
+            -- print(direction .. ': unknown direction; ignoring')
+            return
+        end
+
+        local oldSortOrder = ocx.loot._loot[idx][1]
+        -- print('oldsortOrder: ' .. tostring(oldSortOrder))
+
+        if oldSortOrder == 1 and direction == 'left' then
+            -- print('tab ' .. tabname .. ' is at beginning; cannot go left; ignoring')
+            return
+        elseif oldSortOrder == #ocx.loot._loot-1 and direction == 'right' then
+            -- print('tab ' .. tabname .. ' is at end; cannot go right; ignoring')
+            return
+        end
+
+        --swap the indexes of the two affected tabs
+        if direction == 'left' then
+            for i=2, #ocx.loot._loot do
+                if ocx.loot._loot[i][1] == oldSortOrder then
+                    ocx.loot._loot[i][1] = oldSortOrder-1
+                elseif ocx.loot._loot[i][1] == oldSortOrder-1 then
+                    ocx.loot._loot[i][1] = oldSortOrder
+                end
+            end
+        else --direction==right
+            for i=2, #ocx.loot._loot do
+                if ocx.loot._loot[i][1] == oldSortOrder then
+                    ocx.loot._loot[i][1] = oldSortOrder+1
+                elseif ocx.loot._loot[i][1] == oldSortOrder+1 then
+                    ocx.loot._loot[i][1] = oldSortOrder
+                end
+            end
+        end
+
+        ocx.loot.save()
+        ocx.loot._setTabTopData()
+        ocx.loot._setCurrentTabDetailData()
+    end,
+
+    --[[
+        Change the loot tab to be the tab either to the left or right of the currently current tab.
+        If the direction is invalid, or the tab can't be changed in that direction (left on first tab
+        or right on last tab), it will do nothing.
+
+        @param direction the direction to change to
+    ]]
+    changeTab = function(direction)
+        --make sure direction is valid
+        if direction ~= 'right' and direction ~= 'left' then
+            -- print(direction .. ': unknown direction; ignoring')
+            return
+        end
+
+        --make sure there's a tab to go to
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder == 1 and direction == 'left' then
+            -- print('tab is at beginning; cannot go left; ignoring')
+            return
+        elseif currentTabSortOrder == #ocx.loot._loot-1 and direction == 'right' then
+            -- print('tab is at end; cannot go right; ignoring')
+            return
+        end
+
+        if direction == 'left' then
+            ocx.loot._loot[1][3]['currentTab'] = ocx.loot._loot[1][3]['currentTab']-1
+        else
+            ocx.loot._loot[1][3]['currentTab'] = ocx.loot._loot[1][3]['currentTab']+1
+        end
+
+        ocx.loot.save()
+        ocx.loot._setTabTopData()
+        ocx.loot._setCurrentTabDetailData()
+        ocx.loot.setLastReset()
+    end,
+
+    --[[
+        Begin tracking the given loot type on the current tab. If there is no current tab or the loot is already
+        tracked in the current tab, nothing will happen.
+
+        If there are more than 20 items, it will be ignored.
+
+        @param lootname the loot to begin tracking
+    ]]
+    add = function(lootname)
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder < 1 then 
+            -- print('no current tab; ignoring')
+            return 
+        end
+        
+        --find the current tab's loot data
+        local lootData = nil
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == currentTabSortOrder then
+                lootData = ocx.loot._loot[i][4]
+                break
+            end
+        end
+        if lootData == nil then
+            -- print('loot tab contains no loog data!')
+            return
+        end
+
+        --make sure the lootname doesn't already exist
+        local exists = false
+        for k,_ in pairs(lootData) do
+            if k == lootname then
+                exists = true
+                break
+            end
+        end
+        if exists then 
+            -- print('loot ' .. lootname .. ' is already tracked  for current tab; ignoring')
+            return 
+        end
+
+        --if there are already 20 items, ignore it
+        if #lootData >= 20 then
+            print('too many items; ignoring')
+            return
+        end
+
+        --add it in
+        lootData[lootname] = 0
+
+        ocx.loot.save()
+        ocx.loot._setCurrentTabDetailData()
+    end,
+
+    --[[
+        Stop tracking the given lootname in the current tab. If there is no current tab, or the
+        current tab doesn't track the given loot, nothing will happen.
+
+        @param lootname the loot to stop tracking in the current tab
+    ]]
+    remove = function(lootname)
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder < 1 then 
+            print('no current tab; ignoring')
+            return 
+        end
+        
+        --find the current tab's loot data
+        local lootData = nil
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == currentTabSortOrder then
+                lootData = ocx.loot._loot[i][4]
+                break
+            end
+        end
+        if lootData == nil then
+            print('loot tab contains no loog data!')
+            return
+        end
+
+        --remove from the list
+        lootData[lootname] = nil
+
+        ocx.loot.save()
+        ocx.loot._setCurrentTabDetailData()
+    end,
+
+    --[[
+        Reset all the loot to 0 in the current tab. If there is no current tab, it will do nothing.
+    ]]
+    reset = function()
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder < 1 then 
+            --print('no current tab; ignoring')
+            return 
+        end
+        
+        --find the current tab's loot data
+        local lootData = nil
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == currentTabSortOrder then
+                lootData = ocx.loot._loot[i][4]
+    
+                --set the last reset time to now
+                local now = os.time(os.date("!*t"))
+                ocx.loot._loot[i][3]['lastReset'] = now
+            break
+            end
+        end
+        if lootData == nil then
+            print('loot tab contains no loog data!')
+            return
+        end
+    
+        --reset everything to 0
+        for k,_ in pairs(lootData) do
+            lootData[k] = 0
+        end
+    
+        ocx.loot.save()
+        ocx.loot._setCurrentTabDetailData()
+        ocx.loot.setLastReset()
+    end,
+
+    --[[
+        Check the incoming message to see if it contains a tracked loot type.
+        If so, increment it (in each tab in which it's found).
+
+        @param message the system loot message
+    ]]
+    incrementCount = function(message)
+        local quantity = string.match(message, ' x(%d+).*')
+        local item
+        if quantity == nil then
+            --You harvested an item (Beetle Carapace).
+            quantity = 1
+    
+            if string.find(message, 'You won') ~= nil then
+                --party loot roll
+                item = string.match(message, 'You won (.*)!')
+    
+            else
+                local b, _ = string.find(message, '(', nil, true)
+    
+                --special case: sometimes it can end in multiple ), which messes up the parsing
+                --ex: You looted an item (Supply Bundle (Yellow)).
+                local e
+                if string.find(message, '))') ~= nil then
+                    e, _ = string.find(message, '))', nil, true)
+                    e = e + 1   
+                else
+                    e, _ = string.find(message, ')', nil, true)
+                end
+                
+                item = string.sub(message, b+1, e-1)
+            end
+    
+        else
+            -- You harvested an item (Raw Cotton x2).
+            local b, _ = string.find(message, '(', nil, true)
+            local e, _ = string.find(message, ' x'..quantity, nil, true)
+            item = string.sub(message, b+1, e-1)
+        end
+    
+        -- print('got loot. ITEM: \'' .. item .. '\', QTY: ' .. tostring(quantity))
+    
+        --loop each tab
+        -- print('there are ' .. tostring(#ocx.loot._loot -1) .. ' tabs')
+        for i=2, #ocx.loot._loot do
+            local  lootData = ocx.loot._loot[i][4]
+            -- print('checking tab ' .. ocx.loot._loot[i][2] .. ' ...')
+            --loop each item in the lootData to see if there's a match
+            for k,_ in pairs(lootData) do
+                if k == item then
+                    --found; increment the quantity
+                    lootData[k] = lootData[k] + quantity
+                    -- print('found ' .. item .. ' in tab ' .. ocx.loot._loot[i][2])
+                    break
+                end
+            end
+        end
+    
+        ocx.loot.save()
+        ocx.loot._setCurrentTabDetailData()
+    end,
+
+    --formatted as "3d, 16h, 24m"
+    setLastReset = function()
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder < 1 then 
+            -- print('no current tab; ignoring')
+            return 
+        end
+
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == currentTabSortOrder then
+                
+                --current tab found; calculate the time since last reset
+                local now = os.time(os.date("!*t"))
+                local lastReset = ocx.loot._loot[i][3]['lastReset']
+                local diffInSeconds = now - lastReset
+        
+                local days = math.floor(ocx.mod(diffInSeconds, 86400*24)/86400)
+                local hours = math.floor(ocx.mod(diffInSeconds, 86400)/3600)
+                local minutes = math.floor(ocx.mod(diffInSeconds,3600)/60)
+                --local seconds = math.floor(ocx.mod(diffInSeconds,60))
+        
+                local val
+                if days > 0 then
+                    val = string.format("%01dd %01dh %01dm", days, hours, minutes)
+                else
+                    val = string.format("%01dh %01dm", hours, minutes)
+                end
+
+                ocx.loot.lootData['lastReset'] = val
+
+                break
+            end
+        end
+    end,
+
+    -- PRIVATE --
+
+    -- moreToLeft, moreToRight, currentTabname
+    _setTabTopData = function()
+        local idx = ocx.loot._loot[1][3]['currentTab']
+
+        --special case: there are no tabs
+        if idx <= 0 then 
+            return
+        end
+
+        local moreToLeft = idx > 1
+        local moreToRight = idx < #ocx.loot._loot-1
+
+        local currentTabname
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == idx then
+                currentTabname = ocx.loot._loot[i][2]
+                break
+            end
+        end
+
+        -- return moreToLeft, moreToRight, currentTabname
+        ocx.loot.lootData.moreToLeft = moreToLeft
+        ocx.loot.lootData.moreToRight = moreToRight
+        ocx.loot.lootData.currentTabname = '<size=10>' .. ocx.toMonospace(ocx.fitToWidth(currentTabname, 16, ocx.FTW_CENTER)) .. '</size>'
+    end,
+
+    --a list of all the items / amounts in the currently displaying tab
+    _setCurrentTabDetailData = function()
+        local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
+        if currentTabSortOrder < 1 then 
+            -- print('no current tab; ignoring')
+            return 
+        end
+        
+        --find the current tab's loot data
+        local lootData = nil
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][1] == currentTabSortOrder then
+                lootData = ocx.loot._loot[i][4]
+                break
+            end
+        end
+        if lootData == nil then
+            -- print('loot tab contains no loog data!')
+            return
+        end
+
+        --sort the lootData alphabetically
+        local sortableLootData = {}
+        for k,v in pairs(lootData) do
+            table.insert(sortableLootData, {k, v})
+        end
+        table.sort(sortableLootData, function(a, b) return a[1] < b[1] end)
+
+        --build up the display string
+        local val = {}
+        for i=1,#sortableLootData do
+            local lootType = ocx.truncateWithElipsis(sortableLootData[i][1], 18)
+            table.insert(val, tostring(sortableLootData[i][2]) .. '\t' ..lootType .. '\n')
+        end
+
+        ocx.loot.lootData.displayVal = table.concat(val)
+    end,
+
+    _getTabIndex = function(tabname)
+        --find the index of the tabname
+        --skip 1, because that's always "metadata"
+        local idx = -1
+        for i=2, #ocx.loot._loot do
+            if ocx.loot._loot[i][2] == tabname then
+                idx = i
+                break
+            end
+        end
+        return idx
+    end
+}

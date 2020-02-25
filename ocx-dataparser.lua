@@ -7,7 +7,7 @@
       * handling Local "!..." user commands
 ]]
 ocx = ocx or {}
-ocx.VERSION = '1.2.8'
+ocx.VERSION = '1.2.9'
 ocx.aboutText = ''
 
 -- REMOVE:BEGIN
@@ -87,9 +87,10 @@ function ocx._dataManagerInitialize()
 
     --load long term storage items from disk
     ocx._loadDailyStats()
-    ocx._loadLoot()
     ocx._loadXp()
     ocx._loadConfig()
+    ocx.loot.init()
+
     ocx.pcall('loadAbout', ocx._loadAbout, null)
 
     _dataManagerInitialized = true
@@ -100,6 +101,7 @@ function ShroudOnStart()
     ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
     ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
     ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
+    ShroudRegisterPeriodic('timer_60s', '_fg_data_periodic_60s', 60.0, true)
 
     ShroudConsoleLog('╔═══════════════════════════════╗')
     ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
@@ -130,17 +132,33 @@ function ShroudOnConsoleInput(type, player, message)
             local goldToAdd = tonumber(string.match(msg, '%d+'))
             ocx._incrementGoldCount(goldToAdd)
 
-        elseif string.find(msg, '!addloot') ~= nil then
-            local loot = string.match(msg, '!addloot (.*)')
-            ocx._addLoot(loot)
+        elseif string.find(msg, '!loot') ~= nil then
+            --because the tab syntax can be error prone, wrap each in a pcall
+            if string.find(msg, 'addtab') ~= nil then 
+                ocx.pcall2('addtab', false, ocx.loot.addTab, 
+                    function() print('USAGE: !loot addtab(tabname)') end, 
+                    string.match(msg, '!loot addtab%((.*)%)'))
 
-        elseif string.find(msg, '!removeloot') ~= nil then
-            local loot = string.match(msg, '!removeloot (.*)')
-            ocx._removeLoot(loot)
-            
-        elseif string.find(msg, '!resetloot') ~= nil then
-            local loot = string.match(msg, '!resetloot (.*)')
-            ocx._resetLoot(loot)
+            elseif string.find(msg, 'removetab') ~= nil then 
+                ocx.pcall2('removetab', false, ocx.loot.removeTab,
+                    function() print('USAGE: !loot removetab(tabname)') end,
+                    string.match(msg, '!loot removetab%((.*)%)'))
+
+            elseif string.find(msg, 'movetab') ~= nil then 
+                ocx.pcall2('movetab', false, ocx.loot.moveTab,
+                    function() print('USAGE: !loot movetab(tabname,direction=left|right)') end,
+                    string.match(msg, '!loot movetab%((.*),(.*)%)'))
+
+            elseif string.find(msg, 'addloot') ~= nil then 
+                ocx.pcall2('addloot', false, ocx.loot.add,
+                function() print('USAGE: !loot addloot(lootname)') end,
+                string.match(msg, '!loot addloot%((.*)%)'))
+
+            elseif string.find(msg, 'removeloot') ~= nil then 
+                ocx.pcall2('removeloot', false, ocx.loot.remove,
+                    function() print('USAGE: !loot removeloot(lootname)') end,
+                    string.match(msg, '!loot removeloot%((.*)%)'))
+            end
 
         elseif string.find(msg, '!resetdaily') ~= nil then
             ocx.resetDailyStats()
@@ -166,6 +184,7 @@ function ShroudOnConsoleInput(type, player, message)
                 ocx.saveConfig()
             end
 
+-- TODO: update the loot commands            
         elseif string.find(msg, '!ocxhelp') ~= nil then
             local CMD_COL = '1E90FF'
             local DESC_COL = 'E65722'
@@ -192,7 +211,7 @@ function ShroudOnConsoleInput(type, player, message)
         if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
             --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
             --something picked up during harvesting or looting
-            ocx._checkLoot(msg)
+            ocx.loot.incrementCount(msg)
 
         elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
             local amount = string.match(msg, '%d+')
@@ -203,12 +222,12 @@ function ShroudOnConsoleInput(type, player, message)
             --You won Supply Bundle (Blue)!  It has been placed in your inventory.
             --You won Obsidian Chip!  It has been placed in your inventory.
             --print(msg)
-            ocx._checkLoot(msg)
+            ocx.loot.incrementCount(msg)
         end
 
     elseif type == 'Inventory' and string.find(msg, 'added to inventory') ~= nil then
         --something picked up during farming
-        ocx._checkLoot(msg)
+        ocx.loot.incrementCount(msg)
 
     -- else
         --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
@@ -239,7 +258,9 @@ function ShroudOnUpdate()
 
     if ShroudGetOnKeyUp("RightArrow") then
         ocx.rightArrowClick()
-    end    
+    end
+
+    ocx.processQ()
 end
 
 --[[
@@ -277,6 +298,14 @@ end
 ]]
 function _fg_data_periodic_10s()
     ocx.pcall('xp', ocx.calculateAttenuation, null)
+end
+
+--[[
+    Called once every sixty seconds.
+    Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
+]]
+function _fg_data_periodic_60s()
+    ocx.loot.setLastReset()
 end
 
 function ocx.clearAttackData()
@@ -346,7 +375,7 @@ function ocx.calculateAttackDetails()
 
             --build up the 'damage given' display string
             table.insert(tblStatVals, '<size=10>')
-            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, true)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, ocx.FTW_LEFT_JUSTIFY)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(numAttacks), 9)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(totalDamage), 14)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(critPercent, 8)))
@@ -390,7 +419,7 @@ function ocx.calculateAttackDetails()
 
             --build up the 'damage taken' display string
             table.insert(tblStatVals, '<size=10>')
-            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, true)))
+            table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(attackType, 20, ocx.FTW_LEFT_JUSTIFY)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(numAttacks), 9)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(totalDamage), 14)))
             table.insert(tblStatVals, ocx.toMonospace(ocx.fitToWidth(critPercent, 8)))
@@ -539,152 +568,6 @@ function ocx.calculateDps()
         ocx._tblDps = dpsSortableTbl
         ocx._lastDpsVal = nil --so that the ui will refresh
     end
-end
-
-function ocx._checkLoot(message)
-    --ConsoleLog('>>' .. message .. '<<')
-    local quantity = string.match(message, ' x(%d+).*')
-    --ConsoleLog("quantity: " .. (quantity or 'nil'))
-    local item
-    if quantity == nil then
-        --You harvested an item (Beetle Carapace).
-        quantity = 1
-        --ConsoleLog('quantity: 1')
-
-        if string.find(message, 'You won') ~= nil then
-            --party loot roll
-            item = string.match(message, 'You won (.*)!')
-
-        else
-            local b, _ = string.find(message, '(', nil, true)
-
-            --special case: sometimes it can end in multiple ), which messes up the parsing
-            --ex: You looted an item (Supply Bundle (Yellow)).
-            local e
-            if string.find(message, '))') ~= nil then
-                e, _ = string.find(message, '))', nil, true)
-                e = e + 1   
-            else
-                e, _ = string.find(message, ')', nil, true)
-            end
-            
-            item = string.sub(message, b+1, e-1)
-        end
-
-    else
-        -- You harvested an item (Raw Cotton x2).
-        local b, _ = string.find(message, '(', nil, true)
-        local e, _ = string.find(message, ' x'..quantity, nil, true)
-        item = string.sub(message, b+1, e-1)
-    end
-    --ConsoleLog('item: >>' .. item .. '<<')
-
-    --check to see if this item is tracked. if so, increment the quantity
-    local found = false
-    for i=1, #ocx._tblLoot do
-        if ocx._tblLoot[i][1] == item then
-            local oldVal = ocx._tblLoot[i][2]
-            local newVal = oldVal + quantity
-            ocx._tblLoot[i][2] = newVal
-            found = true
-            --ConsoleLog('quantity of ' .. item .. ' changed from ' .. oldVal .. ' to ' .. newVal)
-            break
-        end
-    end
-    
-    --if it was found, save the updated loot table
-    if found then
-       ocx._saveLoot()
-    end
-end
-
--- add a new loot item to be tracked
-function ocx._addLoot(loot)
-    --add the item
-    table.insert(ocx._tblLoot, {loot, 0})
-
-    --resort the table
-    table.sort(ocx._tblLoot, function(a, b) return a[1] < b[1] end)
-
-    --save it out
-    ocx._saveLoot()
-end
-
---remove a loot item from being tracked
-function ocx._removeLoot(loot)
-    local found = false
-    for i=1, #ocx._tblLoot do
-        if ocx._tblLoot[i][1] == loot then
-            --this is normally bad to do for the following reasons:
-            -- it causes the entire table to be reindexed. this is bad, but since our table is small, it doesn't matter
-            -- and since we're iterating, it can cause back things since things are now reindexed, but it's ok because we break the look immediately after
-            table.remove(ocx._tblLoot, i)
-            found = true
-            break
-        end
-    end
-
-    --if it was found, save the updated loot table
-    if found then
-        ocx._saveLoot()
-    end
-end
-
---reset the loot count to 0 for either all, or a specific item 
-function ocx._resetLoot(loot)
-    local found = false
-    if loot == 'all' then
-        --reset all items to 0
-        found = true
-        for i=1, #ocx._tblLoot do
-            ocx._tblLoot[i][2] = 0
-        end
-
-    else
-        --find the specific item and reset it to 0
-        for i=1, #ocx._tblLoot do
-            if ocx._tblLoot[i][1] == loot then
-                ocx._tblLoot[i][2] = 0
-                found = true
-                break
-            end
-        end
-    end
-
-    --if it was found, save the updated loot table
-    if found then
-        ocx._saveLoot()
-    end
-end
-
-function ocx._loadLoot()
-    local file = io.open(ocx._getFileName('loot'), 'r')
-
-    if file == nil then
-        --nothing to do; table is already initialized as blank
-
-    else
-        --file exists; read each row and parse into the loot table
-        for line in file:lines() do
-            local item, quantity = string.match(line, '(.*)|(.*)')
-            table.insert(ocx._tblLoot, {item, tonumber(quantity)})
-        end
-    end
-end
-
-function ocx._saveLoot()
-    local file = io.open(ocx._getFileName('loot'), 'w')
-
-    for i=1, #ocx._tblLoot do
-        -- Beetle Carapace|36
-        -- Gold Ore|256
-        file:write(ocx._tblLoot[i][1] .. '|' .. ocx._tblLoot[i][2]  .. '\n')
-    end
-
-    file:close()
-
-    --performance enhancement. let any interested parties know the loot table may have changed
-    ocx._oldLootDisplayVal = nil
 end
 
 function ocx._calculatePlayerAttackStats(playerName)
@@ -1178,7 +1061,17 @@ end
 
     where playerName will be the players name, but with all spaces removed.
 ]]
-function ocx._getFileName(windowName)
+function ocx._getFileName(windowName, extension)
+    extension = extension or 'dat'
     local playerName = ocx.playerName:gsub(' ', '') --replace any spaces in the name with empty string
     return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.dat'
+end
+
+--[[
+    Generate a file path that comes from the require subdirectory
+
+    <LuaPath>/ocx/require/[filename]
+]]
+function ocx._getRequiredFile(filename)
+    return ShroudLuaPath .. '/ocx/require/' .. filename
 end
