@@ -1064,7 +1064,7 @@ end
 function ocx._getFileName(windowName, extension)
     extension = extension or 'dat'
     local playerName = ocx.playerName:gsub(' ', '') --replace any spaces in the name with empty string
-    return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.dat'
+    return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.' .. extension
 end
 
 --[[

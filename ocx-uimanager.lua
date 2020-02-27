@@ -12,6 +12,8 @@ function ShroudOnUpdate() end
 function ShroudOnStart() end
 -- REMOVE:END
 
+ocx.uiScale = 1
+
 local _textureIds = {} --associative array of the loaded textures (key=filename (w/o extension))
 local _uiManagerInitialized = false
 
@@ -50,12 +52,6 @@ local _attackStatsMoving = false
 local _attackStatsX = nil
 local _attackStatsY = nil
 local WINDOW_NAME_ATTACKSTATS = 'attack_stats'
-
-local _lootWindowShowing = false
-local _lootWindowMoving = false
-local _lootX = nil
-local _lootY = nil
-local WINDOW_NAME_LOOT = 'daily_loot'
 
 ocx._lastDpsVal = nil
 local _dpsShowing = false
@@ -212,14 +208,14 @@ function ocx._uiInitialize()
         end
     end     
 
-    if windowState[WINDOW_NAME_LOOT] ~= nil then
-        _lootX = windowState[WINDOW_NAME_LOOT][1]
-        _lootY = windowState[WINDOW_NAME_LOOT][2]
-        _lootWindowShowing = windowState[WINDOW_NAME_LOOT][3]
+    if windowState[ocx.loot.WINDOW_NAME] ~= nil then
+        ocx.loot.X = windowState[ocx.loot.WINDOW_NAME][1]
+        ocx.loot.Y = windowState[ocx.loot.WINDOW_NAME][2]
+        ocx.loot.windowShowing = windowState[ocx.loot.WINDOW_NAME][3]
 
-        if _lootWindowShowing then
-            local x, y, w, h = ocx._getLootCoords()
-            _lootX, _lootY = ocx._ensureWindowOnScreen(x, y, w, h, _lootWindowShowing, WINDOW_NAME_LOOT)
+        if ocx.loot.windowShowing then
+            local x, y, w, h = ocx.loot.getCoords()
+            ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
         end
     end   
 
@@ -313,7 +309,7 @@ function ShroudOnGUI()
     --if _virtuesShowing then ocx._displayVirtues() end
     if _magicResistShowing then ocx._displayMagicResist() end
     if _attackStatsShowing then ocx._displayAttackStats() end
-    if _lootWindowShowing then ocx._displayLootWindow() end
+    if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if _dpsShowing then ocx._displayDps() end
     if _attackDetailsShowing then ocx._displayAttackDetails() end
     if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
@@ -421,10 +417,10 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+386, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Loot\nTracker</size>', '') then
-        _lootWindowShowing = not _lootWindowShowing
-        local x, y, w, h = ocx._getLootCoords()
-        _lootX, _lootY = ocx._ensureWindowOnScreen(x, y, w, h, _lootWindowShowing, WINDOW_NAME_LOOT)
-        ocx._saveWindowState(WINDOW_NAME_LOOT, _lootX or 0, _lootY or 0, _lootWindowShowing)
+        ocx.loot.windowShowing = not ocx.loot.windowShowing
+        local x, y, w, h = ocx.loot.getCoords()
+        ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+        ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
     end
 
     if ShroudButton(x+440, y+7, 20, 20, _textureIds['ocx_black'], '*', '') == true then
@@ -516,67 +512,6 @@ function ocx._displayAttackDetails()
         _attackDetailsX = ShroudMouseX - width+23 -10
         _attackDetailsY = ShroudMouseY - 3 -10
     end    
-end
-
-ocx._oldLootDisplayVal = nil
-local _oldLootTableSize = -1
-
-function ocx._getLootCoords()
-    local x = _lootX or ShroudGetScreenX()-205
-    local y = _lootY or 330
-    local w = 220
-    local h = 400
-    local rowHeight = 16
-
-    return x, y, w, h, rowHeight
-end
-
-function ocx._displayLootWindow()
-    local x, y, w, height, rowHeight = ocx._getLootCoords()
-
-    local ARROW_RIGHT_FULL = '\u{25B6}'
-    local ARROW_RIGHT_EMPTY = '\u{25B7}'
-    local ARROW_LEFT_FULL = '\u{25C0}'
-    local ARROW_LEFT_EMPTY = '\u{25C1}'
-    local leftArrow if ocx.loot.lootData.moreToLeft then leftArrow = ARROW_LEFT_FULL else leftArrow = ARROW_LEFT_EMPTY end
-    local rightArrow if ocx.loot.lootData.moreToRight then rightArrow = ARROW_RIGHT_FULL else rightArrow = ARROW_RIGHT_EMPTY end
-
-    ShroudDrawTexture(x, y, w, height, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+70, y, w-25-90, 20, '<color=#1ac6ff>══ Loot ══</color>')
-    ShroudGUILabel(x+30, y+25, w-25, 20, '<color=green>' .. ocx.loot.lootData.currentTabname .. '</color>')
-    ShroudGUILabel(x+30, y+50, w-60, 20, 'Last Reset: ' .. ocx.loot.lootData.lastReset)
-    ShroudGUILabel(x+5, y+60, w-5, 20,  '_______________________________')
-    ShroudGUILabel(x+10, y+78, w-25, height-75, ocx.loot.lootData.displayVal)
-    
-    -- change tab to left
-    if ShroudButton(x+3, y+23, 23, 25, _textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
-        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
-    end
-
-    -- change tab to right
-    if ShroudButton(x+w-3-23, y+23, 23, 25, _textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
-        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
-    end
-
-    --reset
-    if ShroudButton(x+w-3-23, y+50, 23, 25, _textureIds['ocx_black'], 'R', '') == true then
-        ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
-    end
-
-    --move window
-    if ShroudButton(x+w-3-20, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _lootWindowMoving = not _lootWindowMoving
-
-        if not _lootWindowMoving then
-            _lootX, _lootY = ocx._ensureWindowOnScreen(_lootX, _lootY, w, height, _lootWindowShowing, WINDOW_NAME_LOOT)
-            ocx._saveWindowState(WINDOW_NAME_LOOT, _lootX, _lootY, _lootWindowShowing)
-        end
-    end
-
-    if _lootWindowMoving then
-        _lootX = ShroudMouseX - (w-20) -10
-        _lootY = ShroudMouseY - 3 -10
-    end
 end
 
 function ocx._getDpsCoords()
@@ -815,8 +750,8 @@ end
 -- end
 
 function ocx._getXpCoords()
-    local width = 220
-    local height = 60
+    local width = 220 * ocx.uiScale
+    local height = 60 * ocx.uiScale
     local x = _xpX or (ShroudGetScreenX() / 2) - (width / 2)
     local y = _xpY or (ShroudGetScreenY() / 2) - (height / 2)
 
@@ -825,17 +760,18 @@ end
 
 function ocx._displayXp()
     local x, y, width, height = ocx._getXpCoords()
+    local fontsize = 14 * ocx.uiScale
 
     ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
     --if ocx.percentToAttenuation >= 100 then
     --    ShroudDrawTexture(x+190, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
     --end
-    ShroudGUILabel(x+5, y, width, height, '<size=14>' .. ocx.poolInfo .. '</size>')
-    if ShroudButton(x+193, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
+    ShroudGUILabel(x+5, y, width, height, string.format('<size=%d>%s</size>', fontsize, ocx.poolInfo))
+    if ShroudButton(x+width-28, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
         ocx.resetXp()
     end
 
-    if ShroudButton(x+198, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
+    if ShroudButton(x+width-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
         _xpMoving = not _xpMoving
 
         if not _xpMoving then
@@ -845,7 +781,7 @@ function ocx._displayXp()
     end
 
     if _xpMoving then
-        _xpX = ShroudMouseX -188 -10
+        _xpX = ShroudMouseX - (width-33) -10
         _xpY = ShroudMouseY -3 -10
     end       
 end

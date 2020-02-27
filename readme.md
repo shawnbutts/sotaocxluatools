@@ -34,6 +34,8 @@
   * crafting stats: # or % of exceptionals/failures
   * healing stats:
     * <playerName> is healed for <amount> points of health[ by <healerName>].
+  * font scaling option to increase fontsize at high resolutions (perhaps !fontsize XX)
+  * option to do more near realtime reporting for dps and attack stats
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)

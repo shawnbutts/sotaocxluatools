@@ -58,6 +58,14 @@ end
 ocx.loot = {
     -- MEMBERS --
 
+    windowMoving = false,
+    windowShowing = false,
+    X = nil,
+    Y = nil,
+    WINDOW_NAME = 'daily_loot',
+    fontsizeRegular = 12,
+    fontsizeMono = 10,
+
     --internal data structure which is a lua table representation of the loot json structure
     _loot = {},
 
@@ -72,7 +80,79 @@ ocx.loot = {
         displayVal = ''
     },
 
-    -- PUBLIC --
+    -- UI --
+
+    getCoords = function()
+        local x = ocx.loot.X or ShroudGetScreenX()-205
+        local y = ocx.loot.Y or 330
+        local w = 220
+        local h = 400
+        local rowHeight
+        if ocx.uiScale == 1 then
+            rowHeight = 20
+        else
+            rowHeight = 16
+        end
+
+        return x, y, w*ocx.uiScale, h*ocx.uiScale, rowHeight*ocx.uiScale
+    end,
+
+    displayWindow = function(textureIds)
+        local x, y, w, height, rowHeight = ocx.loot.getCoords()
+
+        local fontsizeRegular = ocx.loot.fontsizeRegular * ocx.uiScale
+        local fontsizeMono = ocx.loot.fontsizeMono * ocx.uiScale
+
+        local ARROW_RIGHT_FULL = '\u{25B6}'
+        local ARROW_RIGHT_EMPTY = '\u{25B7}'
+        local ARROW_LEFT_FULL = '\u{25C0}'
+        local ARROW_LEFT_EMPTY = '\u{25C1}'
+        local leftArrow if ocx.loot.lootData.moreToLeft then leftArrow = ARROW_LEFT_FULL else leftArrow = ARROW_LEFT_EMPTY end
+        local rightArrow if ocx.loot.lootData.moreToRight then rightArrow = ARROW_RIGHT_FULL else rightArrow = ARROW_RIGHT_EMPTY end
+
+        ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+        ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(
+            '<size=%d><color=#1ac6ff>%s</color></size>', 
+            fontsizeMono,
+            ocx.toMonospace(ocx.fitToWidth('== Loot ==', 16, ocx.FTW_CENTER))
+        ))
+        ShroudGUILabel(x+30, y+rowHeight, w-25, rowHeight, string.format('<color=green><size=%d>%s</size></color>', fontsizeMono, ocx.loot.lootData.currentTabname))
+        ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.loot.lootData.lastReset))
+        ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>_______________________________</size>', fontsizeRegular))
+        ShroudGUILabel(x+10, y+rowHeight*4, w-25, height-75, string.format('<size=%d>%s</size>', fontsizeRegular, ocx.loot.lootData.displayVal))
+        
+        -- change tab to left
+        if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
+        end
+
+        -- change tab to right
+        if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
+        end
+
+        --reset
+        if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
+        end
+
+        --move window
+        if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+            ocx.loot.windowMoving = not ocx.loot.windowMoving
+
+            if not ocx.loot.windowMoving then
+                ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(ocx.loot.X, ocx.loot.Y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+                ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
+            end
+        end
+
+        if ocx.loot.windowMoving then
+            ocx.loot.X = ShroudMouseX - (w-20) -10
+            ocx.loot.Y = ShroudMouseY - 3 -10
+        end
+    end,
+
+    -- DATA - PUBLIC --
 
     --this functionality will get moved into the dataparser as soon as something else needs it
     init = function()
@@ -484,7 +564,7 @@ ocx.loot = {
         end
     end,
 
-    -- PRIVATE --
+    -- DATA - PRIVATE --
 
     -- moreToLeft, moreToRight, currentTabname
     _setTabTopData = function()
@@ -509,7 +589,7 @@ ocx.loot = {
         -- return moreToLeft, moreToRight, currentTabname
         ocx.loot.lootData.moreToLeft = moreToLeft
         ocx.loot.lootData.moreToRight = moreToRight
-        ocx.loot.lootData.currentTabname = '<size=10>' .. ocx.toMonospace(ocx.fitToWidth(currentTabname, 16, ocx.FTW_CENTER)) .. '</size>'
+        ocx.loot.lootData.currentTabname = ocx.toMonospace(ocx.fitToWidth(currentTabname, 16, ocx.FTW_CENTER))
     end,
 
     --a list of all the items / amounts in the currently displaying tab
@@ -542,9 +622,17 @@ ocx.loot = {
 
         --build up the display string
         local val = {}
+        local fontsizeRegular = ocx.loot.fontsizeRegular * ocx.uiScale
+        local fontsizeMono = ocx.loot.fontsizeMono * ocx.uiScale        
         for i=1,#sortableLootData do
             local lootType = ocx.truncateWithElipsis(sortableLootData[i][1], 18)
-            table.insert(val, tostring(sortableLootData[i][2]) .. '\t' ..lootType .. '\n')
+            table.insert(val, string.format(
+                '<size=%d>%s</size><size=%d>%s</size>\n',
+                fontsizeMono,
+                ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(sortableLootData[i][2]), 5, ocx.FTW_RIGHT_JUSTIFY) .. '  '), 
+                fontsizeRegular,
+                lootType
+            ))
         end
 
         ocx.loot.lootData.displayVal = table.concat(val)
