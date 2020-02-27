@@ -77,7 +77,8 @@ ocx.loot = {
         moreToRight = false,
         currentTabname = '<NONE>',
         lastReset = '',
-        displayVal = ''
+        displayVal = '',
+        title = ''
     },
 
     -- UI --
@@ -114,7 +115,7 @@ ocx.loot = {
         ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(
             '<size=%d><color=#1ac6ff>%s</color></size>', 
             fontsizeMono,
-            ocx.toMonospace(ocx.fitToWidth('== Loot ==', 16, ocx.FTW_CENTER))
+            ocx.loot.lootData.title
         ))
         ShroudGUILabel(x+30, y+rowHeight, w-25, rowHeight, string.format('<color=green><size=%d>%s</size></color>', fontsizeMono, ocx.loot.lootData.currentTabname))
         ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.loot.lootData.lastReset))
@@ -160,6 +161,9 @@ ocx.loot = {
         local file = io.open(ocx._getRequiredFile('json.lua'), 'r')
         local s = file:read("*all")
         ocx.json = load(s)
+
+        --one time calculation of the title
+        ocx.loot.lootData.title = ocx.toMonospace(ocx.fitToWidth('== Loot ==', 16, ocx.FTW_CENTER))
 
         ocx.loot.load()
     end,

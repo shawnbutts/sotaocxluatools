@@ -23,12 +23,6 @@ local _toolbarX = nil
 local _toolbarY = nil
 local WINDOW_NAME_TOOLBAR = 'toolbar'
 
-local _dailyStatsShowing = false
-local _dailyStatsMoving = false
-local _dailyStatsX = nil
-local _dailyStatsY = nil
-local WINDOW_NAME_DAILYSTATS = 'daily_stats'
-
 local _xpShowing = false
 local _xpMoving = false
 local _xpX = nil
@@ -157,14 +151,14 @@ function ocx._uiInitialize()
         _toolbarShowing = windowState[WINDOW_NAME_TOOLBAR][3]
     end
 
-    if windowState[WINDOW_NAME_DAILYSTATS] ~= nil then
-        _dailyStatsX = windowState[WINDOW_NAME_DAILYSTATS][1]
-        _dailyStatsY = windowState[WINDOW_NAME_DAILYSTATS][2]
-        _dailyStatsShowing = windowState[WINDOW_NAME_DAILYSTATS][3]
+    if windowState[ocx.daily.WINDOW_NAME] ~= nil then
+        ocx.daily.X = windowState[ocx.daily.WINDOW_NAME][1]
+        ocx.daily.Y = windowState[ocx.daily.WINDOW_NAME][2]
+        ocx.daily.windowShowing = windowState[ocx.daily.WINDOW_NAME][3]
 
-        if _dailyStatsShowing then
-            local x, y, w, h = ocx._getDailyStatsCoords()
-            _dailyStatsX, _dailyStatsY = ocx._ensureWindowOnScreen(x, y, w, h, _dailyStatsShowing, WINDOW_NAME_DAILYSTATS)
+        if ocx.daily.windowShowing then
+            local x, y, w, h = ocx.daily.getCoords()
+            ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
         end
     end    
 
@@ -296,10 +290,7 @@ function ShroudOnGUI()
         ocx._displayToolbar()
     end
 
-    if _dailyStatsShowing then 
-       --ocx.pcall('displayDailyStats', ocx._displayDailyStats, function() _dailyStatsShowing = false end)
-       ocx._displayDailyStats()
-    end
+    if ocx.daily.windowShowing then ocx.daily.displayWindow(_textureIds) end
 
     if _xpShowing then
         --ocx.pcall('displayXp', ocx._displayXp, function() _xpShowing = false end)
@@ -375,10 +366,10 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+121, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Daily\nStats</size>', '') then
-        _dailyStatsShowing = not _dailyStatsShowing
-        local x, y, w, h = ocx._getDailyStatsCoords()
-        _dailyStatsX, _dailyStatsY = ocx._ensureWindowOnScreen(x, y, w, h, _dailyStatsShowing, WINDOW_NAME_DAILYSTATS)
-        ocx._saveWindowState(WINDOW_NAME_DAILYSTATS, _dailyStatsX or 0, _dailyStatsY or 0, _dailyStatsShowing)
+        ocx.daily.windowShowing = not ocx.daily.windowShowing
+        local x, y, w, h = ocx.daily.getCoords()
+        ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
+        ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X or 0, ocx.daily.Y or 0, ocx.daily.windowShowing)
     end
 
     if ShroudButton(x+174, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Magic\nResist</size>', '') then
@@ -784,46 +775,6 @@ function ocx._displayXp()
         _xpX = ShroudMouseX - (width-33) -10
         _xpY = ShroudMouseY -3 -10
     end       
-end
-
-function ocx._getDailyStatsCoords()
-    local x = _dailyStatsX or ShroudGetScreenX() - 205
-    local y = _dailyStatsY or 270
-    local w = 220
-    local h = 55
-
-    return x, y, w, h
-end
-
-function ocx._displayDailyStats()
-    local x, y, w, h = ocx._getDailyStatsCoords()
-
-    local gold = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD] or 0
-    local kills = ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS] or 0
-
-    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+45, y, 160, 20, '<color=#1ac6ff>══ Daily Stats ══</color>')
-
-    local val = '<color=#d4af37>Daily Gold</color>\t\t' .. gold .. '\n<color=red>Daily Kills</color>\t\t' .. kills
-    ShroudGUILabel(x+10, y+16, 190, 40, val)
-
-    if ShroudButton(x+192, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
-        ocx.resetDailyStats()
-    end
-    
-    if ShroudButton(x+196, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _dailyStatsMoving = not _dailyStatsMoving
-
-        if not _dailyStatsMoving then
-            _dailyStatsX, _dailyStatsY = ocx._ensureWindowOnScreen(_dailyStatsX, _dailyStatsY, w, h, _dailyStatsShowing, WINDOW_NAME_DAILYSTATS)
-            ocx._saveWindowState(WINDOW_NAME_DAILYSTATS, _dailyStatsX, _dailyStatsY, _dailyStatsShowing)
-        end
-    end
-
-    if _dailyStatsMoving then
-        _dailyStatsX = ShroudMouseX - 196 -10
-        _dailyStatsY = ShroudMouseY - 3 -10
-    end      
 end
 
 function ocx._getTimerCoords(timer)

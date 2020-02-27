@@ -19,6 +19,7 @@
   * Rework the loot window
     * multiple tabs
     * time since last reset
+  * 2x scaling support for those running crazy high resolutions!
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.

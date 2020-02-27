@@ -14,11 +14,6 @@ ocx.aboutText = ''
 function ShroudOnGUI() end
 -- REMOVE:END
 
-ocx._tblDailyStatsFormatted = {}
-local _tblDailyStats = {}
-ocx.IDX_DAILYTOTAL_GOLD = 1
-ocx.IDX_DAILYTOTAL_KILLS = 2
-
 -- keep track of all the attacks for this session
 -- each row in the table contains: {int:timestamp, string:attacker, string:victim, string:attackType, int:damage, bool:critical}
 local _tblAttacks = {}
@@ -85,11 +80,11 @@ function ocx._dataManagerInitialize()
 
     ocx.playerName = ocx._getPlayerName(ShroudGetPlayerName())
 
-    --load long term storage items from disk
-    ocx._loadDailyStats()
+    --initialization
     ocx._loadXp()
     ocx._loadConfig()
     ocx.loot.init()
+    ocx.daily.init()
 
     ocx.pcall('loadAbout', ocx._loadAbout, null)
 
@@ -130,7 +125,7 @@ function ShroudOnConsoleInput(type, player, message)
     elseif player == ocx.playerName and msg:sub(1,1) == '!' then
         if string.find(msg, '!addgold') ~= nil then
             local goldToAdd = tonumber(string.match(msg, '%d+'))
-            ocx._incrementGoldCount(goldToAdd)
+            ocx.daily.incrementGoldCount(goldToAdd)
 
         elseif string.find(msg, '!loot') ~= nil then
             --because the tab syntax can be error prone, wrap each in a pcall
@@ -161,7 +156,7 @@ function ShroudOnConsoleInput(type, player, message)
             end
 
         elseif string.find(msg, '!resetdaily') ~= nil then
-            ocx.resetDailyStats()
+            ocx.daily.reset()
 
         elseif string.find(msg, '!resetxp') ~= nil then
             ocx.resetXp()
@@ -216,7 +211,7 @@ function ShroudOnConsoleInput(type, player, message)
         elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
             local amount = string.match(msg, '%d+')
             --print(amount)
-            ocx._incrementGoldCount(amount)
+            ocx.daily.incrementGoldCount(amount)
 
         elseif string.find(msg, 'You won') ~= nil and string.find(msg, 'It has been placed in your inventory.') ~= nil then
             --You won Supply Bundle (Blue)!  It has been placed in your inventory.
@@ -692,45 +687,10 @@ function ocx._parseKillLogEntry(message)
 
     local killerName = string.sub(message, b, e)
 
-    --FUTURE: store the timestamp, attackType and victimName for additional data crunching
-    --store this data in the raw kills table
-    --table.insert(_tblKills, {os.time(os.date("!*t")), killerName, attackType, victimName})
-
-    --calculate the various views of this data
-    --fg_kills_calculateKillsByPlayer()
-
     --if the killer is the player, store in the daily stats
     if killerName == ocx.playerName then
-        ocx._incrementKillCount()
+        ocx.daily.incrementKillCount()
     end
-end
-
-function ocx.resetDailyStats()
-    _tblDailyStats = {}
-    table.insert(_tblDailyStats, 0)     
-    table.insert(_tblDailyStats, 0)
-
-    ocx._tblDailyStatsFormatted = {}
-    table.insert(ocx._tblDailyStatsFormatted, '0')
-    table.insert(ocx._tblDailyStatsFormatted, '0')
-
-    --create an initial file
-    ocx._saveDailyStats(0, 0)
-end
-
-function ocx._incrementKillCount()
-    local kills = _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] + 1
-    _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS] = kills
-    ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_KILLS] = ocx.addCommasToNumber(kills)
-
-    ocx._saveDailyStats(_tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD], kills)
-end
-
-function ocx._incrementGoldCount(amount)
-    local oldAmount = _tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD]
-    _tblDailyStats[ocx.IDX_DAILYTOTAL_GOLD] = amount + oldAmount
-    ocx._tblDailyStatsFormatted[ocx.IDX_DAILYTOTAL_GOLD] = ocx.addCommasToNumber(amount + oldAmount)
-    ocx._saveDailyStats(amount + oldAmount, _tblDailyStats[ocx.IDX_DAILYTOTAL_KILLS])
 end
 
 function ocx._updateTimerValue(timer, now)
@@ -749,64 +709,6 @@ function ocx._updateTimerValue(timer, now)
     else
         timer.clockString = ocx.secondsToClock(timer.timeS)
     end
-end
-
-function ocx._loadDailyStats()
-    local file = io.open(ocx._getFileName('dailystats'), 'r')
-    if file == nil then      
-        --set defaults
-        table.insert(_tblDailyStats, 0)     
-        table.insert(_tblDailyStats, 0)
-
-        table.insert(ocx._tblDailyStatsFormatted, '0')
-        table.insert(ocx._tblDailyStatsFormatted, '0')
-
-        --create an initial file
-        ocx._saveDailyStats(0, 0)
-
-    else
-        --read the existing data from the file
-        local data = {}
-        for line in file:lines() do
-            table.insert(data, line)
-        end
-        file:close()
-
-        --local today = tonumber(string.match(ShroudServerTime, '%d+/(%d+)/.*'))
-        local today = tonumber(os.date('%d'))
-        local fileDay = tonumber(data[1])
-        --print('today: ' .. today .. ', fileDay: ' .. fileDay)        
-        local isFileFromToday = today == fileDay
-        --print('isFileFromToday: ' .. tostring(isFileFromToday))        
-
-        if isFileFromToday then
-            --use the values read from the file
-            table.insert(_tblDailyStats, tonumber(data[2]))
-            table.insert(_tblDailyStats, tonumber(data[3]))
-
-            table.insert(ocx._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[2])))
-            table.insert(ocx._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[3])))
-
-        else
-            --set default
-            table.insert(_tblDailyStats, 0)
-            table.insert(_tblDailyStats, 0)
-
-            table.insert(ocx._tblDailyStatsFormatted, '0')
-            table.insert(ocx._tblDailyStatsFormatted, '0')            
-
-            --reset the file
-            ocx._saveDailyStats(0, 0)
-        end
-    end
-end
-
-function ocx._saveDailyStats(gold, kills)
-    local file = io.open(ocx._getFileName('dailystats'), 'w')
-    file:write(os.date('%d') .. '\n')
-    file:write(gold .. '\n')
-    file:write(kills .. '\n')
-    file:close()
 end
 
 --[[
