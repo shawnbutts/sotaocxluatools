@@ -35,12 +35,6 @@ local WINDOW_NAME_XP = 'xp'
 -- local _virtuesY = nil
 -- local WINDOW_NAME_VIRTUES = 'virtues'
 
-local _magicResistShowing = false
-local _magicResistXMoving = false
-local _magicResistX = nil
-local _magicResistY = nil
-local WINDOW_NAME_MAGICRESIST = 'magic_resist'
-
 local _attackStatsShowing = false
 local _attackStatsMoving = false
 local _attackStatsX = nil
@@ -180,14 +174,14 @@ function ocx._uiInitialize()
     --     _virtuesShowing = windowState[WINDOW_NAME_VIRTUES][3]
     -- end 
 
-    if windowState[WINDOW_NAME_MAGICRESIST] ~= nil then
-        _magicResistX = windowState[WINDOW_NAME_MAGICRESIST][1]
-        _magicResistY = windowState[WINDOW_NAME_MAGICRESIST][2]
-        _magicResistShowing = windowState[WINDOW_NAME_MAGICRESIST][3]
+    if windowState[ocx.resist.WINDOW_NAME] ~= nil then
+        ocx.resist.X = windowState[ocx.resist.WINDOW_NAME][1]
+        ocx.resist.Y = windowState[ocx.resist.WINDOW_NAME][2]
+        ocx.resist.windowShowing = windowState[ocx.resist.WINDOW_NAME][3]
 
-        if _magicResistShowing then
-            local x, y, w, h = ocx._getMagicResistCoords()
-            _magicResistX, _magicResistY = ocx._ensureWindowOnScreen(x, y, w, h, _magicResistShowing, WINDOW_NAME_MAGICRESIST)
+        if ocx.resist.windowShowing then
+            local x, y, w, h = ocx.resist.getCoords()
+            ocx.resist.X, ocx.resist.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.resist.windowShowing, ocx.resist.WINDOW_NAME)
         end
     end 
 
@@ -298,7 +292,7 @@ function ShroudOnGUI()
     end
 
     --if _virtuesShowing then ocx._displayVirtues() end
-    if _magicResistShowing then ocx._displayMagicResist() end
+    if ocx.resist.windowShowing then ocx.resist.displayWindow(_textureIds) end
     if _attackStatsShowing then ocx._displayAttackStats() end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if _dpsShowing then ocx._displayDps() end
@@ -373,10 +367,10 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+174, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Magic\nResist</size>', '') then
-        _magicResistShowing = not _magicResistShowing
-        local x, y, w, h = ocx._getMagicResistCoords()
-        _magicResistX, _magicResistY = ocx._ensureWindowOnScreen(x, y, w, h, _magicResistShowing, WINDOW_NAME_MAGICRESIST)
-        ocx._saveWindowState(WINDOW_NAME_MAGICRESIST, _magicResistX or 0, _magicResistY or 0, _magicResistShowing)
+        ocx.resist.windowShowing = not ocx.resist.windowShowing
+        local x, y, w, h = ocx.resist.getCoords()
+        ocx.resist.X, ocx.resist.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.resist.windowShowing, ocx.resist.WINDOW_NAME)
+        ocx._saveWindowState(ocx.resist.WINDOW_NAME, ocx.resist.X or 0, ocx.resist.Y or 0, ocx.resist.windowShowing)
     end
 
     if ShroudButton(x+227, y+7, 48, 48, _textureIds['ocx_black'], 'DPS', '') then
@@ -642,68 +636,6 @@ function ocx._displayAttackStats()
 
     if ShroudButton(x+192, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
         ocx.clearAttackData()
-    end
-end
-
-function ocx._getMagicResistCoords()
-    local x = _magicResistX or (ShroudGetScreenX() / 2) + 200
-    local y = _magicResistY or (ShroudGetScreenY() / 2) - 200
-    local w = 155
-    local h = 265
-
-    return x, y, w, h
-end
-
-function ocx._displayMagicResist()
-    local x, y, w, h = ocx._getMagicResistCoords()
-
-    --display the magic resist values to the right (mR = magicResist x,y offset to easily move everything as a group)
-    local mrX = x
-    local mrY = y
-
-    local earthResistanceEffective = ocx.round(ShroudGetStatValueByNumber(331) + ShroudGetStatValueByNumber(159) / 2, 2)
-    local airResistanceEffective = ocx.round(ShroudGetStatValueByNumber(332) + ShroudGetStatValueByNumber(160) / 2, 2)
-    local fireResistanceEffective = ocx.round(ShroudGetStatValueByNumber(329) + ShroudGetStatValueByNumber(157) / 2, 2)
-    local waterResistanceEffective = ocx.round(ShroudGetStatValueByNumber(330) + ShroudGetStatValueByNumber(158) / 2, 2)
-    local sunResistanceEffective = ocx.round(ShroudGetStatValueByNumber(333) + ShroudGetStatValueByNumber(161) / 2, 2)
-    local moonResistanceEffective = ocx.round(ShroudGetStatValueByNumber(334) + ShroudGetStatValueByNumber(162) / 2, 2)
-    local lifeResistanceEffective = ocx.round(ShroudGetStatValueByNumber(327) + ShroudGetStatValueByNumber(155) / 2, 2)
-    local deathResistanceEffective = ocx.round(ShroudGetStatValueByNumber(328) + ShroudGetStatValueByNumber(156) / 2, 2)
-    local chaosResistanceEffective = ocx.round(ShroudGetStatValueByNumber(335) + ShroudGetStatValueByNumber(163) / 2, 2)
-    ShroudDrawTexture(mrX, mrY, w, h, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(mrX+36, mrY+5, w, 20, '<color=yellow><b>Magic Resist</b></color>')
-    ShroudGUILabel(mrX+36, mrY+20, w, 20, '<size=10>Effective\tBase</size>')
-    ShroudDrawTexture(mrX+5, mrY+35, 24, 24, _textureIds['ocx_earth'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36, 150, 8*16, earthResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(331)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*1), 24, 24, _textureIds['ocx_air'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*1), 150, 8*16, airResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(332)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*2), 24, 24, _textureIds['ocx_fire'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*2), 150, 8*16, fireResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(329)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*3), 24, 24, _textureIds['ocx_water'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*3), 150, 8*16, waterResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(330)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*4), 24, 24, _textureIds['ocx_sun'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*4), 150, 8*16, sunResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(333)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*5), 24, 24, _textureIds['ocx_moon'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*5), 150, 8*16, moonResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(334)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*6), 24, 24, _textureIds['ocx_life'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*6), 150, 8*16, lifeResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(327)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*7), 24, 24, _textureIds['ocx_death'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*7), 150, 8*16, deathResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(328)))
-    ShroudDrawTexture(mrX+5, mrY+35+(25*8), 24, 24, _textureIds['ocx_chaos'], ScaleToFit)
-    ShroudGUILabel(mrX+36, mrY+36+(25*8), 150, 8*16, chaosResistanceEffective .. '\t' .. ocx.round(ShroudGetStatValueByNumber(335)))
-
-    if ShroudButton(x+45+85, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _magicResistXMoving = not _magicResistXMoving
-
-        if not _magicResistXMoving then
-            _magicResistX, _magicResistY = ocx._ensureWindowOnScreen(_magicResistX, _magicResistY, w, h, _magicResistShowing, WINDOW_NAME_MAGICRESIST)
-            ocx._saveWindowState(WINDOW_NAME_MAGICRESIST, _magicResistX, _magicResistY, _magicResistShowing)
-        end
-    end
-
-    if _magicResistXMoving then
-        _magicResistX = ShroudMouseX - 45-85 -10
-        _magicResistY = ShroudMouseY - 3 -10
     end
 end
 
