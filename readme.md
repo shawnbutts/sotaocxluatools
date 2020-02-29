@@ -20,6 +20,7 @@
     * multiple tabs
     * time since last reset
   * 2x scaling support for those running crazy high resolutions!
+  * add adventure and producer xp to daily stats
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
@@ -37,6 +38,7 @@
     * <playerName> is healed for <amount> points of health[ by <healerName>].
   * font scaling option to increase fontsize at high resolutions (perhaps !fontsize XX)
   * option to do more near realtime reporting for dps and attack stats
+  * display total xp gain (prod and adventure) on daily stats
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)

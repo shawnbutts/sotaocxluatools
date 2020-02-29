@@ -48,12 +48,6 @@ local _dpsX = nil
 local _dpsY = nil
 local WINDOW_NAME_DPS = 'dps'
 
-local _attackDetailsShowing = false
-local _attackDetailsMoving = false
-local _attackDetailsX = nil
-local _attackDetailsY = nil
-local WINDOW_NAME_ATTACKDETAILS = 'attack_details'
-
 local _aboutWindowShowing = false
 
 ocx.timer1 = {
@@ -106,9 +100,6 @@ ocx.timer3 = {
     titlePrefix = '3: ',
     defaultTitle = 'Timer 3'
 }
-
-local _currentAttackerIdx = 1
-ocx._aggregateDamagePlayerName = nil
 
 function ocx._uiInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
@@ -218,15 +209,15 @@ function ocx._uiInitialize()
         end
     end
 
-    if windowState[WINDOW_NAME_ATTACKDETAILS] ~= nil then
-        _attackDetailsX = windowState[WINDOW_NAME_ATTACKDETAILS][1]
-        _attackDetailsY = windowState[WINDOW_NAME_ATTACKDETAILS][2]
-        _attackDetailsShowing = windowState[WINDOW_NAME_ATTACKDETAILS][3]
+    if windowState[ocx.attackdetails.WINDOW_NAME] ~= nil then
+        ocx.attackdetails.X = windowState[ocx.attackdetails.WINDOW_NAME][1]
+        ocx.attackdetails.Y = windowState[ocx.attackdetails.WINDOW_NAME][2]
+        ocx.attackdetails.windowShowing = windowState[ocx.attackdetails.WINDOW_NAME][3]
 
-        if _attackDetailsShowing then
-            local x, y, width, height = ocx._getAttackDetailsCoords()
-            _attackDetailsX, _attackDetailsY = ocx._ensureWindowOnScreen(x, y, width, height, _attackDetailsShowing, WINDOW_NAME_ATTACKDETAILS)
-            ocx.calculateAttackDetails()
+        if ocx.attackdetails.windowShowing then
+            local x, y, width, height = ocx.attackdetails.getCoords()
+            ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+            ocx.attackdetails.calculateAttackDetails()
         end
     end
 
@@ -263,10 +254,6 @@ function ocx._uiInitialize()
         end
     end
 
-    --initialize the aggregate stats values to show the current player
-    _currentAttackerIdx = 1
-    ocx._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
-
     _uiManagerInitialized = true
 end
 
@@ -296,7 +283,7 @@ function ShroudOnGUI()
     if _attackStatsShowing then ocx._displayAttackStats() end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if _dpsShowing then ocx._displayDps() end
-    if _attackDetailsShowing then ocx._displayAttackDetails() end
+    if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
     if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
     if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
     if ocx.timer3.showing then ocx._displayTimer(ocx.timer3) end
@@ -305,10 +292,6 @@ function ShroudOnGUI()
         --ocx.pcall('about', ocx._displayAbout, function() _aboutWindowShowing = false end)
         ocx._displayAbout()
     end
-end
-
-function ocx.areAttackDetailsDisplaying()
-    return _attackDetailsShowing
 end
 
 function ocx.toggleToolbar()
@@ -388,16 +371,16 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+333, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nDetail</size>', '') then
-        _attackDetailsShowing = not _attackDetailsShowing
-        local x, y, width, height = ocx._getAttackDetailsCoords()
-        _attackDetailsX, _attackDetailsY = ocx._ensureWindowOnScreen(x, y, width, height, _attackDetailsShowing, WINDOW_NAME_ATTACKDETAILS)
-        ocx._saveWindowState(WINDOW_NAME_ATTACKDETAILS, _attackDetailsX or 0, _attackDetailsY or 0, _attackDetailsShowing)
+        ocx.attackdetails.windowShowing = not ocx.attackdetails.windowShowing
+        local x, y, width, height = ocx.attackdetails.getCoords()
+        ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+        ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X or 0, ocx.attackdetails.Y or 0, ocx.attackdetails.windowShowing)
 
         --when the window first shows, display the current player's information
-        if _attackDetailsShowing then
-            _currentAttackerIdx = 1
-            ocx._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
-            ocx.calculateAttackDetails()
+        if ocx.attackdetails.windowShowing then
+            ocx.attackdetails._currentAttackerIdx = 1
+            ocx.attackdetails._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
+            ocx.attackdetails.calculateAttackDetails()
         end
     end
 
@@ -428,75 +411,11 @@ function ocx._displayToolbar()
 end
 
 function ocx.leftArrowClick()
-    if _attackDetailsShowing then 
-        local attackerNames = ocx.getAttackerNamesInSortedOrder(ocx._getPlayerName(ShroudGetPlayerName()), {})
-
-        _currentAttackerIdx = _currentAttackerIdx - 1
-        if _currentAttackerIdx < 1 then
-            _currentAttackerIdx = #attackerNames
-        end
-    
-        ocx._aggregateDamagePlayerName = attackerNames[_currentAttackerIdx] or ocx._getPlayerName(ShroudGetPlayerName())
-
-        ocx.calculateAttackDetails()
-    end
+    ocx.attackdetails.leftArrowClick()
 end
 
 function ocx.rightArrowClick()
-    if _attackDetailsShowing then 
-        local attackerNames = ocx.getAttackerNamesInSortedOrder(ocx._getPlayerName(ShroudGetPlayerName()), {})
-
-        _currentAttackerIdx = _currentAttackerIdx + 1
-        if _currentAttackerIdx > #attackerNames then
-            _currentAttackerIdx = 1
-        end
-    
-        ocx._aggregateDamagePlayerName = attackerNames[_currentAttackerIdx] or ocx._getPlayerName(ShroudGetPlayerName())
-
-        ocx.calculateAttackDetails()
-    end
-end
-
-function ocx._getAttackDetailsCoords()
-    local width = 895
-    local height = 430
-    local x = _attackDetailsX or (ShroudGetScreenX() / 2) - (width / 2)
-    local y = _attackDetailsY or (ShroudGetScreenY() / 2) - (height / 2)
-
-    return x, y, width, height
-end
-
-function ocx._displayAttackDetails()
-    local x, y, width, height = ocx._getAttackDetailsCoords()
-
-    local numRows = 10
-
-    ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-75'], StretchToFit)
-    ShroudGUILabel(x + width/2 - 170, y, 400, 25, '<color=#1ac6ff>══ Aggregate Damage: ' .. ocx._aggregateDamagePlayerName .. ' ══</color>')
-    ShroudGUILabel(x + 10, y+(16*1), 755, 25, '<b><color=#E3E840>Damage Given</color></b>')
-    ShroudGUILabel(x+10, y+(16*2), width-20, 25*(numRows+1), ocx.damageDealtStats1)
-    ShroudGUILabel(x + 10, y+(16*13), 200, 25, '<b><color=#E3E840>Damage Taken</color></b>')  
-    ShroudGUILabel(x + 10, y+(16*14), width-20, 25*(numRows+1), ocx.damageReceivedStats)
-
-    --refresh
-    if ShroudButton(x+width-28, y+30, 25, 20, _textureIds['ocx_black'], '\u{21BB}', '') == true then
-        ocx.calculateAttackDetails()
-    end
-
-    --move
-    if ShroudButton(x+width-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _attackDetailsMoving = not _attackDetailsMoving
-
-        if not _attackDetailsMoving then
-            _attackDetailsX, _attackDetailsY = ocx._ensureWindowOnScreen(_attackDetailsX, _attackDetailsY, width, height, _attackDetailsShowing, WINDOW_NAME_ATTACKDETAILS)
-            ocx._saveWindowState(WINDOW_NAME_ATTACKDETAILS, _attackDetailsX, _attackDetailsY, _attackDetailsShowing)
-        end
-    end
-
-    if _attackDetailsMoving then
-        _attackDetailsX = ShroudMouseX - width+23 -10
-        _attackDetailsY = ShroudMouseY - 3 -10
-    end    
+    ocx.attackdetails.rightArrowClick()
 end
 
 function ocx._getDpsCoords()

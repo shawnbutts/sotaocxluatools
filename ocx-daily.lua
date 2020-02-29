@@ -16,23 +16,39 @@ ocx.daily = {
     WINDOW_NAME = 'daily_stats',
     title = '',
 
-    _tblDailyStatsFormatted = {},
     _tblDailyStats = {},
     IDX_DAILYTOTAL_GOLD = 1,
     IDX_DAILYTOTAL_KILLS = 2,
+    IDX_DAILYTOTAL_ADVXP = 3,
+    IDX_DAILYTOTAL_PRODXP = 4,
+    _displayNames = '',
+    _displayVals = '',
 
     init = function()
         ocx.daily.load()
 
         --one time init of the title
         ocx.daily.title = '<color=#1ac6ff>' .. ocx.toMonospace(ocx.fitToWidth('== Daily Stats ==', 19, ocx.FTW_CENTER)) .. '</color>'
+
+        --one time init of the display names
+        local tbl = {}
+        table.insert(tbl,'<color=#d4af37>')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth('Gold:', 10, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '</color>\n')
+        table.insert(tbl, '<color=red>')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth('Kills:', 10, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '</color>\n')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth('Adv xp:', 10, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '\n')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth('Prod xp:', 10, ocx.FTW_RIGHT_JUSTIFY)))
+        ocx.daily._displayNames = table.concat(tbl)        
     end,
 
     getCoords = function()
         local x = ocx.daily.X or ShroudGetScreenX() - 205
         local y = ocx.daily.Y or 270
-        local w = 220
-        local h = 55
+        local w = 250
+        local h = 80
 
         return x, y, w*ocx.uiScale, h*ocx.uiScale
     end,
@@ -43,14 +59,11 @@ ocx.daily = {
         local fontsize = 12*ocx.uiScale
         local monoFontsize = 10*ocx.uiScale
 
-        local gold = ocx.daily._tblDailyStatsFormatted[ocx.daily.IDX_DAILYTOTAL_GOLD] or 0
-        local kills = ocx.daily._tblDailyStatsFormatted[ocx.daily.IDX_DAILYTOTAL_KILLS] or 0
-
-        ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
+        ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-75'], StretchToFit)
         ShroudGUILabel(x+10, y, w-20, rowHeight, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily.title))
 
-        local val = string.format('<size=%d><color=#d4af37>Gold</color>\t\t%s\n<color=red>Kills</color>\t\t%s</size>', fontsize, gold, kills)
-        ShroudGUILabel(x+10, y+rowHeight, w-30, rowHeight*2, val)
+        ShroudGUILabel(x+10, y+rowHeight, w-30, rowHeight*4, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily._displayNames))
+        ShroudGUILabel(x+(95*ocx.uiScale), y+rowHeight, w-30, rowHeight*4, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily._displayVals))
 
         if ShroudButton(x+w-28, y+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
             ocx.daily.reset()
@@ -74,43 +87,74 @@ ocx.daily = {
     incrementKillCount = function()
         local kills = ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_KILLS] + 1
         ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_KILLS] = kills
-        ocx.daily._tblDailyStatsFormatted[ocx.daily.IDX_DAILYTOTAL_KILLS] = ocx.addCommasToNumber(kills) --TODO: monospace/right align?
 
-        ocx.daily.save(ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD], kills)
+        ocx.daily.save(
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD], 
+            kills, 
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_ADVXP], 
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_PRODXP])
+
+        ocx.daily._updateDisplayString()
     end,
 
     incrementGoldCount = function(amount)
         local oldAmount = ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD]
         ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD] = amount + oldAmount
-        ocx.daily._tblDailyStatsFormatted[ocx.daily.IDX_DAILYTOTAL_GOLD] = ocx.addCommasToNumber(amount + oldAmount) --TODO: monospace/right align?
-        ocx.daily.save(amount + oldAmount, ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_KILLS])
+
+        ocx.daily.save(
+            amount + oldAmount, 
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_KILLS], 
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_ADVXP], 
+            ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_PRODXP])
+
+        ocx.daily._updateDisplayString()
+    end,
+
+    --should be called on a timer; otherwise xp diffs will only get updated whenever new gold or kills come in
+    setXpDiffs = function()
+        ocx.daily._updateDisplayString()
+    end,
+
+    --anytime one of the data values changes, call this to update the display string
+    _updateDisplayString = function()
+        local advXp = ShroudGetPooledAdventurerExperience()
+        local prodXp = ShroudGetPooledProducerExperience()
+        local advXpDiff = advXp - ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_ADVXP]
+        local prodXpDiff = prodXp - ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_PRODXP]
+
+        local tbl = {}
+
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD]), 12, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '\n')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_KILLS]), 12, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '\n')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(advXpDiff), 12, ocx.FTW_RIGHT_JUSTIFY)))
+        table.insert(tbl, '\n')
+        table.insert(tbl, ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(prodXpDiff), 12, ocx.FTW_RIGHT_JUSTIFY)))
+        
+        ocx.daily._displayVals = table.concat(tbl)
     end,
 
     reset = function()
+        local xpNow = ShroudGetPooledAdventurerExperience()
+        local craftXpNow = ShroudGetPooledProducerExperience()
+
         ocx.daily._tblDailyStats = {}
         table.insert(ocx.daily._tblDailyStats, 0)     
         table.insert(ocx.daily._tblDailyStats, 0)
+        table.insert(ocx.daily._tblDailyStats, xpNow)
+        table.insert(ocx.daily._tblDailyStats, craftXpNow)
 
-        ocx.daily._tblDailyStatsFormatted = {}
-        table.insert(ocx.daily._tblDailyStatsFormatted, '0') --TODO: monospace/right align?
-        table.insert(ocx.daily._tblDailyStatsFormatted, '0') --TODO: monospace/right align?
+        ocx.daily._updateDisplayString()
 
         --create an initial file
-        ocx.daily.save(0, 0)
+        ocx.daily.save(0, 0, xpNow, craftXpNow)
     end,
 
     load = function()
         local file = io.open(ocx._getFileName('dailystats'), 'r')
         if file == nil then      
-            --set defaults
-            table.insert(ocx.daily._tblDailyStats, 0)     
-            table.insert(ocx.daily._tblDailyStats, 0)
-
-            table.insert(ocx.daily._tblDailyStatsFormatted, '0')
-            table.insert(ocx.daily._tblDailyStatsFormatted, '0')
-
-            --create an initial file
-            ocx.daily.save(0, 0)
+            ocx.daily.reset()
 
         else
             --read the existing data from the file
@@ -119,6 +163,14 @@ ocx.daily = {
                 table.insert(data, line)
             end
             file:close()
+
+            --an old file from before when only gold/xp were tracked
+            if #data < 5 then
+                local xpNow = ShroudGetPooledAdventurerExperience()
+                local craftXpNow = ShroudGetPooledProducerExperience()
+                table.insert(data, xpNow .. '\n')
+                table.insert(data, craftXpNow .. '\n')
+            end
 
             --local today = tonumber(string.match(ShroudServerTime, '%d+/(%d+)/.*'))
             local today = tonumber(os.date('%d'))
@@ -131,29 +183,24 @@ ocx.daily = {
                 --use the values read from the file
                 table.insert(ocx.daily._tblDailyStats, tonumber(data[2]))
                 table.insert(ocx.daily._tblDailyStats, tonumber(data[3]))
-
-                table.insert(ocx.daily._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[2])))
-                table.insert(ocx.daily._tblDailyStatsFormatted, ocx.addCommasToNumber(tonumber(data[3])))
+                table.insert(ocx.daily._tblDailyStats, tonumber(data[4]))
+                table.insert(ocx.daily._tblDailyStats, tonumber(data[5]))
+ 
+                ocx.daily._updateDisplayString()
 
             else
-                --set default
-                table.insert(ocx.daily._tblDailyStats, 0)
-                table.insert(ocx.daily._tblDailyStats, 0)
-
-                table.insert(ocx.daily._tblDailyStatsFormatted, '0')
-                table.insert(ocx.daily._tblDailyStatsFormatted, '0')            
-
-                --reset the file
-                ocx.daily.save(0, 0)
+                ocx.daily.reset()
             end
         end
     end,
 
-    save = function(gold, kills)
+    save = function(gold, kills, advXp, prodXp)
         local file = io.open(ocx._getFileName('dailystats'), 'w')
         file:write(os.date('%d') .. '\n')
         file:write(gold .. '\n')
         file:write(kills .. '\n')
+        file:write(advXp .. '\n')
+        file:write(prodXp .. '\n')
         file:close()
     end
 }
