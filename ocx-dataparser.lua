@@ -18,7 +18,7 @@ function ShroudOnGUI() end
 -- each row in the table contains: {int:timestamp, string:attacker, string:victim, string:attackType, int:damage, bool:critical}
 ocx.tblAttacks = {}
 ocx.numAttacks = 0
-local IDX_TIMESTAMP = 1
+ocx.IDX_TIMESTAMP = 1
 ocx.IDX_ATTACKER = 2
 ocx.IDX_VICTIM = 3
 ocx.IDX_ATTACKTYPE = 4
@@ -33,18 +33,6 @@ ocx.IDX_PLAYER_STATS_MAXDAMAGE = 2
 ocx.IDX_PLAYER_STATS_TOTALDAMAGE = 3
 ocx.IDX_PLAYER_STATS_AVERAGEDAMAGE = 4
 ocx.IDX_PLAYER_STATS_CRITPERCENT = 5
-
---{ string:item, int:quantity }
-ocx._tblLoot = {}
-
--- a VIEW  table that provides summary data about DPS for everyone
--- each row contains: {attackerName, progressBar, currentPlayerDps}
-ocx._tblDps = {}
-ocx.IDX_DPS_ATTACKER = 1
-ocx.IDX_DPS_PROGRESS = 2
-ocx.IDX_DPS_DPS = 3
---the current value for number of seconds to use for the sliding window when calculating DPS
-ocx.dpsSlidingWindowS = 300
 
 local _uiShowToolbarToggleSent = false
 local _dataManagerInitialized = false
@@ -274,7 +262,7 @@ end
 ]]
 function _fg_data_periodic_5s()
     ocx._calculatePlayerAttackStats(ocx.playerName)
-    ocx.calculateDps()
+    ocx.dps.calculateDps()
 end
 
 --[[
@@ -296,73 +284,8 @@ end
 
 function ocx.clearAttackData()
     ocx.tblAttacks = {}
-    ocx._tblDps = {}
+    ocx.dps._tblDps = {}
     ocx._tblPlayerAttackStats = {}
-end
-
-function ocx.calculateDps()
-    local numAttacks = #ocx.tblAttacks
-
-    if numAttacks > 0 then 
-
-        --an associative array which groups damage by attacker
-        local totalDamagePerAttacker = {}
-        local maxDamage = 0
-        local t_now = os.time(os.date("!*t"))
-        local oldestTimestamp = t_now
-
-    --local numAttacksInWindow = 0
-
-        for i=1, numAttacks do
-            local attackTbl = ocx.tblAttacks[i]
-            local attacker = attackTbl[ocx.IDX_ATTACKER]
-            local damage = attackTbl[ocx.IDX_DAMAGE] or 0 --just in case a nil slips in (even though it shouldn't ever happen)
-            local t_then = attackTbl[IDX_TIMESTAMP]
-
-            --see if the attack is within the DPS sliding window
-            if t_now - t_then <= ocx.dpsSlidingWindowS then 
-    -- numAttacksInWindow = numAttacksInWindow + 1
-                --track oldest timestamp 
-                oldestTimestamp = math.min(oldestTimestamp, t_then)
-    
-                --add the damage to the appropriate attacker
-                if totalDamagePerAttacker[attacker] == nil then
-                    totalDamagePerAttacker[attacker] = damage
-                    maxDamage = math.max(maxDamage, damage)
-
-                else
-                    dmg = totalDamagePerAttacker[attacker] + damage
-                    totalDamagePerAttacker[attacker] = dmg
-                    maxDamage = math.max(maxDamage, dmg)
-                end
-            end
-        end
-    -- print("# attacks in window: " .. numAttacksInWindow .. ", window: " .. ocx.dpsSlidingWindowS)
-
-        --find who has the most damage
-
-        -- calculate max dps of all the attackers
-        local timeToUseForDps = math.min(ocx.dpsSlidingWindowS, t_now - oldestTimestamp)
-        local maxDps = maxDamage / timeToUseForDps
-
-        --a table to hold the final calculated dps that can be sorted
-        local dpsSortableTbl = {}
-
-        --loop the associative array and do the following:
-        -- * convert total damage into dps
-        -- * build the progressBar for relative DPS
-        -- * add to a sortable table
-        for attackerName, totalDamage in pairs(totalDamagePerAttacker) do
-            local currentPlayerDps = totalDamage / timeToUseForDps
-            local progressBar = ocx._getProgressBar(0, maxDps, 20, currentPlayerDps)
-            table.insert( dpsSortableTbl, {attackerName, progressBar, math.floor(currentPlayerDps)} )
-        end
-
-        --sort the dps table and put back into the global table
-        table.sort(dpsSortableTbl, function (a, b) return a[ocx.IDX_DPS_DPS] > b[ocx.IDX_DPS_DPS] end)
-        ocx._tblDps = dpsSortableTbl
-        ocx._lastDpsVal = nil --so that the ui will refresh
-    end
 end
 
 ocx.lastAttackRowCount = 0
@@ -529,54 +452,6 @@ function ocx._getPlayerName(playerName)
         --return playerName:match('(.*)%[.*') <- this doesn't work if there are multiple [] in the name, such as Feldon[PVP][AFK]
         return playerName:sub(1, playerName:find('%[') - 1)
     end
-end
-
---[[
-    Create a string representation of a progress bar from the given values.
-
-    An example of a bar with min=0, max=100, width=20, progress=50
-    ■■■■■■■■■■□□□□□□□□□□
-
-    (credit for using the unicode squares to get a monospaced progress bar goes to: Drake Aedus)
-
-    @param min the minimum value for the progress bar (for example, 0)
-    @param max the maximum value for the progress bar (for example, 100)
-    @param width render the progress bar in this many characters
-    @param progress the current progress to render (for example, 50)
-    @param fgColor the color to use for the foreground (default: #0066ff - blue)
-    @param bgColor the color to use for the background (default: #000a1a - dark blue)
-    @return the progress bar represented as a string
-    @author Feldon Grimshaw
-]]
-function ocx._getProgressBar(min, max, width, progress, fgColor, bgColor)
-    -- how many total 'ticks' are there in the progress bar
-    local spread = max - min
-
-    --how much percent does each text character comprise? 
-    -- ex: if the range is 0..100 and the width is 20, then each step is 5 (i.e. 5%)
-    local step = spread / width   
-
-    --how many steps should be filled up. this isn't perfect and will have rounding down to the nearest step value
-    -- but for a text-based progress bar it's close enough. the error can be minimized by increasing the width of the bar
-    local fill = math.floor(progress / step)
-
-    --define the characters to use for drawing the progress bar
-    local FILL = '\u{25A0}' -- unicode "black square" ■
-    local BLANK = '\u{25A1}' --unicode "white square" □
-    fgColor = fgColor or '#0066ff'
-    bgColor = bgColor or '#000a1a'
-
-    -- populate a table with the progress data. each table entry represents one step. it will either be filled or blank.
-    local strbuf = {}
-    table.insert(strbuf, '<color=' .. fgColor .. '>')
-    table.insert(strbuf, string.rep(FILL, fill))
-    table.insert(strbuf, '</color><color=' .. bgColor .. '>')
-    table.insert(strbuf, string.rep(BLANK, width-fill ))
-    table.insert(strbuf, '</color>')
-
-    --collapse the table entries into a single string (more efficient than string concatanation)
-    --ConsoleLog(table.concat(strbuf))
-    return table.concat(strbuf)
 end
 
 function ocx.resetXp()

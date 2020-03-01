@@ -35,13 +35,6 @@ local _attackStatsX = nil
 local _attackStatsY = nil
 local WINDOW_NAME_ATTACKSTATS = 'attack_stats'
 
-ocx._lastDpsVal = nil
-local _dpsShowing = false
-local _dpsWindowMoving = false
-local _dpsX = nil
-local _dpsY = nil
-local WINDOW_NAME_DPS = 'dps'
-
 local _aboutWindowShowing = false
 
 ocx.timer1 = {
@@ -186,14 +179,14 @@ function ocx._uiInitialize()
         end
     end   
 
-    if windowState[WINDOW_NAME_DPS] ~= nil then
-        _dpsX = windowState[WINDOW_NAME_DPS][1]
-        _dpsY = windowState[WINDOW_NAME_DPS][2]
-        _dpsShowing = windowState[WINDOW_NAME_DPS][3]
+    if windowState[ocx.dps.WINDOW_NAME] ~= nil then
+        ocx.dps.X = windowState[ocx.dps.WINDOW_NAME][1]
+        ocx.dps.Y = windowState[ocx.dps.WINDOW_NAME][2]
+        ocx.dps.windowShowing = windowState[ocx.dps.WINDOW_NAME][3]
 
-        if _dpsShowing then
-            local x, y, w, h = ocx._getDpsCoords()
-            _dpsX, _dpsY = ocx._ensureWindowOnScreen(x, y, w, h, _dpsShowing, WINDOW_NAME_DPS)
+        if ocx.dps.windowShowing then
+            local x, y, w, h = ocx.dps.getCoords()
+            ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
         end
     end
 
@@ -270,7 +263,7 @@ function ShroudOnGUI()
     if ocx.resist.windowShowing then ocx.resist.displayWindow(_textureIds) end
     if _attackStatsShowing then ocx._displayAttackStats() end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
-    if _dpsShowing then ocx._displayDps() end
+    if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end
     if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
     if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
     if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
@@ -340,10 +333,10 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+227, y+7, 48, 48, _textureIds['ocx_black'], 'DPS', '') then
-        _dpsShowing = not _dpsShowing
-        local x, y, w, h = ocx._getDpsCoords()
-        _dpsX, _dpsY = ocx._ensureWindowOnScreen(x, y, w, h, _dpsShowing, WINDOW_NAME_DPS)
-        ocx._saveWindowState(WINDOW_NAME_DPS, _dpsX or 0, _dpsY or 0, _dpsShowing)
+        ocx.dps.windowShowing = not ocx.dps.windowShowing
+        local x, y, w, h = ocx.dps.getCoords()
+        ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
+        ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X or 0, ocx.dps.Y or 0, ocx.dps.windowShowing)
     end
 
     if ShroudButton(x+280, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nStats</size>', '') then
@@ -399,78 +392,6 @@ end
 
 function ocx.rightArrowClick()
     ocx.attackdetails.rightArrowClick()
-end
-
-function ocx._getDpsCoords()
-    local x = _dpsX or ShroudGetScreenX()-305
-    local y = _dpsY or 5
-    local w = 300
-    local h = 155
-
-    return x, y, w, h
-end
-
-function ocx._displayDps()
-    local maxRowsToDisplay = 8
-    local x, y, w, h = ocx._getDpsCoords()
-
-    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+15, y, 296, 20, '<color=#1ac6ff>══ DPS Meter ══</color>')
-
-    --buttons to change the sliding window time
-    local slidingWindowButtonTextColor
-    local slidingWindowButtonSelectedColor = 'yellow'
-
-    if ocx.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-    if ShroudButton(x+130, y+5, 35, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
-        ocx.dpsSlidingWindowS = 30
-        ocx.calculateDps()
-    end
-    if ocx.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-    if ShroudButton(x+170, y+5, 30, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
-        ocx.dpsSlidingWindowS = 300
-        ocx.calculateDps()
-    end
-    if ocx.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-    if ShroudButton(x+205, y+5, 35, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
-        ocx.dpsSlidingWindowS = 1800
-        ocx.calculateDps()
-    end
-    if ocx.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-    if ShroudButton(x+245, y+5, 25, 25, _textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
-        ocx.dpsSlidingWindowS = 3600
-        ocx.calculateDps()
-    end
-
-    local val = ''
-    if #ocx._tblDps > 0 then
-        if ocx._lastDpsVal == nil then
-            for i=1, math.min( maxRowsToDisplay, #ocx._tblDps ) do
-                local tbl = ocx._tblDps[i]
-                local attackerName = tbl[ocx.IDX_DPS_ATTACKER]
-                attackerName = ocx.truncateWithElipsis(attackerName, 20)
-                val = val .. '<size=6>' .. tbl[ocx.IDX_DPS_PROGRESS] .. '</size> ' .. tbl[ocx.IDX_DPS_DPS] .. '\t' .. attackerName .. '\n'
-            end  
-            ocx._lastDpsVal = val
-        else
-            val = ocx._lastDpsVal  
-        end 
-        ShroudGUILabel(x+10, y+30, 296, 400, val)
-    end
-
-    if ShroudButton(x+275, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _dpsWindowMoving = not _dpsWindowMoving
-
-        if not _dpsWindowMoving then
-            _dpsX, _dpsY = ocx._ensureWindowOnScreen(_dpsX, _dpsY, w, h, _dpsShowing, WINDOW_NAME_DPS)
-            ocx._saveWindowState(WINDOW_NAME_DPS, _dpsX, _dpsY, _dpsShowing)
-        end
-    end
-
-    if _dpsWindowMoving then
-        _dpsX = ShroudMouseX - 275 -10
-        _dpsY = ShroudMouseY - 5 -10
-    end      
 end
 
 --these are a performance enhancement. don't recalculate the display string if nothing has changed
