@@ -355,7 +355,7 @@ ocx.loot = {
 
         @param lootname the loot to begin tracking
     ]]
-    add = function(lootname)
+    track = function(lootname)
         local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
         if currentTabSortOrder < 1 then 
             -- print('no current tab; ignoring')
@@ -407,7 +407,7 @@ ocx.loot = {
 
         @param lootname the loot to stop tracking in the current tab
     ]]
-    remove = function(lootname)
+    untrack = function(lootname)
         local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
         if currentTabSortOrder < 1 then 
             print('no current tab; ignoring')

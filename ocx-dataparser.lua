@@ -134,15 +134,16 @@ function ShroudOnConsoleInput(type, player, message)
                     function() print('USAGE: !loot movetab(tabname,direction=left|right)') end,
                     string.match(msg, '!loot movetab%((.*),(.*)%)'))
 
-            elseif string.find(msg, 'addloot') ~= nil then 
-                ocx.pcall2('addloot', false, ocx.loot.add,
-                function() print('USAGE: !loot addloot(lootname)') end,
-                string.match(msg, '!loot addloot%((.*)%)'))
+            elseif string.find(msg, 'untrackloot') ~= nil then 
+                ocx.pcall2('untrackloot', false, ocx.loot.untrack,
+                    function() print('USAGE: !loot untrackloot(lootname)') end,
+                    string.match(msg, '!loot untrackloot%((.*)%)'))
 
-            elseif string.find(msg, 'removeloot') ~= nil then 
-                ocx.pcall2('removeloot', false, ocx.loot.remove,
-                    function() print('USAGE: !loot removeloot(lootname)') end,
-                    string.match(msg, '!loot removeloot%((.*)%)'))
+            elseif string.find(msg, 'trackloot') ~= nil then 
+                ocx.pcall2('trackloot', false, ocx.loot.track,
+                function() print('USAGE: !loot trackloot(lootname)') end,
+                string.match(msg, '!loot trackloot%((.*)%)'))
+
             end
 
         elseif string.find(msg, '!resetdaily') ~= nil then
@@ -168,8 +169,7 @@ function ShroudOnConsoleInput(type, player, message)
             if timerTitleChanged then
                 ocx.saveConfig()
             end
-
-    -- TODO: update the loot commands            
+          
         elseif string.find(msg, '!ocxhelp') ~= nil then
             local CMD_COL = '1E90FF'
             local DESC_COL = 'E65722'
@@ -180,16 +180,16 @@ function ShroudOnConsoleInput(type, player, message)
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!addgold[-] [' .. ARG_COL .. ']\[amount\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']manually add gold to your daily count[-]')
             ShroudConsoleLog('')
-            ShroudConsoleLog('[' .. CMD_COL .. ']!addloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']begin tracking the given loot type[-]')
-            ShroudConsoleLog('[' .. CMD_COL .. ']!removeloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']stop tracking the given loot type[-]')
-            ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot[-] [' .. ARG_COL .. ']\[type\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for given loot type[-]')
-            ShroudConsoleLog('[' .. CMD_COL .. ']!resetloot all[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset count for all loot types[-]')
-            ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetdaily[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the daily stats[-]')
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetxp[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the xp tracker[-]')
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!renametimer[-] [' .. ARG_COL .. ']\[timerNumber\] \[title\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']change the title of a timer[-]')
             ShroudConsoleLog('')
+            ShroudConsoleLog(string.format('[%s]!loot addtab([-][%s]tabname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'add a new loot tab'))
+            ShroudConsoleLog(string.format('[%s]!loot removetab([-][%s]tabname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'remove a loot tab'))
+            ShroudConsoleLog(string.format('[%s]!loot movetab([-][%s]tabname[-][%s],[-][%s]direction[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'move a tab either \'left\' or \'right\''))
+            ShroudConsoleLog(string.format('[%s]!loot trackloot([-][%s]lootname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'begin tracking a type of loot (on current tab)'))
+            ShroudConsoleLog(string.format('[%s]!loot untrackloot([-][%s]lootname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'stop tracking a type of loot (on current tab)'))
         end
 
     elseif type == 'Loot' then
