@@ -29,12 +29,6 @@ local _xpX = nil
 local _xpY = nil
 local WINDOW_NAME_XP = 'xp'
 
--- local _virtuesShowing = false
--- local _virtuesMoving = false
--- local _virtuesX = nil
--- local _virtuesY = nil
--- local WINDOW_NAME_VIRTUES = 'virtues'
-
 local _attackStatsShowing = false
 local _attackStatsMoving = false
 local _attackStatsX = nil
@@ -125,7 +119,7 @@ function ocx._uiInitialize()
     _textureIds['ocx_life'] = ShroudLoadTexture('ocx/images/ocx_life.png')
     _textureIds['ocx_death'] = ShroudLoadTexture('ocx/images/ocx_death.png')
     _textureIds['ocx_chaos'] = ShroudLoadTexture('ocx/images/ocx_chaos.png')
-    _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
+    -- _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
 
     --load all of the window state from disk
     local windowState = ocx._loadWindowState()
@@ -158,12 +152,6 @@ function ocx._uiInitialize()
             ocx.calculateAttenuation() 
         end
     end
-
-    -- if windowState[WINDOW_NAME_VIRTUES] ~= nil then
-    --     _virtuesX = windowState[WINDOW_NAME_VIRTUES][1]
-    --     _virtuesY = windowState[WINDOW_NAME_VIRTUES][2]
-    --     _virtuesShowing = windowState[WINDOW_NAME_VIRTUES][3]
-    -- end 
 
     if windowState[ocx.resist.WINDOW_NAME] ~= nil then
         ocx.resist.X = windowState[ocx.resist.WINDOW_NAME][1]
@@ -316,12 +304,7 @@ function ocx._displayToolbar()
         _xpX, _xpY = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
         ocx._saveWindowState(WINDOW_NAME_XP, _xpX or 0, _xpY or 0, _xpShowing)
     end
-    -- until virtues start to work again, don't bother having ui for it
-    -- if ShroudButton(x+58, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Virtues</size>', '') then
-    --     _virtuesShowing = not _virtuesShowing
-    --     ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX or 0, _virtuesY or 0, _virtuesShowing)
-    -- end
-    --instead, show the timers toggle
+
     ShroudGUILabel(x+68, y+7, 48, 20, 'Timers')
     if ShroudButton(x+58, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>1</size>', '') then
         ocx.timer1.showing = not ocx.timer1.showing
@@ -557,39 +540,6 @@ function ocx._displayAttackStats()
         ocx.clearAttackData()
     end
 end
-
--- function ocx._displayVirtues()
---     local x = _virtuesX or (ShroudGetScreenX() / 2) + 200
---     local y = _virtuesY or (ShroudGetScreenY() / 2) - 200
-
---     --display the virtue values
---     local virtueTruth = ShroudGetStatValueByNumber(319)
---     local virtueLove = ShroudGetStatValueByNumber(318)
---     local virtueCourage = ShroudGetStatValueByNumber(317)
---     ShroudDrawTexture(x-355, y+3, 264, 37, _textureIds['ocx_black-50'], StretchToFit)
---     ShroudDrawTexture(x-350, y+6, 32, 32, _textureIds['ocx_book_of_truth'], ScaleToFit)
---     ShroudGUILabel(x-316, y, 50, 20, '<color=white><size=10>Truth</size></color>')
---     ShroudGUILabel(x-316, y+16, 50, 20, '<color=#1ac6ff>' .. virtueTruth .. '</color>')
---     ShroudDrawTexture(x-270, y+3, 32, 32, _textureIds['ocx_candle_of_love'], ScaleToFit)
---     ShroudGUILabel(x-240, y, 50, 20, '<color=white><size=10>Love</size></color>')
---     ShroudGUILabel(x-240, y+16, 50, 20, '<color=#1ac6ff>' .. virtueLove .. '</color>')
---     ShroudDrawTexture(x-195, y+4, 32, 32, _textureIds['ocx_bell_of_courage'], ScaleToFit)
---     ShroudGUILabel(x-160, y, 50, 20, '<color=white><size=10>Courage</size></color>')
---     ShroudGUILabel(x-160, y+16, 50, 20, '<color=#1ac6ff>' .. virtueCourage .. '</color>')
-
---     if ShroudButton(x-115, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
---         _virtuesMoving = not _virtuesMoving
-
---         if not _virtuesMoving then
---             ocx._saveWindowState(WINDOW_NAME_VIRTUES, _virtuesX, _virtuesY, _virtuesShowing)
---         end
---     end
-
---     if _virtuesMoving then
---         _virtuesX = ShroudMouseX + 115 -10
---         _virtuesY = ShroudMouseY - 5 -10
---     end    
--- end
 
 function ocx._getXpCoords()
     local width = 220 * ocx.uiScale
