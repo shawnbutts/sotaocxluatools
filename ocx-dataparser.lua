@@ -167,6 +167,7 @@ function ShroudOnConsoleInput(type, player, message)
             ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + F12[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Toolbar[-]')
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!addgold[-] [' .. ARG_COL .. ']\[amount\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']manually add gold to your daily count[-]')
+            ShroudConsoleLog(string.format('[%s]!setscale[-] [%s] \[1|2\][-] [%s]=>[-] [%s]%s[-]', CMD_COL, ARG_COL, DIV_COL, DESC_COL, 'set the ui scale to 1x or 2x'))
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetdaily[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the daily stats[-]')
             ShroudConsoleLog('[' .. CMD_COL .. ']!resetxp[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']reset the xp tracker[-]')
@@ -178,6 +179,17 @@ function ShroudOnConsoleInput(type, player, message)
             ShroudConsoleLog(string.format('[%s]!loot movetab([-][%s]tabname[-][%s],[-][%s]direction[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'move a tab either \'left\' or \'right\''))
             ShroudConsoleLog(string.format('[%s]!loot trackloot([-][%s]lootname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'begin tracking a type of loot (on current tab)'))
             ShroudConsoleLog(string.format('[%s]!loot untrackloot([-][%s]lootname[-][%s])[-][%s] => [-][%s]%s[-]', CMD_COL, ARG_COL, CMD_COL, DIV_COL, DESC_COL, 'stop tracking a type of loot (on current tab)'))
+
+        elseif string.find(msg, '!setscale') ~= nil then
+            local scale = tonumber(string.match(msg, '%d+'))
+            if scale == 2 then
+                ocx.uiScale = 2
+            else
+                ocx.uiScale = 1
+            end
+            --some windows need an immediate recalc to get them to redraw
+            ocx.dps.calculateDps()
+            ocx.loot._setCurrentTabDetailData()
         end
 
     elseif type == 'Loot' then
