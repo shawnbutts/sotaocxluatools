@@ -1,17 +1,9 @@
 # OCX Lua Tools
 
 ## Commands
-  * "!ocxhelp" will show the commands in the lua console
+  * "!ocxhelp" will show all the commands in the lua console
   * "left-control, left-shift, f12" will toggle the toolbar on and off
   * while aggregate attack stats are showing, you can press left/right arrow keys to cycle which player's damage is showing
-  * "!addgold [amount]" will manually add gold to your daily count.  This is to account for things like vendor sales, the oracle, quest completions, etc. that
-    give gold but don't show an entry in the logs.
-  * "!addloot [type]" will begin tracking the given loot type (example: !addloot Gold Ore)
-    * *loot is case sensitive*
-  * "!removeloot [type]" will stop tracking the given loot type
-  * "!resetloot [all|type]" will reset either all tracked loot, or just the given loot type
-  * "!renametimer [timerNumber] [title]" will change the title of a timer. TimerNumber is either 1, 2 or 3.
-  * !resetdaily will reset the daily count stats
 
 ## Changelog
 

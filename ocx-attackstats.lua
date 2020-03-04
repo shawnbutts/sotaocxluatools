@@ -1,0 +1,152 @@
+ocx = ocx or {}
+-- REMOVE:BEGIN
+function ShroudOnConsoleInput(type, player, message) end
+function ShroudOnGUI() end
+function ShroudOnStart() end
+function ShroudOnUpdate() end
+-- REMOVE:END
+
+ocx.attackstats = {
+    windowMoving = false,
+    windowShowing = false,
+    X = nil,
+    Y = nil,
+    WINDOW_NAME = 'attack_stats',
+
+    lastAttackRowCount = 0,
+
+    _defaultAttackVal =
+        'Attacks\t\t0\n' ..
+        'Max Dmg\t\t0\n' ..
+        'Total Dmg\t\t0\n' ..
+        'Avg Dmg\t\t0\n' ..
+        'Crits\t\t0%',
+    displayVal = '',
+
+    -- a VIEW table that provides summary attack data for a specific player. as associative array with the playerName as the key
+    -- each row contains: {numAttacks, maxDamage, totalDamage, averageDamage, critPercent}
+    _tblPlayerAttackStats = {},
+    IDX_PLAYER_STATS_NUMATTACKS = 1,
+    IDX_PLAYER_STATS_MAXDAMAGE = 2,
+    IDX_PLAYER_STATS_TOTALDAMAGE = 3,
+    IDX_PLAYER_STATS_AVERAGEDAMAGE = 4,
+    IDX_PLAYER_STATS_CRITPERCENT = 5,
+
+    init = function()
+        ocx.attackstats.buildDisplayString({'0','0','0','0','0'})
+    end,
+
+    reset = function()
+        ocx.attackstats._tblPlayerAttackStats = {}
+        ocx.attackstats.buildDisplayString({'0','0','0','0','0'})
+        ocx.attackstats.lastAttackRowCount = 0
+    end,
+
+    getCoords = function()
+        local w = 240 * ocx.uiScale
+        local h = 105 * ocx.uiScale
+        local x = ocx.attackstats.X or ShroudGetScreenX() - w
+        local y = ocx.attackstats.Y or 160
+
+        return x, y, w, h
+    end,
+
+    displayWindow = function(textureIds)
+        local x, y, w, h = ocx.attackstats.getCoords()
+        local fontsize = 12*ocx.uiScale
+    
+        ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
+        ShroudGUILabel(x+ (40*ocx.uiScale), y, w, 20*ocx.uiScale, string.format('<size=%d><color=#1ac6ff>══ Attack Stats ══</color></size>', fontsize))
+        ShroudGUILabel(x+10, y+(20*ocx.uiScale), 190*ocx.uiScale, 85*ocx.uiScale, 
+            ocx.attackstats.displayVal)
+    
+        if ShroudButton(x+w-25, y+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
+            ocx.attackstats.windowMoving = not ocx.attackstats.windowMoving
+    
+            if not ocx.attackstats.windowMoving then
+                ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(ocx.attackstats.X, ocx.attackstats.Y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
+                ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X, ocx.attackstats.Y, ocx.attackstats.windowShowing)
+            end
+        end
+    
+        if ocx.attackstats.windowMoving then
+            ocx.attackstats.X = ShroudMouseX - (w-25) -10
+            ocx.attackstats.Y = ShroudMouseY - 5 -10
+        end
+    
+        if ShroudButton(x+(w-28), y+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
+            ocx.clearAttackData()
+        end
+    end,
+
+    recalculate = function(playerName)
+        if #ocx.tblAttacks > ocx.attackstats.lastAttackRowCount then
+            -- print('calculatingPlayerAttackStats for ' .. playerName)     
+            ocx.attackstats.lastAttackRowCount = #ocx.tblAttacks
+            local numAttacks = 0
+            local numCrits = 0
+            local maxDamage = 0
+            local totalDamage = 0
+            local nonCritAttacks = 0
+    
+            --loop each attack row
+            for i=1, #ocx.tblAttacks do
+                local attackTbl = ocx.tblAttacks[i]
+                --print('row[' .. i .. '] attacker: ' .. attackTbl[ocx.IDX_ATTACKER])
+    
+                --if the attack is from the player, aggregate the statistics
+                if attackTbl[ocx.IDX_ATTACKER] == playerName then
+                    numAttacks = numAttacks+1
+                    if attackTbl[ocx.IDX_ISCRIT] then numCrits = numCrits+1 end
+                    local damage = attackTbl[ocx.IDX_DAMAGE]
+                    if (damage) > maxDamage then maxDamage = damage end
+                    totalDamage = totalDamage + damage
+    
+                    --if this is a non critting attack type (such as Rend or Poison Weapon), don't count it against crit percent
+                    if not attackTbl[ocx.IDX_ISCRIT] then
+                        local attackType = attackTbl[ocx.IDX_ATTACKTYPE]
+                        if attackType == 'Rend' or  string.find(attackType, 'Poisoned Weapon') ~= nil then
+                            nonCritAttacks = nonCritAttacks + 1
+                        end
+                    end                
+                end
+            end
+    
+            --final output values to display
+            local critPercentage = ocx.round( (numCrits / (numAttacks - nonCritAttacks)) * 100, 2)
+            local averageDamage = ocx.round(totalDamage / numAttacks, 2)
+    
+            -- print('adding attack stats for ' .. playerName .. ', #attacks: ' .. tostring(numAttacks))
+            
+            ocx.attackstats._tblPlayerAttackStats[playerName] = {
+                ocx.addCommasToNumber(numAttacks),
+                ocx.addCommasToNumber(maxDamage),
+                ocx.addCommasToNumber(totalDamage),
+                averageDamage,
+                critPercentage
+            }
+    
+            --rebuild the UI string
+            local attackData = ocx.attackstats._tblPlayerAttackStats[playerName]
+            if attackData ~= nil then 
+                ocx.attackstats.buildDisplayString(attackData)
+            end
+
+        end
+    end,
+
+    buildDisplayString = function(attackData)
+        local monoFontsize = 10*ocx.uiScale
+        -- print('setting display val')
+        ocx.attackstats.displayVal = 
+            string.format(
+                '<size=%d>%s%s\n%s%s\n%s%s\n%s%s\n%s%s</size>',
+                monoFontsize, 
+                ocx.toMonospace('Attacks:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_NUMATTACKS], 7, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Max Dmg:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_MAXDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Total Dmg:  '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_TOTALDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Avg Dmg:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_AVERAGEDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Crits:      '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_CRITPERCENT], 7, ocx.FTW_RIGHT_JUSTIFY))
+            )
+    end
+}

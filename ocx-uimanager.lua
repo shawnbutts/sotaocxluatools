@@ -29,12 +29,6 @@ local _xpX = nil
 local _xpY = nil
 local WINDOW_NAME_XP = 'xp'
 
-local _attackStatsShowing = false
-local _attackStatsMoving = false
-local _attackStatsX = nil
-local _attackStatsY = nil
-local WINDOW_NAME_ATTACKSTATS = 'attack_stats'
-
 local _aboutWindowShowing = false
 
 ocx.timer1 = {
@@ -157,14 +151,14 @@ function ocx._uiInitialize()
         end
     end 
 
-    if windowState[WINDOW_NAME_ATTACKSTATS] ~= nil then
-        _attackStatsX = windowState[WINDOW_NAME_ATTACKSTATS][1]
-        _attackStatsY = windowState[WINDOW_NAME_ATTACKSTATS][2]
-        _attackStatsShowing = windowState[WINDOW_NAME_ATTACKSTATS][3]
+    if windowState[ocx.attackstats.WINDOW_NAME] ~= nil then
+        ocx.attackstats.X = windowState[ocx.attackstats.WINDOW_NAME][1]
+        ocx.attackstats.Y = windowState[ocx.attackstats.WINDOW_NAME][2]
+        ocx.attackstats.windowShowing = windowState[ocx.attackstats.WINDOW_NAME][3]
 
-        if _attackStatsShowing then
-            local x, y, w, h = ocx._getAttackStatsCoords()
-            _attackStatsX, _attackStatsY = ocx._ensureWindowOnScreen(x, y, w, h, _attackStatsShowing, WINDOW_NAME_ATTACKSTATS)
+        if ocx.attackstats.windowShowing then
+            local x, y, w, h = ocx.attackstats.getCoords()
+            ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
         end
     end     
 
@@ -261,7 +255,7 @@ function ShroudOnGUI()
 
     --if _virtuesShowing then ocx._displayVirtues() end
     if ocx.resist.windowShowing then ocx.resist.displayWindow(_textureIds) end
-    if _attackStatsShowing then ocx._displayAttackStats() end
+    if ocx.attackstats.windowShowing then ocx.attackstats.displayWindow(_textureIds) end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end
     if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
@@ -340,10 +334,10 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+280, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nStats</size>', '') then
-        _attackStatsShowing = not _attackStatsShowing
-        local x, y, w, h = ocx._getAttackStatsCoords()
-        _attackStatsX, _attackStatsY = ocx._ensureWindowOnScreen(x, y, w, h, _attackStatsShowing, WINDOW_NAME_ATTACKSTATS)
-        ocx._saveWindowState(WINDOW_NAME_ATTACKSTATS, _attackStatsX or 0, _attackStatsY or 0, _attackStatsShowing)
+        ocx.attackstats.windowShowing = not ocx.attackstats.windowShowing
+        local x, y, w, h = ocx.attackstats.getCoords()
+        ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
+        ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X or 0, ocx.attackstats.Y or 0, ocx.attackstats.windowShowing)
     end
 
     if ShroudButton(x+333, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Attack\nDetail</size>', '') then
@@ -392,74 +386,6 @@ end
 
 function ocx.rightArrowClick()
     ocx.attackdetails.rightArrowClick()
-end
-
---these are a performance enhancement. don't recalculate the display string if nothing has changed
-local _numAttacksForLastAttackStatsCalculation = -1
-local _lastAttackStatsVal = nil
-local _defaultAttackVal =
-    'Attacks\t\t0\n' ..
-    'Max Dmg\t\t0\n' ..
-    'Total Dmg\t\t0\n' ..
-    'Avg Dmg\t\t0\n' ..
-    'Crits\t\t0%'
-
-function ocx._getAttackStatsCoords()
-    local x = _attackStatsX or ShroudGetScreenX()-205
-    local y = _attackStatsY or 160
-    local w = 220
-    local h = 105
-
-    return x, y, w, h
-end
-
-function ocx._displayAttackStats()
-    local playerName = ocx._getPlayerName(ShroudGetPlayerName())
-
-    local x, y, w, h = ocx._getAttackStatsCoords()
-
-    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
-    ShroudGUILabel(x+40, y, 196, 20, '<color=#1ac6ff>══ Attack Stats ══</color>')
-
-    local attackData = ocx._tblPlayerAttackStats[playerName]
-    local val = ''
-    if attackData ~= nil then 
-        if _lastAttackStatsVal ~= nil and _numAttacksForLastAttackStatsCalculation == attackData[1] then
-            val = _lastAttackStatsVal
-        else
-            val = 
-                'Attacks\t\t' .. attackData[ocx.IDX_PLAYER_STATS_NUMATTACKS] .. '\n' ..
-                'Max Dmg\t\t' .. attackData[ocx.IDX_PLAYER_STATS_MAXDAMAGE] .. '\n' ..
-                'Total Dmg\t\t' .. attackData[ocx.IDX_PLAYER_STATS_TOTALDAMAGE] .. '\n' ..
-                'Avg Dmg\t\t' .. attackData[ocx.IDX_PLAYER_STATS_AVERAGEDAMAGE] .. '\n' ..
-                'Crits\t\t' .. attackData[ocx.IDX_PLAYER_STATS_CRITPERCENT] .. '%'
-
-            _lastAttackStatsVal = val
-            _numAttacksForLastAttackStatsCalculation = attackData[1]
-        end
-    else
-        val = _defaultAttackVal
-    end
-
-    ShroudGUILabel(x+10, y+20, 190, 85, val);
-
-    if ShroudButton(x+195, y+5, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _attackStatsMoving = not _attackStatsMoving
-
-        if not _attackStatsMoving then
-            _attackStatsX, _attackStatsY = ocx._ensureWindowOnScreen(_attackStatsX, _attackStatsY, w, h, _attackStatsShowing, WINDOW_NAME_ATTACKSTATS)
-            ocx._saveWindowState(WINDOW_NAME_ATTACKSTATS, _attackStatsX, _attackStatsY, _attackStatsShowing)
-        end
-    end
-
-    if _attackStatsMoving then
-        _attackStatsX = ShroudMouseX - 195 -10
-        _attackStatsY = ShroudMouseY - 5 -10
-    end
-
-    if ShroudButton(x+192, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
-        ocx.clearAttackData()
-    end
 end
 
 function ocx._getXpCoords()

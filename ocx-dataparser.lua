@@ -25,15 +25,6 @@ ocx.IDX_ATTACKTYPE = 4
 ocx.IDX_DAMAGE = 5
 ocx.IDX_ISCRIT = 6
 
--- a VIEW table that provides summary attack data for a specific player. as associative array with the playerName as the key
--- each row contains: {numAttacks, maxDamage, totalDamage, averageDamage, critPercent}
-ocx._tblPlayerAttackStats = {}
-ocx.IDX_PLAYER_STATS_NUMATTACKS = 1
-ocx.IDX_PLAYER_STATS_MAXDAMAGE = 2
-ocx.IDX_PLAYER_STATS_TOTALDAMAGE = 3
-ocx.IDX_PLAYER_STATS_AVERAGEDAMAGE = 4
-ocx.IDX_PLAYER_STATS_CRITPERCENT = 5
-
 local _uiShowToolbarToggleSent = false
 local _dataManagerInitialized = false
 
@@ -62,12 +53,15 @@ function ocx._dataManagerInitialize()
     ocx.playerName = ocx._getPlayerName(ShroudGetPlayerName())
 
     --initialization
-    ocx._loadXp()
     ocx._loadConfig()
+    ocx.uiScale = tonumber(ocx.config['uiScale'] or 1)
+
+    ocx._loadXp()
     ocx.loot.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
     ocx.pcall('loadAbout', ocx._loadAbout, null)
     ocx.attackdetails.init()
+    ocx.attackstats.init()
 
     _dataManagerInitialized = true
 end
@@ -82,6 +76,21 @@ function ShroudOnStart()
     ShroudConsoleLog('╔═══════════════════════════════╗')
     ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
     ShroudConsoleLog('╚═══════════════════════════════╝')
+
+    -- ShroudConsoleLog('')
+    -- ShroudConsoleLog(ocx.toMonospace('+----------------------------------------------------+', true))
+    -- ShroudConsoleLog(string.format(
+    --     '%s[1E90FF]%s[-]%s', 
+    --     ocx.toMonospace('|For a list of commands, type ', true), 
+    --     ocx.toMonospace('!ocxhelp', true), 
+    --     ocx.toMonospace(' in local chat.|', true)))
+    -- ShroudConsoleLog(ocx.toMonospace('+----------------------------------------------------+', true))
+    -- ShroudConsoleLog('')
+
+-- +----------------------------------------------------+
+-- |For a list of commands, type !ocxhelp in local chat.|
+-- +----------------------------------------------------+
+
 end
 
 function ShroudOnConsoleInput(type, player, message) 
@@ -190,6 +199,12 @@ function ShroudOnConsoleInput(type, player, message)
             --some windows need an immediate recalc to get them to redraw
             ocx.dps.calculateDps()
             ocx.loot._setCurrentTabDetailData()
+            ocx.attackstats.lastAttackRowCount = -1
+            ocx.attackstats.recalculate(ocx.playerName)
+
+            --save it in the config file
+            ocx.config['uiScale'] = ocx.uiScale
+            ocx.saveConfig()
         end
 
     elseif type == 'Loot' then
@@ -273,7 +288,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_5s()
-    ocx._calculatePlayerAttackStats(ocx.playerName)
+    ocx.attackstats.recalculate(ocx.playerName)
     ocx.dps.calculateDps()
 end
 
@@ -297,58 +312,7 @@ end
 function ocx.clearAttackData()
     ocx.tblAttacks = {}
     ocx.dps._tblDps = {}
-    ocx._tblPlayerAttackStats = {}
-end
-
-ocx.lastAttackRowCount = 0
-
-function ocx._calculatePlayerAttackStats(playerName)
-    if #ocx.tblAttacks > ocx.lastAttackRowCount then
-        -- print('_calculatingPlayerAttackStats for ' .. playerName)     
-        ocx.lastAttackRowCount = #ocx.tblAttacks
-        local numAttacks = 0
-        local numCrits = 0
-        local maxDamage = 0
-        local totalDamage = 0
-        local nonCritAttacks = 0
-
-        --loop each attack row
-        for i=1, #ocx.tblAttacks do
-            local attackTbl = ocx.tblAttacks[i]
-            --ConsoleLog('row[' .. i .. '] attacker: ' .. attackTbl[ocx.IDX_ATTACKER])
-
-            --if the attack is from the player, aggregate the statistics
-            if attackTbl[ocx.IDX_ATTACKER] == playerName then
-                numAttacks = numAttacks+1
-                if attackTbl[ocx.IDX_ISCRIT] then numCrits = numCrits+1 end
-                local damage = attackTbl[ocx.IDX_DAMAGE]
-                if (damage) > maxDamage then maxDamage = damage end
-                totalDamage = totalDamage + damage
-
-                --if this is a non critting attack type (such as Rend or Poison Weapon), don't count it against crit percent
-                if not attackTbl[ocx.IDX_ISCRIT] then
-                    local attackType = attackTbl[ocx.IDX_ATTACKTYPE]
-                    if attackType == 'Rend' or  string.find(attackType, 'Poisoned Weapon') ~= nil then
-                        nonCritAttacks = nonCritAttacks + 1
-                    end
-                end                
-            end
-        end
-
-        --final output values to display
-        local critPercentage = ocx.round( (numCrits / (numAttacks - nonCritAttacks)) * 100, 2)
-        local averageDamage = ocx.round(totalDamage / numAttacks, 2)
-
-        -- print('adding attack stats for ' .. playerName .. ', #attacks: ' .. tostring(numAttacks))
-        
-        ocx._tblPlayerAttackStats[playerName] = {
-            ocx.addCommasToNumber(numAttacks),
-            ocx.addCommasToNumber(maxDamage),
-            ocx.addCommasToNumber(totalDamage),
-            averageDamage,
-            critPercentage
-        }
-    end
+    ocx.attackstats.reset()
 end
 
 --[[

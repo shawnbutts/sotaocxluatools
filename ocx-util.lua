@@ -285,18 +285,19 @@ local _tblCharToFullwidthChar = {
     @param str the string to converty
     @retur the converted string
 ]]
-function ocx.toMonospace(str)
+function ocx.toMonospace(str, isluachat)
     if str == nil then return nil end
+    isluachat = isluachat or false
     local result = {}
 
     for char in tostring(str):gmatch(".") do
-        table.insert(result, _tblCharToFullwidthChar[char] or ocx._toSpecialMonospace(char))
+        table.insert(result, _tblCharToFullwidthChar[char] or ocx._toSpecialMonospace(char, isluachat))
     end
 
     return table.concat(result)
 end
 
-function ocx._toSpecialMonospace(char)
+function ocx._toSpecialMonospace(char, isluachat)
         --if char == ' ' then return '＿'--'ﾠ'
     if char == '\n' then return '\n'
     elseif char == '±' then return '±'
@@ -334,8 +335,11 @@ function ocx._toSpecialMonospace(char)
     elseif char == '…' then return '…'
     elseif char == '~' then return '～'
     else 
-        --print('unknown char: >>' .. tostring(char) .. '<<, hex: ' .. tostring(tonumber(char,16)))
-        return '<color=#00000000>＿</color>'--'￭' 
+        if isluachat then
+            return '[00000000]＿[-]'
+        else
+            return '<color=#00000000>＿</color>'
+        end
     end
 end
 

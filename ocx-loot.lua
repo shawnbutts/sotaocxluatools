@@ -11,7 +11,7 @@ ocx.json = nil
 
 -- poor man's queue; not synchronized or anything
 -- why use a queue? instead of doing work on the UI thread when the user performs an action, it will happen on a worker thread
--- also, this will eventually get moved to its own file as soon as something else needs it
+-- also, this should eventually get moved to its own file as soon as something else needs it
 ocx.Q = {}
 ocx.Q['loot'] = {}
 
