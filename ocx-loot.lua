@@ -14,20 +14,23 @@ ocx.json = nil
 -- also, this should eventually get moved to its own file as soon as something else needs it
 ocx.Q = {}
 ocx.Q['loot'] = {}
+ocx.Q['msg'] = {}
 
 --the 'loot' queue commands
 ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'
 ocx.COMMAND_LOOT_CHANGE_TAB_LEFT = 'COMMAND_LOOT_CHANGE_TAB_LEFT'
 ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT = 'COMMAND_LOOT_CHANGE_TAB_RIGHT'
+ocx.COMMAND_PARSE_LOG = 'COMMAND_PARSE_LOG'
 
 --[[
     @param q the queue name to use (such as 'loot')
     @param command the command to add to the queue
+    @param ... optional data to include with the command
 ]]
-function ocx.addToQ(q, command)
+function ocx.addToQ(q, command, ...)
     if ocx.Q[q] ~= nil then
         -- print('adding ' .. command .. ' to queue: ' .. q)
-        table.insert(ocx.Q[q], command)
+        table.insert(ocx.Q[q], {command, ...})
     end
 end
 
@@ -38,8 +41,7 @@ function ocx.processQ()
     --for now, just process one thing from each queue each 'tick'
     for q,_ in pairs(ocx.Q) do
         if #ocx.Q[q] > 0 then
-            local command = ocx.Q[q][1]
-            table.remove(ocx.Q[q], 1)
+            local command = ocx.Q[q][1][1]
             -- print('Q is processing command ' .. command .. ' from queue: ' .. q)
 
             if command == ocx.COMMAND_LOOT_RESET then
@@ -48,9 +50,11 @@ function ocx.processQ()
                 ocx.loot.changeTab('left')
             elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT then
                 ocx.loot.changeTab('right')
+            elseif command == ocx.COMMAND_PARSE_LOG then
+                ocx.parseFullMessage(ocx.Q[q][1][2], ocx.Q[q][1][3], ocx.Q[q][1][4])
             end
-        -- else
-        --     print('empty queue: ' .. q)
+
+            table.remove(ocx.Q[q], 1)
         end
     end
 end

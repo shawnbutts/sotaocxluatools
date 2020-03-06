@@ -44,44 +44,88 @@ ocx.daily = {
         ocx.daily._displayNames = table.concat(tbl)        
     end,
 
+    --optimization: only call getCoords when something with size/position actually changes
+    _ux = -1,
+    _uy = -1,
+    _uw = -1,
+    _uh = -1,
+    _urowHeight = -1,
+    _ufontSize = -1,
+    _umonoFontsize = -1,
+
+    --called whenever size/position changes (scale change or movement change)
+    reload = function()
+        ocx.daily._ux = -1
+        -- ocx.daily._uy = -1
+        -- ocx.daily._uw = -1
+        -- ocx.daily._uh = -1
+        -- ocx.daily._urowHeight = -1
+        -- ocx.daily._ufontSize = -1
+        -- ocx.daily._umonoFontsize = -1
+    end,
+
     getCoords = function()
         local x = ocx.daily.X or ShroudGetScreenX() - 205
         local y = ocx.daily.Y or 270
-        local w = 250
-        local h = 80
-
-        return x, y, w*ocx.uiScale, h*ocx.uiScale
-    end,
-
-    displayWindow = function(textureIds)
-        local x, y, w, h = ocx.daily.getCoords()
+        local w = 250*ocx.uiScale
+        local h = 80*ocx.uiScale
         local rowHeight = 20*ocx.uiScale
         local fontsize = 12*ocx.uiScale
         local monoFontsize = 10*ocx.uiScale
 
-        ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-75'], StretchToFit)
-        ShroudGUILabel(x+10, y, w-20, rowHeight, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily.title))
+        ocx.daily._ux = x
+        ocx.daily._uy = y
+        ocx.daily._uw = w
+        ocx.daily._uh = h
+        ocx.daily._urowHeight = rowHeight
+        ocx.daily._ufontSize = fontsize
+        ocx.daily._umonoFontsize = monoFontsize
 
-        ShroudGUILabel(x+10, y+rowHeight, w-30, rowHeight*4, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily._displayNames))
-        ShroudGUILabel(x+(95*ocx.uiScale), y+rowHeight, w-30, rowHeight*4, string.format('<size=%d>%s</size>', monoFontsize, ocx.daily._displayVals))
+        return x, y, w, h, rowHeight, fontsize, monoFontsize
+    end,
 
-        if ShroudButton(x+w-28, y+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
-            ocx.daily.reset()
+    displayWindow = function(textureIds)
+        --only get the coords if not initialized; otherwise, use the pre-computed values
+        if ocx.daily._ux == -1 then
+            ocx.daily.getCoords()
         end
         
-        if ShroudButton(x+w-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-            ocx.daily.windowMoving = not ocx.daily.windowMoving
+        --only draw the window chrome/buttons if not in headless mode
+        if not ocx.headless then
+            ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-75'], StretchToFit)
+            ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
+                string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily.title))
 
-            if not ocx.daily.windowMoving then
-                ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(ocx.daily.X, ocx.daily.Y, w, h, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
-                ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X, ocx.daily.Y, ocx.daily.windowShowing)
+            if ShroudButton(ocx.daily._ux+ocx.daily._uw-28, ocx.daily._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
+                ocx.daily.reset()
+            end
+            
+            if ShroudButton(ocx.daily._ux+ocx.daily._uw-23, ocx.daily._uy+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.daily.windowMoving = not ocx.daily.windowMoving
+
+                if not ocx.daily.windowMoving then
+                    ocx.daily.getCoords()
+                    -- print(string.format('PRE x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
+                    ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(ocx.daily.X, ocx.daily.Y, ocx.daily._uw, ocx.daily._uh, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
+                    -- print(string.format('POST x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
+                    ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X, ocx.daily.Y, ocx.daily.windowShowing)
+                    ocx.daily.reload()
+                end
+            end
+
+            if ocx.daily.windowMoving then
+                ocx.daily.X = ShroudMouseX - (ocx.daily._uw-23) -10
+                ocx.daily.Y = ShroudMouseY - 3 -10
+                ocx.daily.reload()
             end
         end
 
-        if ocx.daily.windowMoving then
-            ocx.daily.X = ShroudMouseX - (w-23) -10
-            ocx.daily.Y = ShroudMouseY - 3 -10
-        end    
+        --always display the data
+        ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy+ocx.daily._urowHeight, ocx.daily._uw-30, ocx.daily._urowHeight*4, 
+            string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily._displayNames))
+        ShroudGUILabel(ocx.daily._ux+(95*ocx.uiScale), ocx.daily._uy+ocx.daily._urowHeight, ocx.daily._uw-30, ocx.daily._urowHeight*4, 
+            string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily._displayVals))
+
     end,
 
     incrementKillCount = function()

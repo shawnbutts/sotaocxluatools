@@ -13,6 +13,7 @@ function ShroudOnStart() end
 -- REMOVE:END
 
 ocx.uiScale = 1
+ocx.headless = false
 
 local _textureIds = {} --associative array of the loaded textures (key=filename (w/o extension))
 local _uiManagerInitialized = false
@@ -22,12 +23,6 @@ local _toolbarMoving = false
 local _toolbarX = nil
 local _toolbarY = nil
 local WINDOW_NAME_TOOLBAR = 'toolbar'
-
-local _xpShowing = false
-local _xpMoving = false
-local _xpX = nil
-local _xpY = nil
-local WINDOW_NAME_XP = 'xp'
 
 local _aboutWindowShowing = false
 
@@ -128,15 +123,15 @@ function ocx._uiInitialize()
         end
     end    
 
-    if windowState[WINDOW_NAME_XP] ~= nil then
-        _xpX = windowState[WINDOW_NAME_XP][1]
-        _xpY = windowState[WINDOW_NAME_XP][2]
-        _xpShowing = windowState[WINDOW_NAME_XP][3]
+    if windowState[ocx.xp.WINDOW_NAME] ~= nil then
+        ocx.xp.X = windowState[ocx.xp.WINDOW_NAME][1]
+        ocx.xp.Y = windowState[ocx.xp.WINDOW_NAME][2]
+        ocx.xp.windowShowing = windowState[ocx.xp.WINDOW_NAME][3]
 
-        if _xpShowing then
-            local x, y, width, height = ocx._getXpCoords()
-            _xpX, _xpY = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
-            ocx.calculateAttenuation() 
+        if ocx.xp.windowShowing then
+            local x, y, width, height = ocx.xp.getCoords()
+            ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+            ocx.xp.calculateAttenuation() 
         end
     end
 
@@ -241,19 +236,9 @@ function ShroudOnGUI()
         if not _uiManagerInitialized then return end
     end
 
-    if _toolbarShowing then 
-        --ocx.pcall('displayToolbar', ocx._displayToolbar, function() _toolbarShowing = false end)
-        ocx._displayToolbar()
-    end
-
+    if _toolbarShowing then ocx._displayToolbar() end
     if ocx.daily.windowShowing then ocx.daily.displayWindow(_textureIds) end
-
-    if _xpShowing then
-        --ocx.pcall('displayXp', ocx._displayXp, function() _xpShowing = false end)
-        ocx._displayXp()
-    end
-
-    --if _virtuesShowing then ocx._displayVirtues() end
+    if ocx.xp.windowShowing then ocx.xp.displayWindow(_textureIds) end
     if ocx.resist.windowShowing then ocx.resist.displayWindow(_textureIds) end
     if ocx.attackstats.windowShowing then ocx.attackstats.displayWindow(_textureIds) end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
@@ -262,11 +247,7 @@ function ShroudOnGUI()
     if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
     if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
     if ocx.timer3.showing then ocx._displayTimer(ocx.timer3) end
-
-    if _aboutWindowShowing then
-        --ocx.pcall('about', ocx._displayAbout, function() _aboutWindowShowing = false end)
-        ocx._displayAbout()
-    end
+    if _aboutWindowShowing then ocx._displayAbout() end
 end
 
 function ocx.toggleToolbar()
@@ -285,11 +266,11 @@ function ocx._displayToolbar()
     ShroudDrawTexture(x, y, 465, 61, _textureIds['ocx_black-50'], StretchToFit)
 
     if ShroudButton(x+5, y+7, 48, 48, _textureIds['ocx_black'], 'XP', '') then
-        _xpShowing = not _xpShowing
-        if _xpShowing then ocx.calculateAttenuation() end
-        local x, y, width, height = ocx._getXpCoords()
-        _xpX, _xpY = ocx._ensureWindowOnScreen(x, y, width, height, _xpShowing, WINDOW_NAME_XP)
-        ocx._saveWindowState(WINDOW_NAME_XP, _xpX or 0, _xpY or 0, _xpShowing)
+        ocx.xp.windowShowing = not ocx.xp.windowShowing
+        if ocx.xp.windowShowing then ocx.calculateAttenuation() end
+        local x, y, width, height = ocx.xp.getCoords()
+        ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+        ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X or 0, ocx.xp.Y or 0, ocx.xp.windowShowing)
     end
 
     ShroudGUILabel(x+68, y+7, 48, 20, 'Timers')
@@ -386,43 +367,6 @@ end
 
 function ocx.rightArrowClick()
     ocx.attackdetails.rightArrowClick()
-end
-
-function ocx._getXpCoords()
-    local width = 220 * ocx.uiScale
-    local height = 60 * ocx.uiScale
-    local x = _xpX or (ShroudGetScreenX() / 2) - (width / 2)
-    local y = _xpY or (ShroudGetScreenY() / 2) - (height / 2)
-
-    return x,y,width,height
-end
-
-function ocx._displayXp()
-    local x, y, width, height = ocx._getXpCoords()
-    local fontsize = 14 * ocx.uiScale
-
-    ShroudDrawTexture(x, y, width, height, _textureIds['ocx_black-50'], StretchToFit)
-    --if ocx.percentToAttenuation >= 100 then
-    --    ShroudDrawTexture(x+190, y+20, 16, 16, _textureIds['ocx_attenuated'], ScaleToFit)
-    --end
-    ShroudGUILabel(x+5, y, width, height, string.format('<size=%d>%s</size>', fontsize, ocx.poolInfo))
-    if ShroudButton(x+width-28, y+30, 25, 20, _textureIds['ocx_black'], 'R', '') == true then
-        ocx.resetXp()
-    end
-
-    if ShroudButton(x+width-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        _xpMoving = not _xpMoving
-
-        if not _xpMoving then
-            _xpX, _xpY = ocx._ensureWindowOnScreen(_xpX, _xpY, width, height, _xpShowing, WINDOW_NAME_XP)
-            ocx._saveWindowState(WINDOW_NAME_XP, _xpX, _xpY, _xpShowing)
-        end
-    end
-
-    if _xpMoving then
-        _xpX = ShroudMouseX - (width-33) -10
-        _xpY = ShroudMouseY -3 -10
-    end       
 end
 
 function ocx._getTimerCoords(timer)

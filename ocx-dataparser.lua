@@ -26,14 +26,7 @@ ocx.IDX_DAMAGE = 5
 ocx.IDX_ISCRIT = 6
 
 local _uiShowToolbarToggleSent = false
-local _dataManagerInitialized = false
-
---holds snapshots of your total adventurer xp (every 10 seconds). used for attenuation calculation
-local _xpTable = {}
---hold all the data that the xp window should display
-ocx.poolInfo = 'Initializing ...'
---the actual percentage of attenuation
---ocx.percentToAttenuation = 0
+ocx.dataManagerInitialized = false
 
 --hold various configuration properties
 ocx.config = {}
@@ -56,14 +49,14 @@ function ocx._dataManagerInitialize()
     ocx._loadConfig()
     ocx.uiScale = tonumber(ocx.config['uiScale'] or 1)
 
-    ocx._loadXp()
+    ocx.xp.loadXp()
     ocx.loot.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
     ocx.pcall('loadAbout', ocx._loadAbout, null)
     ocx.attackdetails.init()
     ocx.attackstats.init()
 
-    _dataManagerInitialized = true
+    ocx.dataManagerInitialized = true
 end
 
 function ShroudOnStart()
@@ -93,7 +86,12 @@ function ShroudOnStart()
 
 end
 
-function ShroudOnConsoleInput(type, player, message) 
+function ShroudOnConsoleInput(type, player, message)
+    --these can sometimes come in fast and furious; just queue them up and process one by one later
+    ocx.addToQ('msg', ocx.COMMAND_PARSE_LOG, type, player, message)
+end
+
+function ocx.parseFullMessage(type, player, message)
     -- message has a preamble "to <recipient[s]> [<type>]: the message"
     --this will strip off the extra stuff in front and deliver just "the message"
     --msg = string.match(message, '.*: (.*)')
@@ -147,7 +145,7 @@ function ShroudOnConsoleInput(type, player, message)
             ocx.daily.reset()
 
         elseif string.find(msg, '!resetxp') ~= nil then
-            ocx.resetXp()
+            ocx.xp.resetXp()
 
         elseif string.find(msg, '!renametimer') ~= nil then
             local timerNum, timerTitle = string.match(msg, '(%d+) (.*)')
@@ -201,10 +199,15 @@ function ShroudOnConsoleInput(type, player, message)
             ocx.loot._setCurrentTabDetailData()
             ocx.attackstats.lastAttackRowCount = -1
             ocx.attackstats.recalculate(ocx.playerName)
+            ocx.daily.reload()
+            ocx.xp.reload()
 
             --save it in the config file
             ocx.config['uiScale'] = ocx.uiScale
             ocx.saveConfig()
+
+        elseif string.find(msg, '!headless') ~= nil then
+            ocx.headless = not ocx.headless
         end
 
     elseif type == 'Loot' then
@@ -236,7 +239,7 @@ end
 
 -- function ShroudOnUpdate() end
 function ShroudOnUpdate()
-    if not _dataManagerInitialized then
+    if not ocx.dataManagerInitialized then
         ocx._dataManagerInitialize()
         return
     end
@@ -297,7 +300,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_10s()
-    ocx.pcall('xp', ocx.calculateAttenuation, null)
+    ocx.xp.calculateAttenuation()
     ocx.daily.setXpDiffs()
 end
 
@@ -427,89 +430,6 @@ function ocx._getPlayerName(playerName)
     else
         --return playerName:match('(.*)%[.*') <- this doesn't work if there are multiple [] in the name, such as Feldon[PVP][AFK]
         return playerName:sub(1, playerName:find('%[') - 1)
-    end
-end
-
-function ocx.resetXp()
-    ocx.poolInfo = 'Initializing ...'
-    _xpTable = {}
-    ocx.calculateAttenuation()
-end
-
---[[
-    This algorithm assumes that nothing is training.
-]]
-function ocx.calculateAttenuation()
-    --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
-    -- by waiting for the initialization flag, it ensures that load has been called first
-    if not _dataManagerInitialized then
-        ocx.poolInfo = 'Initializing ...'
-        return 
-    end
-
-    local now = os.time(os.date("!*t"))
-    local xpNow = ShroudGetPooledAdventurerExperience()
-    local timeMinus1Hour = now - 3600
-
-    table.insert(_xpTable, {now, xpNow})
-
-    --loop backwards through _xpTable until the first entry is reached or the current entry is older than 1 hour.
-    local entryToUse = nil
-    -- print("#_xpTable: " .. #_xpTable .. ', now: ' .. now .. ', -1hr: ' .. timeMinus1Hour)
-    for i=#_xpTable, 1, -1 do
-        if _xpTable[i][1] < timeMinus1Hour then
-            --the previous entry is the last one within the attenuation window. break out of the loop and it will be used
-            break
-        end
-
-        --store this as the entry to use
-        entryToUse = _xpTable[i]
-    end
-
-    if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away
-    local xpThen = entryToUse[2]
-    --ocx.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
-    local xpDelta = ocx.addCommasToNumber((xpNow - xpThen))
-
-    --convert to a pretty string to be used by the UI
-    ocx.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
-        .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>\n' --  (' .. ocx.round(ocx.percentToAttenuation, 2) .. '%)
-        .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
-        .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
-        .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
-
-    --persist the xp data so it can remain between play sessions
-    ocx._saveXp()
-end
-
-function ocx._saveXp()
-    --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
-    -- by waiting for the initialization flag, it ensures that load has been called first
-    if not _dataManagerInitialized then return end
-
-    local timeMinus1Hour = os.time(os.date("!*t")) - 3600
-
-    local file = io.open(ocx._getFileName('xp'), 'w')
-
-    for i=1, #_xpTable, 1 do
-        --if the entry is older than 1 hour, ignore it
-        if _xpTable[i][1] >= timeMinus1Hour then
-            --store as: timestamp|xp
-            file:write(_xpTable[i][1] .. '|' .. _xpTable[i][2]  .. '\n')
-        end
-    end
-    file:close()
-end
-
-function ocx._loadXp()
-    local file = io.open(ocx._getFileName('xp'), 'r')
-
-    if file ~= nil then
-        for line in file:lines() do
-            local timestamp, xp = string.match(line, '(.*)|(.*)')
-            table.insert(_xpTable, {tonumber(timestamp), tonumber(xp)})
-        end
-        file:close()
     end
 end
 
