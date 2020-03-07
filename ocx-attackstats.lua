@@ -57,7 +57,6 @@ ocx.attackstats = {
     end,
 
     getCoords = function()
-print('GET COORDS')
         local w = 240 * ocx.uiScale
         local h = 105 * ocx.uiScale
         local x = ocx.attackstats.X or ShroudGetScreenX() - w

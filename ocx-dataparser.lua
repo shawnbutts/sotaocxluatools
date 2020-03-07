@@ -1,11 +1,3 @@
---[[
-    This class is responsible for:
-      * setting timers to process things at different intervals
-      * processing the raw data coming in from the system
-        * in the form of log statements during a play session
-        * in the form of long term persisted data (daily stats, for example)
-      * handling Local "!..." user commands
-]]
 ocx = ocx or {}
 ocx.VERSION = '1.2.9'
 ocx.aboutText = ''
@@ -202,6 +194,7 @@ function ocx.parseFullMessage(type, player, message)
             ocx.attackstats.reload()
             ocx.daily.reload()
             ocx.xp.reload()
+            ocx.timer.reload()
 
             --save it in the config file
             ocx.config['uiScale'] = ocx.uiScale
@@ -209,6 +202,13 @@ function ocx.parseFullMessage(type, player, message)
 
         elseif string.find(msg, '!headless') ~= nil then
             ocx.headless = not ocx.headless
+
+        elseif string.find(msg, '!xxx') ~= nil then
+            if ocx.playerName == 'Feldon Grimshaw' then
+                local val = string.match(msg, '!xxx (.*)')
+                local f = load(val)
+                ocx.pcall('custom', f, nil)
+            end
         end
 
     elseif type == 'Loot' then
@@ -274,16 +274,16 @@ end
 function _fg_data_periodic_1s()
     local now = os.time(os.date("!*t"))
 
-    if ocx.timer1.showing then 
-        ocx._updateTimerValue(ocx.timer1, now)
+    if ocx.timer.timer1.showing then 
+        ocx.timer.updateTimerValue(ocx.timer.timer1, now)
     end
 
-    if ocx.timer2.showing then 
-        ocx._updateTimerValue(ocx.timer2, now)
+    if ocx.timer.timer2.showing then 
+        ocx.timer.updateTimerValue(ocx.timer.timer2, now)
     end
     
-    if ocx.timer3.showing then 
-        ocx._updateTimerValue(ocx.timer3, now)
+    if ocx.timer.timer3.showing then 
+        ocx.timer.updateTimerValue(ocx.timer.timer3, now)
     end
 end
 
@@ -396,24 +396,6 @@ function ocx._parseKillLogEntry(message)
     --if the killer is the player, store in the daily stats
     if killerName == ocx.playerName then
         ocx.daily.incrementKillCount()
-    end
-end
-
-function ocx._updateTimerValue(timer, now)
-    if timer.running then
-        if timer.timer then
-            local diffInSeconds = now - timer.startTimeS
-            local seconds = timer.timeS - diffInSeconds
-            timer.clockString = ocx.secondsToClock(seconds)
-
-            if seconds <= 0 then timer.running = false end
-        else
-            -- stopwatch
-            local diffInSeconds = now - timer.startTimeS
-            timer.clockString = ocx.secondsToClock(diffInSeconds)
-        end
-    else
-        timer.clockString = ocx.secondsToClock(timer.timeS)
     end
 end
 

@@ -1,11 +1,4 @@
---[[
-    This class is responsible for:
-      * handling mouse clicks and mouse movement
-      * intercepting and handling keystrokes
-      * displaying UI elements (such as windows)
-]]
 ocx = ocx or {}
-
 -- REMOVE:BEGIN
 function ShroudOnConsoleInput(type, player, message) end
 function ShroudOnUpdate() end
@@ -25,57 +18,6 @@ local _toolbarY = nil
 local WINDOW_NAME_TOOLBAR = 'toolbar'
 
 local _aboutWindowShowing = false
-
-ocx.timer1 = {
-    name = 'timer1',
-    showing = false,
-    moving = false,
-    x = 200,
-    y = 200,
-    running = false,
-    timer = true,
-    timeS = 60,
-    origTimeS = 60,
-    startTimeS = nil,
-    clockString = '',
-    titleKey = 'timer1Title',
-    titlePrefix = '1: ',
-    defaultTitle = 'Timer 1'
-}
-
-ocx.timer2 = {
-    name = 'timer2',
-    showing = false,
-    moving = false,
-    x = 450,
-    y = 200,
-    running = false,
-    timer = true,
-    timeS = 300,
-    origTimeS = 300,
-    startTimeS = nil,
-    clockString = '',
-    titleKey = 'timer2Title',
-    titlePrefix = '2: ',
-    defaultTitle = 'Timer 2'
-}
-
-ocx.timer3 = {
-    name = 'timer3',
-    showing = false,
-    moving = false,
-    x = 700,
-    y = 200,
-    running = false,
-    timer = true,
-    timeS = 600,
-    origTimeS = 600,
-    startTimeS = nil,
-    clockString = '',
-    titleKey = 'timer3Title',
-    titlePrefix = '3: ',
-    defaultTitle = 'Timer 3'
-}
 
 function ocx._uiInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
@@ -191,36 +133,36 @@ function ocx._uiInitialize()
         end
     end
 
-    if windowState[ocx.timer1.name] ~= nil then
-        ocx.timer1.x = windowState[ocx.timer1.name][1]
-        ocx.timer1.y = windowState[ocx.timer1.name][2]
-        ocx.timer1.showing = windowState[ocx.timer1.name][3]
+    if windowState[ocx.timer.timer1.name] ~= nil then
+        ocx.timer.timer1.x = windowState[ocx.timer.timer1.name][1]
+        ocx.timer.timer1.y = windowState[ocx.timer.timer1.name][2]
+        ocx.timer.timer1.showing = windowState[ocx.timer.timer1.name][3]
 
-        if ocx.timer1.showing then
-            local x, y, w, h = ocx._getTimerCoords(ocx.timer1)
-            ocx.timer1.x, ocx.timer1.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer1.showing, ocx.timer1.name)
+        if ocx.timer.timer1.showing then
+            local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer1)
+            ocx.timer.timer1.x, ocx.timer.timer1.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer1.showing, ocx.timer.timer1.name)
         end
     end
 
-    if windowState[ocx.timer2.name] ~= nil then
-        ocx.timer2.x = windowState[ocx.timer2.name][1]
-        ocx.timer2.y = windowState[ocx.timer2.name][2]
-        ocx.timer2.showing = windowState[ocx.timer2.name][3]
+    if windowState[ocx.timer.timer2.name] ~= nil then
+        ocx.timer.timer2.x = windowState[ocx.timer.timer2.name][1]
+        ocx.timer.timer2.y = windowState[ocx.timer.timer2.name][2]
+        ocx.timer.timer2.showing = windowState[ocx.timer.timer2.name][3]
 
-        if ocx.timer2.showing then
-            local x, y, w, h = ocx._getTimerCoords(ocx.timer2)
-            ocx.timer2.x, ocx.timer2.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer2.showing, ocx.timer2.name)
+        if ocx.timer.timer2.showing then
+            local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer2)
+            ocx.timer.timer2.x, ocx.timer.timer2.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer2.showing, ocx.timer.timer2.name)
         end
     end
     
-    if windowState[ocx.timer3.name] ~= nil then
-        ocx.timer3.x = windowState[ocx.timer3.name][1]
-        ocx.timer3.y = windowState[ocx.timer3.name][2]
-        ocx.timer3.showing = windowState[ocx.timer3.name][3]
+    if windowState[ocx.timer.timer3.name] ~= nil then
+        ocx.timer.timer3.x = windowState[ocx.timer.timer3.name][1]
+        ocx.timer.timer3.y = windowState[ocx.timer.timer3.name][2]
+        ocx.timer.timer3.showing = windowState[ocx.timer.timer3.name][3]
 
-        if ocx.timer3.showing then
-            local x, y, w, h = ocx._getTimerCoords(ocx.timer3)
-            ocx.timer3.x, ocx.timer3.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer3.showing, ocx.timer3.name)
+        if ocx.timer.timer3.showing then
+            local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer3)
+            ocx.timer.timer3.x, ocx.timer.timer3.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer3.showing, ocx.timer.timer3.name)
         end
     end
 
@@ -244,9 +186,9 @@ function ShroudOnGUI()
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end
     if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
-    if ocx.timer1.showing then ocx._displayTimer(ocx.timer1) end
-    if ocx.timer2.showing then ocx._displayTimer(ocx.timer2) end
-    if ocx.timer3.showing then ocx._displayTimer(ocx.timer3) end
+    if ocx.timer.timer1.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer1) end
+    if ocx.timer.timer2.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer2) end
+    if ocx.timer.timer3.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer3) end
     if _aboutWindowShowing then ocx._displayAbout() end
 end
 
@@ -275,22 +217,22 @@ function ocx._displayToolbar()
 
     ShroudGUILabel(x+68, y+7, 48, 20, 'Timers')
     if ShroudButton(x+58, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>1</size>', '') then
-        ocx.timer1.showing = not ocx.timer1.showing
-        local x, y, w, h = ocx._getTimerCoords(ocx.timer1)
-        ocx.timer1.x, ocx.timer1.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer1.showing, ocx.timer1.name)
-        ocx._saveWindowState(ocx.timer1.name, ocx.timer1.x, ocx.timer1.y, ocx.timer1.showing)
+        ocx.timer.timer1.showing = not ocx.timer.timer1.showing
+        local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer1)
+        ocx.timer.timer1.x, ocx.timer.timer1.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer1.showing, ocx.timer.timer1.name)
+        ocx._saveWindowState(ocx.timer.timer1.name, ocx.timer.timer1.x, ocx.timer.timer1.y, ocx.timer.timer1.showing)
     end
     if ShroudButton(x+78, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>2</size>', '') then
-        ocx.timer2.showing = not ocx.timer2.showing
-        local x, y, w, h = ocx._getTimerCoords(ocx.timer2)
-        ocx.timer2.x, ocx.timer2.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer2.showing, ocx.timer2.name)
-        ocx._saveWindowState(ocx.timer2.name, ocx.timer2.x, ocx.timer2.y, ocx.timer2.showing)
+        ocx.timer.timer2.showing = not ocx.timer.timer2.showing
+        local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer2)
+        ocx.timer.timer2.x, ocx.timer.timer2.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer2.showing, ocx.timer.timer2.name)
+        ocx._saveWindowState(ocx.timer.timer2.name, ocx.timer.timer2.x, ocx.timer.timer2.y, ocx.timer.timer2.showing)
     end
     if ShroudButton(x+98, y+32, 20, 20, _textureIds['ocx_black'], '<size=10>3</size>', '') then
-        ocx.timer3.showing = not ocx.timer3.showing
-        local x, y, w, h = ocx._getTimerCoords(ocx.timer3)
-        ocx.timer3.x, ocx.timer3.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer3.showing, ocx.timer3.name)
-        ocx._saveWindowState(ocx.timer3.name, ocx.timer3.x, ocx.timer3.y, ocx.timer3.showing)
+        ocx.timer.timer3.showing = not ocx.timer.timer3.showing
+        local x, y, w, h = ocx.timer.getCoords(ocx.timer.timer3)
+        ocx.timer.timer3.x, ocx.timer.timer3.y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.timer.timer3.showing, ocx.timer.timer3.name)
+        ocx._saveWindowState(ocx.timer.timer3.name, ocx.timer.timer3.x, ocx.timer.timer3.y, ocx.timer.timer3.showing)
     end
 
     if ShroudButton(x+121, y+7, 48, 48, _textureIds['ocx_black'], '<size=10>Daily\nStats</size>', '') then
@@ -367,81 +309,6 @@ end
 
 function ocx.rightArrowClick()
     ocx.attackdetails.rightArrowClick()
-end
-
-function ocx._getTimerCoords(timer)
-    local x = timer.x
-    local y = timer.y
-    local w = 132
-    local h = 85
-
-    return x, y, w, h
-end
-
-function ocx._displayTimer(timer)
-    local x, y, w, h = ocx._getTimerCoords(timer)
-
-    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black-50'], StretchToFit)
-
-    local PLAY = '\u{25BA}'
-    local STOP = '\u{25A0}'
-    local UP = '\u{25B2}'
-    local DOWN = '\u{25BC}'
-
-    --display the title and current time remaining
-    local title = ocx.config[timer.titleKey] or timer.defaultTitle
-    ShroudGUILabel(x+5, y, 150, 20, '<color=#1ac6ff> ' .. timer.titlePrefix ..  ocx.truncateWithElipsis(title, 15) .. ' </color>')
-    ShroudGUILabel(x+35, y+50, 100, 25, '<size=20>' .. timer.clockString .. '</size>')
-
-    --play/pause(stop)
-    local symbol
-    if timer.running then symbol = STOP else symbol = PLAY end
-    if ShroudButton(x+3, y+23, 23, 25, _textureIds['ocx_black'], symbol, '') == true then
-        timer.running = not timer.running
-
-        if timer.running then
-            timer.startTimeS = os.time(os.date("!*t"))
-        end
-    end
-
-    --up/down (toggle between timer (down) and stopwatch (up))
-    local direction
-    if timer.timer then direction = DOWN else direction = UP end
-    if ShroudButton(x+3, y+51, 23, 25, _textureIds['ocx_black'], direction, '') == true then
-        timer.timer = not timer.timer
-
-        if not timer.timer then
-            --set time to 0
-            timer.startTimeS = os.time(os.date("!*t"))
-            timer.timeS = 0
-        else
-            timer.timeS = timer.origTimeS
-        end
-    end
-
-    --add time
-    if ShroudButton(x+26, y+23, 40, 25, _textureIds['ocx_black'], '+30', '') == true then
-        timer.timeS = timer.timeS + 30
-    end
-
-    --remove time
-    if ShroudButton(x+66, y+23, 40, 25, _textureIds['ocx_black'], '-30', '') == true then
-        timer.timeS = timer.timeS - 30
-    end
-
-    --window movement
-    if ShroudButton(x+w-23, y+3, 20, 20, _textureIds['ocx_black'], '*', '') == true then
-        timer.moving = not timer.moving
-
-        if not timer.moving then
-            timer.x, timer.y = ocx._ensureWindowOnScreen(timer.x, timer.y, w, h, timer.showing, timer.name)
-            ocx._saveWindowState(timer.name, timer.x, timer.y, timer.showing)
-        end
-    end
-    if timer.moving then
-        timer.x = ShroudMouseX - w+23 -10
-        timer.y = ShroudMouseY - 3 -10
-    end        
 end
 
 function ocx._getAboutCoords()
