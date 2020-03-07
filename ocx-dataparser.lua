@@ -199,6 +199,7 @@ function ocx.parseFullMessage(type, player, message)
             ocx.loot._setCurrentTabDetailData()
             ocx.attackstats.lastAttackRowCount = -1
             ocx.attackstats.recalculate(ocx.playerName)
+            ocx.attackstats.reload()
             ocx.daily.reload()
             ocx.xp.reload()
 

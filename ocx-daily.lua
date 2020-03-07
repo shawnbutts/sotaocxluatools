@@ -56,12 +56,6 @@ ocx.daily = {
     --called whenever size/position changes (scale change or movement change)
     reload = function()
         ocx.daily._ux = -1
-        -- ocx.daily._uy = -1
-        -- ocx.daily._uw = -1
-        -- ocx.daily._uh = -1
-        -- ocx.daily._urowHeight = -1
-        -- ocx.daily._ufontSize = -1
-        -- ocx.daily._umonoFontsize = -1
     end,
 
     getCoords = function()
