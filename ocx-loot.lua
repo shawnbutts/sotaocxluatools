@@ -15,12 +15,14 @@ ocx.json = nil
 ocx.Q = {}
 ocx.Q['loot'] = {}
 ocx.Q['msg'] = {}
+ocx.Q['dps'] = {}
 
 --the 'loot' queue commands
 ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'
 ocx.COMMAND_LOOT_CHANGE_TAB_LEFT = 'COMMAND_LOOT_CHANGE_TAB_LEFT'
 ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT = 'COMMAND_LOOT_CHANGE_TAB_RIGHT'
 ocx.COMMAND_PARSE_LOG = 'COMMAND_PARSE_LOG'
+ocx.COMMAND_CAL_DPS_VAL = 'COMMAND_CAL_DPS_VAL';
 
 --[[
     @param q the queue name to use (such as 'loot')
@@ -52,6 +54,8 @@ function ocx.processQ()
                 ocx.loot.changeTab('right')
             elseif command == ocx.COMMAND_PARSE_LOG then
                 ocx.parseFullMessage(ocx.Q[q][1][2], ocx.Q[q][1][3], ocx.Q[q][1][4])
+            elseif command == ocx.COMMAND_CAL_DPS_VAL then
+                ocx.dps.buildFormattedDpsVal()
             end
 
             table.remove(ocx.Q[q], 1)
@@ -162,6 +166,7 @@ ocx.loot = {
     --this functionality will get moved into the dataparser as soon as something else needs it
     init = function()
         --effectively do a "require" on the json.lua library
+-- print("READ json" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getRequiredFile('json.lua'), 'r')
         local s = file:read("*all")
         ocx.json = load(s)
@@ -173,6 +178,7 @@ ocx.loot = {
     end,
 
     load = function()
+-- print("READ loot2" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('loot2', 'json'), 'r')
         if file ~= nil then
             local s = file:read("*all")
@@ -192,10 +198,22 @@ ocx.loot = {
     end,
     
     save = function()
-        local file = io.open(ocx._getFileName('loot2', 'json'), 'w')
-        local s = ocx.json().stringify(ocx.loot._loot);
-        file:write(s)
-        file:close()
+        ocx.loot._saveData = true
+    end,
+
+    --performance enhancement: don't save; just set a dirty bit and save periodically
+    _saveData = false,
+
+    doIo = function()
+        if ocx.loot._saveData  then
+            -- print("WRITE loot2" .. os.date("!%Y-%m-%dT%TZ"))
+            local file = io.open(ocx._getFileName('loot2', 'json'), 'w')
+            local s = ocx.json().stringify(ocx.loot._loot);
+            file:write(s)
+            file:close()
+
+            ocx.loot._saveData = false
+        end
     end,
 
     --[[

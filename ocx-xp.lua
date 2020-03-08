@@ -133,13 +133,34 @@ ocx.xp = {
         ocx.xp.calculateAttenuation()
     end,
 
+    loadXp = function()
+-- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
+        local file = io.open(ocx._getFileName('xp'), 'r')
+
+        if file ~= nil then
+            for line in file:lines() do
+                local timestamp, xp = string.match(line, '(.*)|(.*)')
+                table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
+            end
+            file:close()
+        end
+    end,
+
+    --performance enhancement: don't save; just set a dirty bit and save periodically
+    _saveData = false,
+
     saveXp = function()
+        ocx.xp._saveData = true
+    end,
+        
+    doIo = function()
         --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
         -- by waiting for the initialization flag, it ensures that load has been called first
         if not ocx.dataManagerInitialized then return end
 
         local timeMinus1Hour = os.time(os.date("!*t")) - 3600
 
+        -- print("WRITE xp" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('xp'), 'w')
 
         for i=1, #ocx.xp.xpTable, 1 do
@@ -152,15 +173,4 @@ ocx.xp = {
         file:close()    
     end,
 
-    loadXp = function()
-        local file = io.open(ocx._getFileName('xp'), 'r')
-
-        if file ~= nil then
-            for line in file:lines() do
-                local timestamp, xp = string.match(line, '(.*)|(.*)')
-                table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
-            end
-            file:close()
-        end
-    end
 }

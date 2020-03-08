@@ -190,6 +190,7 @@ ocx.daily = {
     end,
 
     load = function()
+-- print("READ dailystats" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('dailystats'), 'r')
         if file == nil then      
             ocx.daily.reset()
@@ -233,12 +234,28 @@ ocx.daily = {
     end,
 
     save = function(gold, kills, advXp, prodXp)
-        local file = io.open(ocx._getFileName('dailystats'), 'w')
-        file:write(os.date('%d') .. '\n')
-        file:write(gold .. '\n')
-        file:write(kills .. '\n')
-        file:write(advXp .. '\n')
-        file:write(prodXp .. '\n')
-        file:close()
+        ocx.daily._saveData = {gold, kills, advXp, prodXp}
+    end,
+
+    --performance enhancement: don't save; just set a dirty bit and save periodically
+    _saveData = nil,
+
+    doIo = function()
+        if ocx.daily._saveData ~= nil then
+            -- print("WRITE dailystats" .. os.date("!%Y-%m-%dT%TZ"))
+
+            local str = 
+                os.date('%d') .. '\n' ..
+                ocx.daily._saveData[1] .. '\n' ..
+                ocx.daily._saveData[2] .. '\n' ..
+                ocx.daily._saveData[3] .. '\n' ..
+                ocx.daily._saveData[4] .. '\n'
+
+            local file = io.open(ocx._getFileName('dailystats'), 'w')
+            file:write(str)
+            file:close()
+
+            ocx.daily._saveData = nil
+        end
     end
 }

@@ -209,7 +209,7 @@ function ocx._displayToolbar()
 
     if ShroudButton(x+5, y+7, 48, 48, _textureIds['ocx_black'], 'XP', '') then
         ocx.xp.windowShowing = not ocx.xp.windowShowing
-        if ocx.xp.windowShowing then ocx.calculateAttenuation() end
+        if ocx.xp.windowShowing then ocx.xp.calculateAttenuation() end
         local x, y, width, height = ocx.xp.getCoords()
         ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
         ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X or 0, ocx.xp.Y or 0, ocx.xp.windowShowing)
@@ -348,6 +348,7 @@ function ocx._saveWindowState(windowName, xPos, yPos, visible)
     --update (or add) the given window state
     windowState[windowName] = {xPos, yPos, visible}
 
+-- print("WRITE windowstate" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('windowstate'), 'w')
     for k, v in pairs(windowState) do
         file.write(k .. '|' .. v[1] .. '|' .. v[2] .. '|' .. tostring(v[3]) .. '\n')
@@ -369,6 +370,7 @@ function ocx._loadWindowState()
     local yPos = nil
     local windowState = {}
 
+-- print("READ windowstate: " .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('windowstate'), 'r')
     if file ~= nil then
         for line in file:lines() do

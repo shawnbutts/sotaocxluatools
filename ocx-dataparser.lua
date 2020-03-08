@@ -18,6 +18,7 @@ ocx.IDX_DAMAGE = 5
 ocx.IDX_ISCRIT = 6
 
 local _uiShowToolbarToggleSent = false
+local _uiToggleLootSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -53,10 +54,10 @@ end
 
 function ShroudOnStart()
     -- setup repeating calls at various periods (1s, 5s, 10s)
-    ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.0, true)
-    ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.0, true)
-    ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.0, true)
-    ShroudRegisterPeriodic('timer_60s', '_fg_data_periodic_60s', 60.0, true)
+    ShroudRegisterPeriodic('timer_1s', '_fg_data_periodic_1s', 1.1, true)
+    ShroudRegisterPeriodic('timer_5s', '_fg_data_periodic_5s', 5.3, true)
+    ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.7, true)
+    ShroudRegisterPeriodic('timer_60s', '_fg_data_periodic_60s', 60.6, true)
 
     ShroudConsoleLog('╔═══════════════════════════════╗')
     ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
@@ -164,6 +165,8 @@ function ocx.parseFullMessage(type, player, message)
             local ARG_COL = 'B8860B'
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + F12[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Toolbar[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + L[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Loot Window[-]')
+            ShroudConsoleLog('[' .. CMD_COL .. ']!headless[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle headless mode[-]')
             ShroudConsoleLog('')
             ShroudConsoleLog('[' .. CMD_COL .. ']!addgold[-] [' .. ARG_COL .. ']\[amount\][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']manually add gold to your daily count[-]')
             ShroudConsoleLog(string.format('[%s]!setscale[-] [%s] \[1|2\][-] [%s]=>[-] [%s]%s[-]', CMD_COL, ARG_COL, DIV_COL, DESC_COL, 'set the ui scale to 1x or 2x'))
@@ -246,13 +249,17 @@ function ShroudOnUpdate()
     end
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F12") and not _uiShowToolbarToggleSent then
-        -- print('ctrl-shift-f12 DOWN')
         _uiShowToolbarToggleSent =  true
         ocx.toggleToolbar()
     end
 
-    if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") then
-        -- print('ctrl-shift-f12 UP')
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("L") and not _uiToggleLootSent then
+        _uiToggleLootSent =  true
+        ocx.loot.windowShowing = not ocx.loot.windowShowing
+    end
+
+    if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or ShroudGetOnKeyUp("L") then
+        _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
     end
     
@@ -272,17 +279,18 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_1s()
-    local now = os.time(os.date("!*t"))
-
     if ocx.timer.timer1.showing then 
+        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer1, now)
     end
 
     if ocx.timer.timer2.showing then 
+        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer2, now)
     end
     
     if ocx.timer.timer3.showing then 
+        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer3, now)
     end
 end
@@ -303,6 +311,10 @@ end
 function _fg_data_periodic_10s()
     ocx.xp.calculateAttenuation()
     ocx.daily.setXpDiffs()
+
+    --do any queued file IO for daily stats and loot
+    ocx.daily.doIo()
+    ocx.loot.doIo()
 end
 
 --[[
@@ -311,6 +323,9 @@ end
 ]]
 function _fg_data_periodic_60s()
     ocx.loot.setLastReset()
+
+    --do any queued file IO for xp
+    ocx.xp.doIo()
 end
 
 function ocx.clearAttackData()
@@ -417,6 +432,7 @@ function ocx._getPlayerName(playerName)
 end
 
 function ocx._loadConfig()
+-- print("READ config" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('config'), 'r')
     if file ~= nil then
         for line in file:lines() do
@@ -428,6 +444,7 @@ function ocx._loadConfig()
 end
 
 function ocx.saveConfig()
+-- print("WRITE config" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('config'), 'w')
     for key, val in pairs(ocx.config) do
         file:write(key .. '=' .. val .. '\n')
@@ -437,6 +454,7 @@ end
 
 function ocx._loadAbout()
     local tbl = {}
+-- print("READ about" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ShroudLuaPath .. '/ocx/about.txt', 'r')
     for line in file:lines() do
         --if the line containes 'color' OR 'size' then don't monospace it, just include it as-is

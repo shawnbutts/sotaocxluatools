@@ -33,73 +33,104 @@ ocx.dps = {
     end,
 
     displayWindow = function(textureIds)
-        local maxRowsToDisplay = 8
+        -- local maxRowsToDisplay = 8
         local x, y, w, h = ocx.dps.getCoords()
         local rowHeight = 20*ocx.uiScale
         local fontsize = 12*ocx.uiScale
-        local fontsizeSmall = 6*ocx.uiScale
+        -- local fontsizeSmall = 6*ocx.uiScale
 
-        ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
-        ShroudGUILabel(x+15, y, 296*ocx.uiScale, rowHeight, string.format('<size=%d><color=#1ac6ff>══ DPS Meter ══</color></size>', fontsize))
-
-        --buttons to change the sliding window time
-        local slidingWindowButtonTextColor
-        local slidingWindowButtonSelectedColor = 'yellow'
-
-        if ocx.dps.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-        if ShroudButton(x+(130*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
-            ocx.dps.dpsSlidingWindowS = 30
-            ocx.dps.calculateDps()
-        end
-        if ocx.dps.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-        if ShroudButton(x+(170*ocx.uiScale), y+5, 30, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
-            ocx.dps.dpsSlidingWindowS = 300
-            ocx.dps.calculateDps()
-        end
-        if ocx.dps.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-        if ShroudButton(x+(205*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
-            ocx.dpsSlidingWindowS = 1800
-            ocx.dps.calculateDps()
-        end
-        if ocx.dps.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-        if ShroudButton(x+(245*ocx.uiScale), y+5, 25, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
-            ocx.dps.dpsSlidingWindowS = 3600
-            ocx.dps.calculateDps()
-        end
-
-        --TODO: make this a queue message so this processing happens off the ui thread
-        local val = ''
+        -- local val = ''
         if #ocx.dps._tblDps > 0 then
             if ocx.dps._lastDpsVal == nil then
-                for i=1, math.min( maxRowsToDisplay, #ocx.dps._tblDps ) do
-                    local tbl = ocx.dps._tblDps[i]
-                    local attackerName = tbl[ocx.dps.IDX_DPS_ATTACKER]
-                    attackerName = ocx.truncateWithElipsis(attackerName, 20)
-                    --val = val .. '<size=6>' .. tbl[ocx.dps.IDX_DPS_PROGRESS] .. '</size> ' .. tbl[ocx.dps.IDX_DPS_DPS] .. '\t' .. attackerName .. '\n'
-                    val = val .. string.format(
-                        '<size=%d>%s</size> <size=%d>%s\t%s</size>\n',
-                        fontsizeSmall, tbl[ocx.dps.IDX_DPS_PROGRESS], fontsize, tbl[ocx.dps.IDX_DPS_DPS], attackerName) --TODO: make the dps val monospace and right align
-                end  
-                ocx.dps._lastDpsVal = val
-            else
-                val = ocx.dps._lastDpsVal  
+                ocx.addToQ('dps', ocx.COMMAND_CAL_DPS_VAL);
+
+                -- for i=1, math.min( maxRowsToDisplay, #ocx.dps._tblDps ) do
+                --     local tbl = ocx.dps._tblDps[i]
+                --     local attackerName = tbl[ocx.dps.IDX_DPS_ATTACKER]
+                --     attackerName = ocx.truncateWithElipsis(attackerName, 20)
+                --     --val = val .. '<size=6>' .. tbl[ocx.dps.IDX_DPS_PROGRESS] .. '</size> ' .. tbl[ocx.dps.IDX_DPS_DPS] .. '\t' .. attackerName .. '\n'
+                --     val = val .. string.format(
+                --         '<size=%d>%s</size> <size=%d>%s\t%s</size>\n',
+                --         fontsizeSmall, tbl[ocx.dps.IDX_DPS_PROGRESS], fontsize, tbl[ocx.dps.IDX_DPS_DPS], attackerName)
+                -- end  
+                -- ocx.dps._lastDpsVal = val
+            -- else
+            --     val = ocx.dps._lastDpsVal  
             end 
-            ShroudGUILabel(x+10, y+30, 296*ocx.uiScale, 400*ocx.uiScale, val)
+            -- ShroudGUILabel(x+10, y+30, 296*ocx.uiScale, 400*ocx.uiScale, val)
         end
 
-        if ShroudButton(x+(w-23), y+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
-            ocx.dps.windowMoving = not ocx.dps.windowMoving
+        --only show the chrome in non headless mode
+        if not ocx.headless then
+            ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
+            ShroudGUILabel(x+15, y, 296*ocx.uiScale, rowHeight, string.format('<size=%d><color=#1ac6ff>══ DPS Meter ══</color></size>', fontsize))
 
-            if not ocx.dps.windowMoving then
-                ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(ocx.dps.X, ocx.dps.Y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
-                ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X, ocx.dps.Y, ocx.dps.windowShowing)
+            --buttons to change the sliding window time
+            local slidingWindowButtonTextColor
+            local slidingWindowButtonSelectedColor = 'yellow'
+
+            if ocx.dps.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(130*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 30
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(170*ocx.uiScale), y+5, 30, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 300
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(205*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
+                ocx.dpsSlidingWindowS = 1800
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(245*ocx.uiScale), y+5, 25, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 3600
+                ocx.dps.calculateDps()
+            end
+
+            if ShroudButton(x+(w-23), y+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.dps.windowMoving = not ocx.dps.windowMoving
+
+                if not ocx.dps.windowMoving then
+                    ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(ocx.dps.X, ocx.dps.Y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
+                    ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X, ocx.dps.Y, ocx.dps.windowShowing)
+                end
+            end
+
+            if ocx.dps.windowMoving then
+                ocx.dps.X = ShroudMouseX - (w-23) -10
+                ocx.dps.Y = ShroudMouseY - 5 -10
             end
         end
 
-        if ocx.dps.windowMoving then
-            ocx.dps.X = ShroudMouseX - (w-23) -10
-            ocx.dps.Y = ShroudMouseY - 5 -10
-        end
+        --always display the data
+        ShroudGUILabel(x+10, y+30, 296*ocx.uiScale, 400*ocx.uiScale, ocx.dps.dpsDisplayVal)
+    end,
+
+    dpsDisplayVal = '',
+
+    buildFormattedDpsVal = function()
+        local maxRowsToDisplay = 8
+        local fontsize = 12*ocx.uiScale
+        local fontsizeSmall = 6*ocx.uiScale
+        local fontsizeMono = 10*ocx.uiScale
+
+        ocx.dps.dpsDisplayVal = ''
+
+        for i=1, math.min( maxRowsToDisplay, #ocx.dps._tblDps ) do
+            local tbl = ocx.dps._tblDps[i]
+            local attackerName = tbl[ocx.dps.IDX_DPS_ATTACKER]
+            attackerName = ocx.truncateWithElipsis(attackerName, 20)
+
+            local dpsVal = ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(tbl[ocx.dps.IDX_DPS_DPS]), 5, ocx.FTW_RIGHT_JUSTIFY))
+
+            ocx.dps.dpsDisplayVal = ocx.dps.dpsDisplayVal .. string.format(
+                '<size=%d>%s</size> <size=%d>%s</size><size=%d>   %s</size>\n',
+                fontsizeSmall, tbl[ocx.dps.IDX_DPS_PROGRESS], fontsizeMono, dpsVal, fontsize, attackerName)
+        end  
+        ocx.dps._lastDpsVal = ocx.dps.dpsDisplayVal
     end,
 
     calculateDps = function()
