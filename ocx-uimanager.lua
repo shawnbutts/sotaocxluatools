@@ -17,8 +17,6 @@ local _toolbarX = nil
 local _toolbarY = nil
 local WINDOW_NAME_TOOLBAR = 'toolbar'
 
-local _aboutWindowShowing = false
-
 function ocx._uiInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
     -- requires it to be set before it will work, so don't initialize until the player name is set.
@@ -189,7 +187,7 @@ function ShroudOnGUI()
     if ocx.timer.timer1.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer1) end
     if ocx.timer.timer2.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer2) end
     if ocx.timer.timer3.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer3) end
-    if _aboutWindowShowing then ocx._displayAbout() end
+    if ocx.about.windowShowing then ocx.about.displayWindow(_textureIds) end
 end
 
 function ocx.toggleToolbar()
@@ -294,7 +292,7 @@ function ocx._displayToolbar()
     end
 
     if ShroudButton(x+435, y+29, 25, 20, _textureIds['ocx_black'], 'A', '') == true then
-        _aboutWindowShowing = true
+        ocx.about.windowShowing = true
     end
 
     if _toolbarMoving then
@@ -309,26 +307,6 @@ end
 
 function ocx.rightArrowClick()
     ocx.attackdetails.rightArrowClick()
-end
-
-function ocx._getAboutCoords()
-    local w = 840
-    local h = 300
-    local x = ShroudGetScreenX() / 2 - w / 2
-    local y = ShroudGetScreenY() / 2 - h / 2
-
-    return x, y, w, h
-end
-
-function ocx._displayAbout()
-    local x, y, w, h = ocx._getAboutCoords()
-
-    ShroudDrawTexture(x, y, w, h, _textureIds['ocx_black'], StretchToFit)
-    ShroudGUILabel(x+20, y+20, w-40, h-40, ocx.aboutText)
-
-    if ShroudButton(x+w-28, y+3, 25, 20, _textureIds['ocx_black'], 'X', '') == true then
-        _aboutWindowShowing = false
-    end
 end
 
 --[[
@@ -348,7 +326,7 @@ function ocx._saveWindowState(windowName, xPos, yPos, visible)
     --update (or add) the given window state
     windowState[windowName] = {xPos, yPos, visible}
 
--- print("WRITE windowstate" .. os.date("!%Y-%m-%dT%TZ"))
+    -- print("WRITE windowstate" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('windowstate'), 'w')
     for k, v in pairs(windowState) do
         file.write(k .. '|' .. v[1] .. '|' .. v[2] .. '|' .. tostring(v[3]) .. '\n')
@@ -370,7 +348,7 @@ function ocx._loadWindowState()
     local yPos = nil
     local windowState = {}
 
--- print("READ windowstate: " .. os.date("!%Y-%m-%dT%TZ"))
+    -- print("READ windowstate: " .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('windowstate'), 'r')
     if file ~= nil then
         for line in file:lines() do
@@ -384,7 +362,7 @@ function ocx._loadWindowState()
 end
 
 function ocx._ensureWindowOnScreen(x, y, width, height, showing, name)
---print('ensuring window is onscreen for: ' .. name)
+    --print('ensuring window is onscreen for: ' .. name)
     local needsToSave = false
 
     --check X too big

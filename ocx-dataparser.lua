@@ -1,7 +1,4 @@
 ocx = ocx or {}
-ocx.VERSION = '1.2.9'
-ocx.aboutText = ''
-
 -- REMOVE:BEGIN
 function ShroudOnGUI() end
 -- REMOVE:END
@@ -45,7 +42,7 @@ function ocx._dataManagerInitialize()
     ocx.xp.loadXp()
     ocx.loot.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
-    ocx.pcall('loadAbout', ocx._loadAbout, null)
+    ocx.pcall('loadAbout', ocx.about.init, null)
     ocx.attackdetails.init()
     ocx.attackstats.init()
 
@@ -215,7 +212,7 @@ function ocx.parseFullMessage(type, player, message)
         end
 
     elseif type == 'Loot' then
-        if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil then
+        if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil or string.find(msg, 'You gained an item') ~= nil then
             --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
             --something picked up during harvesting or looting
             ocx.loot.incrementCount(msg)
@@ -432,7 +429,7 @@ function ocx._getPlayerName(playerName)
 end
 
 function ocx._loadConfig()
--- print("READ config" .. os.date("!%Y-%m-%dT%TZ"))
+    -- print("READ config" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('config'), 'r')
     if file ~= nil then
         for line in file:lines() do
@@ -444,34 +441,12 @@ function ocx._loadConfig()
 end
 
 function ocx.saveConfig()
--- print("WRITE config" .. os.date("!%Y-%m-%dT%TZ"))
+    -- print("WRITE config" .. os.date("!%Y-%m-%dT%TZ"))
     local file = io.open(ocx._getFileName('config'), 'w')
     for key, val in pairs(ocx.config) do
         file:write(key .. '=' .. val .. '\n')
     end
     file:close()
-end
-
-function ocx._loadAbout()
-    local tbl = {}
--- print("READ about" .. os.date("!%Y-%m-%dT%TZ"))
-    local file = io.open(ShroudLuaPath .. '/ocx/about.txt', 'r')
-    for line in file:lines() do
-        --if the line containes 'color' OR 'size' then don't monospace it, just include it as-is
-        if string.find(line, 'color') ~= nil or string.find(line, 'size') ~= nil then
-            table.insert(tbl, line)
-
-        else
-            -- if the line contains '#', replace it with the version number
-            if string.find(line, '#') ~= nil then
-                line = string.gsub(line, '#', ocx.VERSION)
-            end
-
-            table.insert(tbl, ocx.toMonospace(line) .. '\n')
-        end
-    end
-    file:close()
-    ocx.aboutText = table.concat(tbl)
 end
 
 --[[

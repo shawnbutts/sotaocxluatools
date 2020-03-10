@@ -7,8 +7,8 @@
 
       to view all exposed functions: for n in pairs(_G) do print(n) end
 ]]
-ocx = ocx or {}
 -- REMOVE:BEGIN
+ocx = ocx or {}
 function ShroudOnConsoleInput(type, player, message) end
 function ShroudOnGUI() end
 function ShroudOnStart() end
