@@ -247,7 +247,7 @@ function ShroudOnUpdate()
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F12") and not _uiShowToolbarToggleSent then
         _uiShowToolbarToggleSent =  true
-        ocx.toggleToolbar()
+        ocx.toolbar.toggle()
     end
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("L") and not _uiToggleLootSent then
