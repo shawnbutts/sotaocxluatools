@@ -1,5 +1,5 @@
-ocx = ocx or {}
 -- REMOVE:BEGIN
+ocx = ocx or {}
 function ShroudOnConsoleInput(type, player, message) end
 function ShroudOnUpdate() end
 function ShroudOnStart() end

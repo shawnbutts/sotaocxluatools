@@ -7,16 +7,19 @@
 
 ## Changelog
 
-### 1.2.9 - TBD
+### 1.2.9 - 15 Mar 2020
   * Rework the loot window
     * multiple tabs
     * time since last reset
   * 2x scaling support for those running crazy high resolutions!
   * add adventure and producer xp to daily stats
+  * headless mode
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
   * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).
+  * If you play across the day boundary, it doesn't reset the daily loot. You must log out and back in.
+  * If you exit to menu and come back as a different player, it doesn't pick up the new player's name and continues tracking stats as the old player. You must log out and back in.
 
 ## Requested Features
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
@@ -29,6 +32,7 @@
   * healing stats:
     * <playerName> is healed for <amount> points of health[ by <healerName>].
   * option to do more near realtime reporting for dps and attack stats
+  * crafting xp delta/hour
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * harvest percentages (success vs fail, based on type)
