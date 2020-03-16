@@ -201,8 +201,8 @@ ocx.attackdetails = {
         local attackers = {}
 
         --put into an associative array to collapse to just the names of the attackers
-        for i=1, #ocx._tblAttacks do
-            attackers[ocx._tblAttacks[i][2]] = true
+        for i=1, #ocx.tblAttacks do
+            attackers[ocx.tblAttacks[i][2]] = true
         end
     
         --convert to an array so it can be sorted
