@@ -86,7 +86,7 @@ ocx.daily = {
         
         --only draw the window chrome/buttons if not in headless mode
         if not ocx.headless then
-            ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-75'], StretchToFit)
+            ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-50'], StretchToFit)
             ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
                 string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily.title))
 
@@ -136,6 +136,7 @@ ocx.daily = {
     end,
 
     incrementGoldCount = function(amount)
+        if amount == nil then return end
         local oldAmount = ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD]
         ocx.daily._tblDailyStats[ocx.daily.IDX_DAILYTOTAL_GOLD] = amount + oldAmount
 

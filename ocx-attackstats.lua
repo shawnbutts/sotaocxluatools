@@ -57,7 +57,7 @@ ocx.attackstats = {
     end,
 
     getCoords = function()
-        local w = 240 * ocx.uiScale
+        local w = 250 * ocx.uiScale
         local h = 105 * ocx.uiScale
         local x = ocx.attackstats.X or ShroudGetScreenX() - w
         local y = ocx.attackstats.Y or 160
@@ -176,16 +176,19 @@ ocx.attackstats = {
 
     buildDisplayString = function(attackData)
         local monoFontsize = 10*ocx.uiScale
+        local W = 10
+        local totalDmg = attackData[ocx.attackstats.IDX_PLAYER_STATS_TOTALDAMAGE];
+
         -- print('setting display val')
         ocx.attackstats.displayVal = 
             string.format(
                 '<size=%d>%s%s\n%s%s\n%s%s\n%s%s\n%s%s</size>',
                 monoFontsize, 
-                ocx.toMonospace('Attacks:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_NUMATTACKS], 7, ocx.FTW_RIGHT_JUSTIFY)),
-                ocx.toMonospace('Max Dmg:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_MAXDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
-                ocx.toMonospace('Total Dmg:  '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_TOTALDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
-                ocx.toMonospace('Avg Dmg:    '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_AVERAGEDAMAGE], 7, ocx.FTW_RIGHT_JUSTIFY)),
-                ocx.toMonospace('Crits:      '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_CRITPERCENT], 7, ocx.FTW_RIGHT_JUSTIFY))
+                ocx.toMonospace('  Attacks: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_NUMATTACKS], W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('  Max Dmg: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_MAXDAMAGE], W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Total Dmg: '), ocx.toMonospace(ocx.fitToWidth(totalDmg, W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('  Avg Dmg: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_AVERAGEDAMAGE], W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('   Crit %: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_CRITPERCENT], W, ocx.FTW_RIGHT_JUSTIFY))
             )
     end
 }

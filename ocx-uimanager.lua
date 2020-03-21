@@ -63,9 +63,9 @@ function ocx._uiInitialize()
         ocx.xp.windowShowing = windowState[ocx.xp.WINDOW_NAME][3]
 
         if ocx.xp.windowShowing then
-            local x, y, width, height = ocx.xp.getCoords()
-            ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
-            ocx.xp.calculateAttenuation() 
+            -- local x, y, width, height = ocx.xp.getCoords()
+            -- ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+            ocx.xp.calculateXpDiff() 
         end
     end
 

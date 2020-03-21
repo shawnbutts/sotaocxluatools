@@ -253,6 +253,9 @@ function ShroudOnUpdate()
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("L") and not _uiToggleLootSent then
         _uiToggleLootSent =  true
         ocx.loot.windowShowing = not ocx.loot.windowShowing
+        local x, y, w, h = ocx.loot.getCoords()
+        ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+        ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
     end
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or ShroudGetOnKeyUp("L") then
@@ -306,7 +309,7 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_10s()
-    ocx.xp.calculateAttenuation()
+    ocx.xp.calculateXpDiff()
     ocx.daily.setXpDiffs()
 
     --do any queued file IO for daily stats and loot
@@ -322,7 +325,8 @@ function _fg_data_periodic_60s()
     ocx.loot.setLastReset()
 
     --do any queued file IO for xp
-    ocx.xp.doIo()
+    -- ocx.xp.doIo()
+    ocx.pcall('xp doIo', ocx.xp.doIo, nil)
 end
 
 function ocx.clearAttackData()

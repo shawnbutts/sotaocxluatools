@@ -75,7 +75,7 @@ ocx.loot = {
     fontsizeMono = 10,
 
     --internal data structure which is a lua table representation of the loot json structure
-    _loot = {},
+    _loot = nil,
 
     --[[
         Data container for all the information the UI will need in order to display
@@ -94,7 +94,7 @@ ocx.loot = {
     getCoords = function()
         local x = ocx.loot.X or ShroudGetScreenX()-205
         local y = ocx.loot.Y or 330
-        local w = 220
+        local w = 275
         local h = 400
         local rowHeight
         if ocx.uiScale == 1 then
@@ -127,7 +127,7 @@ ocx.loot = {
         ))
         ShroudGUILabel(x+30, y+rowHeight, w-25, rowHeight, string.format('<color=green><size=%d>%s</size></color>', fontsizeMono, ocx.loot.lootData.currentTabname))
         ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.loot.lootData.lastReset))
-        ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>_______________________________</size>', fontsizeRegular))
+        ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>______________________________________</size>', fontsizeRegular))
         ShroudGUILabel(x+10, y+rowHeight*4, w-25, height-75, string.format('<size=%d>%s</size>', fontsizeRegular, ocx.loot.lootData.displayVal))
         
         -- change tab to left
@@ -166,7 +166,7 @@ ocx.loot = {
     --this functionality will get moved into the dataparser as soon as something else needs it
     init = function()
         --effectively do a "require" on the json.lua library
--- print("READ json" .. os.date("!%Y-%m-%dT%TZ"))
+        -- print("READ json" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getRequiredFile('json.lua'), 'r')
         local s = file:read("*all")
         ocx.json = load(s)
@@ -178,13 +178,18 @@ ocx.loot = {
     end,
 
     load = function()
--- print("READ loot2" .. os.date("!%Y-%m-%dT%TZ"))
+        -- print("READ loot2" .. os.date("!%Y-%m-%dT%TZ") .. ', file: ' .. ocx._getFileName('loot2', 'json'))
         local file = io.open(ocx._getFileName('loot2', 'json'), 'r')
         if file ~= nil then
             local s = file:read("*all")
             file:close()
-            ocx.loot._loot = ocx.json().parse(s)
-        else
+
+            --ocx.loot._loot = ocx.json().parse(s)
+            ocx.pcall('parse loot', ocx.loot._parseLoot, function() ocx.loot._loot = nil end, s)
+        end
+
+        if ocx.loot._loot == nil then
+            print('setting up default loot table')
             --set up a default loot table
             ocx.loot._loot = {}
             table.insert(ocx.loot._loot, {0, 'metadata', {['version'] = 1.0, ['currentTab'] = 1}})
@@ -195,6 +200,10 @@ ocx.loot = {
         ocx.loot._setTabTopData()
         ocx.loot._setCurrentTabDetailData()
         ocx.loot.setLastReset()
+    end,
+
+    _parseLoot = function(s)
+        ocx.loot._loot = ocx.json().parse(s)
     end,
     
     save = function()
@@ -222,6 +231,12 @@ ocx.loot = {
         @param tabname the name of the new tab
     ]]
     addTab = function(tabname)
+        if tabname == nil then
+            --this will cause the usage string to print
+            print(string.format('%s', tabname))
+            return
+        end
+
         local now = os.time(os.date("!*t"))
 
         --make sure a tab with the same name doesn't already exist
@@ -249,6 +264,12 @@ ocx.loot = {
         @param tabname the name of the tab to remove
     ]]
     removeTab = function(tabname)
+        if tabname == nil then
+            --this will cause the usage string to print
+            print(string.format('%s', tabname))
+            return
+        end
+
         --don't allow removing a tab if it's the only one
         if #ocx.loot._loot == 2 then 
             print("Unable to remove last loot tab.")
@@ -287,6 +308,12 @@ ocx.loot = {
         @param direction the direction to move the tab. must be either 'left' or 'right'
     ]]
     moveTab = function(tabname, direction)
+        if tabname == nil then
+            --this will cause the usage string to print
+            print(string.format('%s', tabname))
+            return
+        end
+
         local idx = ocx.loot._getTabIndex(tabname)
         -- print('---------\ntabname: ' .. tabname .. ', idx: ' .. tostring(idx) .. ', direction: ' .. direction)
 
@@ -378,6 +405,11 @@ ocx.loot = {
         @param lootname the loot to begin tracking
     ]]
     track = function(lootname)
+        if lootname == nil then
+            --this will cause the usage string to print
+            print(string.format('%s', lootname))
+            return
+        end        
         local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
         if currentTabSortOrder < 1 then 
             -- print('no current tab; ignoring')
@@ -430,6 +462,11 @@ ocx.loot = {
         @param lootname the loot to stop tracking in the current tab
     ]]
     untrack = function(lootname)
+        if lootname == nil then
+            --this will cause the usage string to print
+            print(string.format('%s', lootname))
+            return
+        end        
         local currentTabSortOrder = ocx.loot._loot[1][3]['currentTab']
         if currentTabSortOrder < 1 then 
             print('no current tab; ignoring')
@@ -651,7 +688,7 @@ ocx.loot = {
         local fontsizeRegular = ocx.loot.fontsizeRegular * ocx.uiScale
         local fontsizeMono = ocx.loot.fontsizeMono * ocx.uiScale        
         for i=1,#sortableLootData do
-            local lootType = ocx.truncateWithElipsis(sortableLootData[i][1], 18)
+            local lootType = ocx.truncateWithElipsis(sortableLootData[i][1], 26)
             table.insert(val, string.format(
                 '<size=%d>%s</size><size=%d>%s</size>\n',
                 fontsizeMono,

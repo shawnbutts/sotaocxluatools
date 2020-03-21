@@ -12,9 +12,11 @@ ocx.xp = {
     X = nil,
     Y = nil,
     WINDOW_NAME = 'xp',
+    hasCheckedScreenPos = false,
 
     poolInfo = 'Initializing ...', --hold all the data that the xp window should display
-    xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for attenuation calculation
+    xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
+    pxpTable = {}, --same, but producer xp
     --ocx.percentToAttenuation = 0, --the actual percentage of attenuation
 
     reload = function()
@@ -29,8 +31,8 @@ ocx.xp = {
     _ufontSize = -1,
 
     getCoords = function()
-        local width = 220 * ocx.uiScale
-        local height = 60 * ocx.uiScale
+        local width = 250 * ocx.uiScale
+        local height = 80 * ocx.uiScale
         local x = ocx.xp.X or (ShroudGetScreenX() / 2) - (width / 2)
         local y = ocx.xp.Y or (ShroudGetScreenY() / 2) - (height / 2)
         local fontsize = 14 * ocx.uiScale
@@ -49,6 +51,13 @@ ocx.xp = {
         --only get the coords if not initialized; otherwise, use the pre-computed values
         if ocx.xp._ux == -1 then
             ocx.xp.getCoords()
+        end
+
+        if not hasCheckedScreenPos then
+            ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+            ocx.xp._ux = ocx.xp.X
+            ocx.xp._uy = ocx.xp.Y
+            hasCheckedScreenPos = true
         end
     
         if not ocx.headless then
@@ -84,7 +93,7 @@ ocx.xp = {
     --[[
         This algorithm assumes that nothing is training.
     ]]
-    calculateAttenuation = function()
+    calculateXpDiff = function()
         --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
         -- by waiting for the initialization flag, it ensures that load has been called first
         if not ocx.dataManagerInitialized then
@@ -94,12 +103,15 @@ ocx.xp = {
 
         local now = os.time(os.date("!*t"))
         local xpNow = ShroudGetPooledAdventurerExperience()
+        local pxpNow = ShroudGetPooledProducerExperience()
         local timeMinus1Hour = now - 3600
 
         table.insert(ocx.xp.xpTable, {now, xpNow})
+        table.insert(ocx.xp.pxpTable, {now, pxpNow})
 
         --loop backwards through ocx.xp.xpTable until the first entry is reached or the current entry is older than 1 hour.
         local entryToUse = nil
+        local pxpEntryToUse = nil
         -- print("#ocx.xp.xpTable: " .. #ocx.xp.xpTable .. ', now: ' .. now .. ', -1hr: ' .. timeMinus1Hour)
         for i=#ocx.xp.xpTable, 1, -1 do
             if ocx.xp.xpTable[i][1] < timeMinus1Hour then
@@ -109,19 +121,23 @@ ocx.xp = {
 
             --store this as the entry to use
             entryToUse = ocx.xp.xpTable[i]
+            pxpEntryToUse = ocx.xp.pxpTable[i]
         end
 
         if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away
         local xpThen = entryToUse[2]
+        local pxpThen = pxpEntryToUse[2]
         --ocx.xp.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
-        local xpDelta = ocx.addCommasToNumber((xpNow - xpThen))
+        local xpDelta = ocx.addCommasToNumber(xpNow - xpThen)
+        local pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
 
         --convert to a pretty string to be used by the UI
         ocx.xp.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
-            .. ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()) .. '</b></color>\n' --  (' .. ocx.round(ocx.xp.percentToAttenuation, 2) .. '%)
+            .. ocx.addCommasToNumber(xpNow) .. '</b></color>\n' --  (' .. ocx.round(ocx.xp.percentToAttenuation, 2) .. '%)
             .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
             .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
-            .. ocx.addCommasToNumber(ShroudGetPooledProducerExperience()) .. '</b></color>'
+            .. ocx.addCommasToNumber(pxpNow) .. '</b></color>\n'
+            .. ' <color=lightblue>pxp Δ (1hr):</color>  ' .. pxpDelta .. '\n'
 
         --persist the xp data so it can remain between play sessions
         ocx.xp.saveXp()
@@ -130,17 +146,32 @@ ocx.xp = {
     resetXp = function()
         ocx.xp.poolInfo = 'Initializing ...'
         ocx.xp.xpTable = {}
-        ocx.xp.calculateAttenuation()
+        ocx.xp.calculateXpDiff()
     end,
 
     loadXp = function()
 -- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('xp'), 'r')
 
+        --old files won't have this value yet, so use current pxp as a default
+        local pxpNow = ShroudGetPooledProducerExperience()
+
         if file ~= nil then
             for line in file:lines() do
-                local timestamp, xp = string.match(line, '(.*)|(.*)')
+                local timestamp
+                local xp
+                local pxp
+                local numPipes = select(2, line:gsub('|', ""))
+
+                if numPipes == 1 then
+                    timestamp, xp = string.match(line, '(.*)|(.*)')
+                    pxp = pxpNow
+                else
+                    timestamp, xp, pxp = string.match(line, '(.*)|(.*)|(.*)')
+                end
+
                 table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
+                table.insert(ocx.xp.pxpTable, {tonumber(timestamp), tonumber(pxp)})
             end
             file:close()
         end
@@ -167,10 +198,10 @@ ocx.xp = {
             --if the entry is older than 1 hour, ignore it
             if ocx.xp.xpTable[i][1] >= timeMinus1Hour then
                 --store as: timestamp|xp
-                file:write(ocx.xp.xpTable[i][1] .. '|' .. ocx.xp.xpTable[i][2]  .. '\n')
+                file:write(ocx.xp.xpTable[i][1] .. '|' .. ocx.xp.xpTable[i][2]  .. '|' .. ocx.xp.pxpTable[i][2] .. '\n')
             end
         end
-        file:close()    
-    end,
+        file:close()
+    end
 
 }
