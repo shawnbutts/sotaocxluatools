@@ -13,6 +13,7 @@ ocx.xp = {
     Y = nil,
     WINDOW_NAME = 'xp',
     hasCheckedScreenPos = false,
+    title = '',
 
     poolInfo = 'Initializing ...', --hold all the data that the xp window should display
     xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
@@ -29,19 +30,25 @@ ocx.xp = {
     _uw = -1,
     _uh = -1,
     _ufontSize = -1,
+    _umonoFontsize,
+
+    init = function()
+        ocx.xp.title = '<color=#1ac6ff>' .. ocx.toMonospace(ocx.fitToWidth('== XP ==', 19, ocx.FTW_CENTER)) .. '</color>'
+    end,
 
     getCoords = function()
-        local width = 250 * ocx.uiScale
-        local height = 80 * ocx.uiScale
+        local width = 300 * ocx.uiScale
+        local height = 90 * ocx.uiScale
         local x = ocx.xp.X or (ShroudGetScreenX() / 2) - (width / 2)
         local y = ocx.xp.Y or (ShroudGetScreenY() / 2) - (height / 2)
-        local fontsize = 14 * ocx.uiScale
+        local fontsize = 12 * ocx.uiScale
     
         ocx.xp._ux = x
         ocx.xp._uy = y
         ocx.xp._uw = width
         ocx.xp._uh = height
         ocx.xp._ufontSize = fontsize
+        ocx.xp._umonoFontsize = 12 * ocx.uiScale
 
         return x,y,width,height,fontsize
     end,
@@ -65,6 +72,11 @@ ocx.xp = {
             --if ocx.percentToAttenuation >= 100 then
             --    ShroudDrawTexture(ocx.xp._ux+190, ocx.xp._uy+20, 16, 16, textureIds['ocx_attenuated'], ScaleToFit)
             --end
+
+            --title
+            ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
+                string.format('<size=%d>%s</size>', ocx.xp._umonoFontsize, ocx.xp.title))
+
             if ShroudButton(ocx.xp._ux+ocx.xp._uw-28, ocx.xp._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
                 ocx.xp.resetXp()
             end
@@ -87,7 +99,7 @@ ocx.xp = {
             end
         end
 
-        ShroudGUILabel(ocx.xp._ux+5, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, string.format('<size=%d>%s</size>', ocx.xp._ufontSize, ocx.xp.poolInfo))
+        ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+(20*ocx.uiScale), ocx.xp._uw, ocx.xp._uh, string.format('<size=%d>%s</size>', ocx.xp._ufontSize, ocx.xp.poolInfo))
     end,
 
     --[[
@@ -132,12 +144,24 @@ ocx.xp = {
         local pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
 
         --convert to a pretty string to be used by the UI
-        ocx.xp.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
-            .. ocx.addCommasToNumber(xpNow) .. '</b></color>\n' --  (' .. ocx.round(ocx.xp.percentToAttenuation, 2) .. '%)
-            .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
-            .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
-            .. ocx.addCommasToNumber(pxpNow) .. '</b></color>\n'
-            .. ' <color=lightblue>pxp Δ (1hr):</color>  ' .. pxpDelta .. '\n'
+        -- ocx.xp.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
+        --     .. ocx.addCommasToNumber(xpNow) .. '</b></color>\n' --  (' .. ocx.round(ocx.xp.percentToAttenuation, 2) .. '%)
+        --     .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
+        --     .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
+        --     .. ocx.addCommasToNumber(pxpNow) .. '</b></color>\n'
+        --     .. ' <color=lightblue>pxp Δ (1hr):</color>  ' .. pxpDelta .. '\n'
+
+        local tbl = {}
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace('  Adv Pool:')))
+        table.insert(tbl, string.format('<color=yellow>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' aXP (1hr):')))
+        table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' Prod Pool:')))
+        table.insert(tbl, string.format('<color=yellow>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' pXP (1hr):')))
+        table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
+
+        ocx.xp.poolInfo = table.concat(tbl)
 
         --persist the xp data so it can remain between play sessions
         ocx.xp.saveXp()

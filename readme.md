@@ -7,13 +7,9 @@
 
 ## Changelog
 
-### 1.2.9 - 15 Mar 2020
-  * Rework the loot window
-    * multiple tabs
-    * time since last reset
-  * 2x scaling support for those running crazy high resolutions!
-  * add adventure and producer xp to daily stats
-  * headless mode
+### 1.3.0 - 28 Mar 2020
+  * ui cleanup
+  * bug fixes for loot and daily windows
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
@@ -45,6 +41,14 @@
     * same - can't access how much gold you have
 
 ## Previous Changelogs
+
+### 1.2.9 - 15 Mar 2020
+  * Rework the loot window
+    * multiple tabs
+    * time since last reset
+  * 2x scaling support for those running crazy high resolutions!
+  * add adventure and producer xp to daily stats
+  * headless mode
 
 ### 1.2.8 - 8 Feb 2020
   * performance improvements

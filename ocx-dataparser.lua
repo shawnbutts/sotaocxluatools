@@ -43,6 +43,7 @@ function ocx._dataManagerInitialize()
     ocx.loot.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
     ocx.pcall('loadAbout', ocx.about.init, null)
+    ocx.xp.init()
     ocx.attackdetails.init()
     ocx.attackstats.init()
 
