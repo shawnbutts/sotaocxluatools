@@ -7,9 +7,20 @@
 
 ## Changelog
 
-### 1.3.0 - 28 Mar 2020
-  * ui cleanup
-  * bug fixes for loot and daily windows
+TODO: 
+  * dps now needs to support 12 people (not just 8)
+
+### 1.3.1 - TBD
+  * OCX Tools support for Mac (the operating system, not the player) :)
+    * X xp
+    * - timer
+    * M resist
+    *   loot
+    *   dps
+    * D daily
+    *   attack stats
+    *   attack details
+    *   about
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
@@ -41,6 +52,10 @@
     * same - can't access how much gold you have
 
 ## Previous Changelogs
+
+### 1.3.0 - 28 Mar 2020
+  * ui cleanup
+  * bug fixes for loot and daily windows
 
 ### 1.2.9 - 15 Mar 2020
   * Rework the loot window

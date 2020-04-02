@@ -6,6 +6,9 @@
       * DC: https://docs.google.com/spreadsheets/d/1zmuAF9Wf8jWfSxjfWCCC-NspDbWGNkvDvlyghB_fexM/edit#gid=634347005
 
       to view all exposed functions: for n in pairs(_G) do print(n) end
+
+      keycodes: https://docs.unity3d.com/ScriptReference/KeyCode.html
+      text color: <color=#AARRGGBB>
 ]]
 -- REMOVE:BEGIN
 ocx = ocx or {}

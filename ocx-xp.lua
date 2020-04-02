@@ -22,6 +22,7 @@ ocx.xp = {
 
     reload = function()
         ocx.xp._ux = -1
+        ocx.xp.hasCheckedScreenPos = false
     end,
 
     --optimization: only call getCoords when something with size/position actually changes
@@ -53,52 +54,79 @@ ocx.xp = {
         return x,y,width,height,fontsize
     end,
 
+    updateCoords = function(xAmount, yAmount)
+        -- print(string.format('X: %s, xAmount: %s', tostring(ocx.xp.X), tostring(xAmount)))
+        ocx.xp.X = ocx.xp.X + xAmount
+        ocx.xp.Y = ocx.xp.Y + yAmount
+        ocx.xp._ux = -1
+        ocx.xp.hasCheckedScreenPos = false
+    end,
+
     displayWindow = function(textureIds)
-        -- local x, y, width, height, fontsize = ocx.xp.getCoords()
         --only get the coords if not initialized; otherwise, use the pre-computed values
         if ocx.xp._ux == -1 then
             ocx.xp.getCoords()
         end
 
-        if not hasCheckedScreenPos then
+        if not ocx.xp.hasCheckedScreenPos then
+            -- print('ensuring window is onscreen')
             ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
             ocx.xp._ux = ocx.xp.X
             ocx.xp._uy = ocx.xp.Y
-            hasCheckedScreenPos = true
+            ocx.xp.hasCheckedScreenPos = true
+            ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X, ocx.xp.Y, ocx.xp.windowShowing)
         end
     
-        if not ocx.headless then
-            ShroudDrawTexture(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, textureIds['ocx_black-50'], StretchToFit)
-            --if ocx.percentToAttenuation >= 100 then
-            --    ShroudDrawTexture(ocx.xp._ux+190, ocx.xp._uy+20, 16, 16, textureIds['ocx_attenuated'], ScaleToFit)
-            --end
+        if ocx.isWindows then
+            if not ocx.headless then
+                ShroudDrawTexture(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, textureIds['ocx_black-50'], StretchToFit)
+                --if ocx.percentToAttenuation >= 100 then
+                --    ShroudDrawTexture(ocx.xp._ux+190, ocx.xp._uy+20, 16, 16, textureIds['ocx_attenuated'], ScaleToFit)
+                --end
 
-            --title
-            ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
-                string.format('<size=%d>%s</size>', ocx.xp._umonoFontsize, ocx.xp.title))
+                --title
+                ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
+                    string.format('<size=%d>%s</size>', ocx.xp._umonoFontsize, ocx.xp.title))
 
-            if ShroudButton(ocx.xp._ux+ocx.xp._uw-28, ocx.xp._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
-                ocx.xp.resetXp()
-            end
-        
-            if ShroudButton(ocx.xp._ux+ocx.xp._uw-23, ocx.xp._uy+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                ocx.xp.windowMoving = not ocx.xp.windowMoving
-        
-                if not ocx.xp.windowMoving then
-                    ocx.xp.getCoords()
-                    ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(ocx.xp.X, ocx.xp.Y, ocx.xp._uw, ocx.xp._uh, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
-                    ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X, ocx.xp.Y, ocx.xp.windowShowing)
+                if ShroudButton(ocx.xp._ux+ocx.xp._uw-28, ocx.xp._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
+                    ocx.xp.reset()
+                end
+            
+                if ShroudButton(ocx.xp._ux+ocx.xp._uw-23, ocx.xp._uy+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                    ocx.xp.windowMoving = not ocx.xp.windowMoving
+            
+                    if not ocx.xp.windowMoving then
+                        ocx.xp.getCoords()
+                        ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(ocx.xp.X, ocx.xp.Y, ocx.xp._uw, ocx.xp._uh, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+                        ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X, ocx.xp.Y, ocx.xp.windowShowing)
+                        ocx.xp.reload()
+                    end
+                end
+            
+                if ocx.xp.windowMoving then
+                    ocx.xp.X = ShroudMouseX - (ocx.xp._uw-33) -10
+                    ocx.xp.Y = ShroudMouseY -3 -10
                     ocx.xp.reload()
                 end
             end
-        
-            if ocx.xp.windowMoving then
-                ocx.xp.X = ShroudMouseX - (ocx.xp._uw-33) -10
-                ocx.xp.Y = ShroudMouseY -3 -10
-                ocx.xp.reload()
+
+        else -- mac
+            if not ocx.headless then
+                ShroudGUILabel(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, 28*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', 20*ocx.uiScale))
+                ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+24*ocx.uiScale, ocx.xp._uw, 28*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', 20*ocx.uiScale))
+                ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+48*ocx.uiScale, ocx.xp._uw, 28*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', 20*ocx.uiScale))
+                ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+72*ocx.uiScale, ocx.xp._uw, 16*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', 20*ocx.uiScale))
+                
+                ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
+                    string.format('<size=%d>%s</size>', ocx.xp._umonoFontsize, ocx.xp.title))
             end
         end
 
+        -- regardless of windows/mac/headless, always display the data
         ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+(20*ocx.uiScale), ocx.xp._uw, ocx.xp._uh, string.format('<size=%d>%s</size>', ocx.xp._ufontSize, ocx.xp.poolInfo))
     end,
 
@@ -153,11 +181,11 @@ ocx.xp = {
 
         local tbl = {}
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace('  Adv Pool:')))
-        table.insert(tbl, string.format('<color=yellow>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' aXP (1hr):')))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' Prod Pool:')))
-        table.insert(tbl, string.format('<color=yellow>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' pXP (1hr):')))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
 
@@ -167,14 +195,15 @@ ocx.xp = {
         ocx.xp.saveXp()
     end,
 
-    resetXp = function()
+    reset = function()
         ocx.xp.poolInfo = 'Initializing ...'
         ocx.xp.xpTable = {}
+        ocx.xp.pxpTable = {}
         ocx.xp.calculateXpDiff()
     end,
 
     loadXp = function()
--- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
+        -- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('xp'), 'r')
 
         --old files won't have this value yet, so use current pxp as a default

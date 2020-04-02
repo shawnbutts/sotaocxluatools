@@ -24,11 +24,17 @@ ocx.resist = {
         return x, y, w*ocx.uiScale, h*ocx.uiScale
     end,
 
+    updateCoords = function(xAmount, yAmount)
+        ocx.resist.X = ocx.resist.X + xAmount
+        ocx.resist.Y = ocx.resist.Y + yAmount
+    end,
+
     displayWindow = function(textureIds)
         local x, y, w, h = ocx.resist.getCoords()
         local rowheight1 = 20*ocx.uiScale
         local rowheight2 = 16*ocx.uiScale
         local rowheight3 = 25*ocx.uiScale
+        local rowheight4 = 14*ocx.uiScale
         local imgSize = 24*ocx.uiScale
         local fieldWidth = 150*ocx.uiScale
         local smallerFontsize = 10*ocx.uiScale
@@ -57,7 +63,15 @@ ocx.resist = {
         local deathResistanceEffective = ocx.round(ShroudGetStatValueByNumber(328) + ShroudGetStatValueByNumber(156) / 2, 2)
         local chaosResistanceEffective = ocx.round(ShroudGetStatValueByNumber(335) + ShroudGetStatValueByNumber(163) / 2, 2)
 
-        ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
+        if ocx.isWindows then
+            ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
+        else
+            for i=0,18 do
+                ShroudGUILabel(mrX, mrY+(rowheight4*i), w, rowheight1, 
+                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', fontsize*ocx.uiScale))
+            end
+        end
+
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+5, w, rowheight1, string.format('<size=%d><color=yellow><b>Magic Resist</b></color></size>', fontsize))
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+rowheight1, w, rowheight1, string.format('<size=%d>Effective\tBase</size>', smallerFontsize))
 
@@ -110,5 +124,7 @@ ocx.resist = {
             ocx.resist.X = ShroudMouseX - w-10+23
             ocx.resist.Y = ShroudMouseY - 3 -10
         end
-    end
+    end,
+
+    reset = function() end
 }

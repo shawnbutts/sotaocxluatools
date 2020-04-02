@@ -16,6 +16,9 @@ ocx.IDX_ISCRIT = 6
 
 local _uiShowToolbarToggleSent = false
 local _uiToggleLootSent = false
+local _xpToggleSent = false
+local _resistToggleSent = false
+local _dailyToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -23,6 +26,9 @@ ocx.config = {}
 
 --hold the players name once initialization is complete so this doesn't have to be recomputed all the time
 ocx.playerName = nil
+
+-- so that some keyboard commands (such as movement/resets) know which window to operate on
+ocx.currentWindow = nil
 
 function ocx._dataManagerInitialize()
     -- it can sometimes take a moment for the player name to be set by the system. this initialization code
@@ -259,18 +265,88 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
     end
 
-    if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or ShroudGetOnKeyUp("L") then
-        _uiToggleLootSent = false
-        _uiShowToolbarToggleSent = false
-    end
-    
-    if ShroudGetOnKeyUp("LeftArrow") then
-        ocx.leftArrowClick()
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("X") and not _xpToggleSent then
+        _xpToggleSent = true
+        ocx.xp.windowShowing = not ocx.xp.windowShowing
+        if ocx.xp.windowShowing then
+            ocx.currentWindow = ocx.xp
+        else
+            ocx.currentWindow = nil
+        end
     end
 
-    if ShroudGetOnKeyUp("RightArrow") then
-        ocx.rightArrowClick()
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("M") and not _resistToggleSent then
+        _resistToggleSent = true
+        ocx.resist.windowShowing = not ocx.resist.windowShowing
+        if ocx.resist.windowShowing then
+            ocx.currentWindow = ocx.resist
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.resist.getCoords()
+        ocx.resist.X, ocx.resist.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.resist.windowShowing, ocx.resist.WINDOW_NAME)
+        ocx._saveWindowState(ocx.resist.WINDOW_NAME, ocx.resist.X or 0, ocx.resist.Y or 0, ocx.resist.windowShowing)
     end
+
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("D") and not _dailyToggleSent then
+        _dailyToggleSent = true
+        ocx.daily.windowShowing = not ocx.daily.windowShowing
+        if ocx.daily.windowShowing then
+            ocx.currentWindow = ocx.daily
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.daily.getCoords()
+        ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
+        ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X or 0, ocx.daily.Y or 0, ocx.daily.windowShowing)
+    end
+
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("R") then
+        if ocx.currentWindow ~= nil then
+            ocx.currentWindow.reset()
+        end
+    end
+
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("UpArrow") then
+        if ocx.currentWindow ~= nil then
+            ocx.currentWindow.updateCoords(0, -2)
+        end
+    end
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("DownArrow") then
+        if ocx.currentWindow ~= nil then
+            ocx.currentWindow.updateCoords(0, 2)
+        end
+    end
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("LeftArrow") then
+        if ocx.currentWindow ~= nil then
+            ocx.currentWindow.updateCoords(-2, 0)
+        end
+    end
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("RightArrow") then
+        if ocx.currentWindow ~= nil then
+            ocx.currentWindow.updateCoords(2, 0)
+        end
+    end
+
+    if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
+        ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") then
+        _uiToggleLootSent = false
+        _uiShowToolbarToggleSent = false
+        _xpToggleSent = false
+        _resistToggleSent = false
+        _dailyToggleSent = false
+    end
+    
+    -- TODO: need a new way to do this
+    -- if ShroudGetOnKeyUp("LeftArrow") then
+    --     ocx.leftArrowClick()
+    -- end
+
+    -- if ShroudGetOnKeyUp("RightArrow") then
+    --     ocx.rightArrowClick()
+    -- end
 
     ocx.processQ()
 end
