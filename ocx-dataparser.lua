@@ -19,6 +19,7 @@ local _uiToggleLootSent = false
 local _xpToggleSent = false
 local _resistToggleSent = false
 local _dailyToggleSent = false
+local _dpsToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -52,6 +53,7 @@ function ocx._dataManagerInitialize()
     ocx.xp.init()
     ocx.attackdetails.init()
     ocx.attackstats.init()
+    ocx.dps.init()
 
     ocx.dataManagerInitialized = true
 end
@@ -195,6 +197,7 @@ function ocx.parseFullMessage(type, player, message)
             end
             --some windows need an immediate recalc to get them to redraw
             ocx.dps.calculateDps()
+            ocx.dps.hasCheckedScreenPos = false
             ocx.loot._setCurrentTabDetailData()
             ocx.attackstats.lastAttackRowCount = -1
             ocx.attackstats.recalculate(ocx.playerName)
@@ -273,6 +276,10 @@ function ShroudOnUpdate()
         else
             ocx.currentWindow = nil
         end
+
+        local x, y, w, h = ocx.xp.getCoords()
+        ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
+        ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X or 0, ocx.xp.Y or 0, ocx.xp.windowShowing)
     end
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("M") and not _resistToggleSent then
@@ -303,6 +310,20 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X or 0, ocx.daily.Y or 0, ocx.daily.windowShowing)
     end
 
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("P") and not _dpsToggleSent then
+        _dpsToggleSent = true
+        ocx.dps.windowShowing = not ocx.dps.windowShowing
+        if ocx.dps.windowShowing then
+            ocx.currentWindow = ocx.dps
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.dps.getCoords()
+        ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
+        ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X or 0, ocx.dps.Y or 0, ocx.dps.windowShowing)
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("R") then
         if ocx.currentWindow ~= nil then
             ocx.currentWindow.reset()
@@ -331,12 +352,14 @@ function ShroudOnUpdate()
     end
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
-        ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") then
+        ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
+        or ShroudGetOnKeyUp("P") then
         _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
         _xpToggleSent = false
         _resistToggleSent = false
         _dailyToggleSent = false
+        _dpsToggleSent = false
     end
     
     -- TODO: need a new way to do this

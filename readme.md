@@ -7,16 +7,13 @@
 
 ## Changelog
 
-TODO: 
-  * dps now needs to support 12 people (not just 8)
-
 ### 1.3.1 - TBD
   * OCX Tools support for Mac (the operating system, not the player) :)
     * X xp
     * - timer
     * M resist
     *   loot
-    *   dps
+    * P dps
     * D daily
     *   attack stats
     *   attack details
