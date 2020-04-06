@@ -90,10 +90,12 @@ function ocx._uiInitialize()
         ocx.attackstats.X = windowState[ocx.attackstats.WINDOW_NAME][1]
         ocx.attackstats.Y = windowState[ocx.attackstats.WINDOW_NAME][2]
         ocx.attackstats.windowShowing = windowState[ocx.attackstats.WINDOW_NAME][3]
+        -- print('initial load: x: ' .. ocx.attackstats.X .. ', y: ' .. ocx.attackstats.Y)
 
         if ocx.attackstats.windowShowing then
             local x, y, w, h = ocx.attackstats.getCoords()
             ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
+            -- print('initial onscreen check: x: ' .. ocx.attackstats.X .. ', y: ' .. ocx.attackstats.Y)
         end
     end     
 
@@ -250,8 +252,10 @@ function ocx._loadWindowState()
     return windowState
 end
 
-function ocx._ensureWindowOnScreen(x, y, width, height, showing, name)
-    --print('ensuring window is onscreen for: ' .. name)
+function ocx._ensureWindowOnScreen(x, y, width, height, showing, name) -- , where
+    -- if (name == ocx.attackstats.WINDOW_NAME) then
+    --     print(string.format('ensureWindowOnScreen: x: %d, y: %d, w: %d, h: %d, where: %s', x, y, width, height, tostring(where)))
+    -- end
     local needsToSave = false
 
     --check X too big

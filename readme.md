@@ -15,7 +15,7 @@
     *   loot
     * P dps
     * D daily
-    *   attack stats
+    * S attack stats
     *   attack details
     *   about
 

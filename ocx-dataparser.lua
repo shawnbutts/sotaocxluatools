@@ -20,6 +20,7 @@ local _xpToggleSent = false
 local _resistToggleSent = false
 local _dailyToggleSent = false
 local _dpsToggleSent = false
+local _attackstatsToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -232,6 +233,8 @@ function ocx.parseFullMessage(type, player, message)
             --print(amount)
             ocx.daily.incrementGoldCount(amount)
 
+-- print(os.clock())
+
         elseif string.find(msg, 'You won') ~= nil and string.find(msg, 'It has been placed in your inventory.') ~= nil then
             --You won Supply Bundle (Blue)!  It has been placed in your inventory.
             --You won Obsidian Chip!  It has been placed in your inventory.
@@ -324,6 +327,20 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X or 0, ocx.dps.Y or 0, ocx.dps.windowShowing)
     end
 
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("S") and not _attackstatsToggleSent then
+        _attackstatsToggleSent = true
+        ocx.attackstats.windowShowing = not ocx.attackstats.windowShowing
+        if ocx.attackstats.windowShowing then
+            ocx.currentWindow = ocx.attackstats
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.attackstats.getCoords()
+        ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
+        ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X or 0, ocx.attackstats.Y or 0, ocx.attackstats.windowShowing)
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("R") then
         if ocx.currentWindow ~= nil then
             ocx.currentWindow.reset()
@@ -353,13 +370,14 @@ function ShroudOnUpdate()
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
         ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
-        or ShroudGetOnKeyUp("P") then
+        or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") then
         _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
         _xpToggleSent = false
         _resistToggleSent = false
         _dailyToggleSent = false
         _dpsToggleSent = false
+        _attackstatsToggleSent = false
     end
     
     -- TODO: need a new way to do this
