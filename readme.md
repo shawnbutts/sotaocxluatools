@@ -17,7 +17,12 @@
     * D daily
     * S attack stats
     *   attack details
-    *   about
+    * - about
+
+## Next Up
+  * Healing stats on the Stats window (total amount healed this session), maybe also max heal
+  * first stab at grouped stats for mining (tier 2 metal percentage: tin, nickel, tungsten), possibly also for cotton harvesting (beetles), meticulous chance counts/percentages?
+  * look into pet
 
 ## Known Issues
   * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.

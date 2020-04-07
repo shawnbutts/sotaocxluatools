@@ -53,7 +53,7 @@ function ocx.processQ()
             elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT then
                 ocx.loot.changeTab('right')
             elseif command == ocx.COMMAND_PARSE_LOG then
-                ocx.parseFullMessage(ocx.Q[q][1][2], ocx.Q[q][1][3], ocx.Q[q][1][4])
+                ocx.parseFullMessage(ocx.Q[q][1][2], ocx.Q[q][1][3], ocx.Q[q][1][4], ocx.Q[q][1][5])
             elseif command == ocx.COMMAND_CAL_DPS_VAL then
                 ocx.dps.buildFormattedDpsVal()
             end
@@ -530,13 +530,20 @@ ocx.loot = {
         ocx.loot.setLastReset()
     end,
 
+    lastSTime = 0,
+    groupedItems = {},
+
     --[[
         Check the incoming message to see if it contains a tracked loot type.
         If so, increment it (in each tab in which it's found).
 
         @param message the system loot message
     ]]
-    incrementCount = function(message)
+    incrementCount = function(message, shroudtime)
+        local stime = math.floor(shroudtime * 1000)
+        local stimeDiff = stime - ocx.loot.lastSTime 
+        ocx.loot.lastSTime = stime
+
         local quantity = string.match(message, ' x(%d+).*')
         local item
         if quantity == nil then
@@ -587,6 +594,12 @@ ocx.loot = {
                 end
             end
         end
+
+        -- group processing
+        if stimeDiff > 250 then
+            ocx.pcall('processGroup', ocx.loot.processGroup, null)
+        end
+        table.insert(ocx.loot.groupedItems, {stime, item, quantity})
     
         ocx.loot.save()
         ocx.loot._setCurrentTabDetailData()
@@ -712,5 +725,23 @@ ocx.loot = {
             end
         end
         return idx
+    end,
+
+    --[[
+        Process a group of items as a single thing, such as mining and ore node.
+    ]]
+    processGroup = function()
+        if #ocx.loot.groupedItems == 0 then 
+            -- print('nothing to group')
+            return 
+        end
+
+        -- -- TODO: process
+        -- for i=1, #ocx.loot.groupedItems do
+        --     print(string.format('item: %s, qty: %d', ocx.loot.groupedItems[i][2], ocx.loot.groupedItems[i][3]))
+        -- end
+        -- print('====================')
+
+        ocx.loot.groupedItems = {}
     end
 }

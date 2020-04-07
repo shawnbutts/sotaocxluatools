@@ -88,10 +88,10 @@ end
 
 function ShroudOnConsoleInput(type, player, message)
     --these can sometimes come in fast and furious; just queue them up and process one by one later
-    ocx.addToQ('msg', ocx.COMMAND_PARSE_LOG, type, player, message)
+    ocx.addToQ('msg', ocx.COMMAND_PARSE_LOG, type, player, message, ShroudTime)
 end
 
-function ocx.parseFullMessage(type, player, message)
+function ocx.parseFullMessage(type, player, message, shroudtime)
     -- message has a preamble "to <recipient[s]> [<type>]: the message"
     --this will strip off the extra stuff in front and deliver just "the message"
     --msg = string.match(message, '.*: (.*)')
@@ -226,25 +226,23 @@ function ocx.parseFullMessage(type, player, message)
         if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil or string.find(msg, 'You gained an item') ~= nil then
             --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
             --something picked up during harvesting or looting
-            ocx.loot.incrementCount(msg)
+            ocx.loot.incrementCount(msg, shroudtime)
 
         elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
             local amount = string.match(msg, '%d+')
             --print(amount)
             ocx.daily.incrementGoldCount(amount)
 
--- print(os.clock())
-
         elseif string.find(msg, 'You won') ~= nil and string.find(msg, 'It has been placed in your inventory.') ~= nil then
             --You won Supply Bundle (Blue)!  It has been placed in your inventory.
             --You won Obsidian Chip!  It has been placed in your inventory.
             --print(msg)
-            ocx.loot.incrementCount(msg)
+            ocx.loot.incrementCount(msg, shroudtime)
         end
 
     elseif type == 'Inventory' and string.find(msg, 'added to inventory') ~= nil then
         --something picked up during farming
-        ocx.loot.incrementCount(msg)
+        ocx.loot.incrementCount(msg, shroudtime)
 
     -- else
         --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
@@ -410,6 +408,12 @@ function _fg_data_periodic_1s()
     if ocx.timer.timer3.showing then 
         local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer3, now)
+    end
+
+    local stime = math.floor(ShroudTime * 1000)
+    local stimeDiff = stime - ocx.loot.lastSTime
+    if stimeDiff > 250 then
+        ocx.pcall('processGroup', ocx.loot.processGroup, null)
     end
 end
 
