@@ -595,7 +595,7 @@ ocx.loot = {
             end
         end
 
-        -- group processing
+        -- TODO: put back to begin process grouping
         if stimeDiff > 250 then
             ocx.pcall('processGroup', ocx.loot.processGroup, null)
         end

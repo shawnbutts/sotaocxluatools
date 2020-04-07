@@ -21,6 +21,9 @@ local _resistToggleSent = false
 local _dailyToggleSent = false
 local _dpsToggleSent = false
 local _attackstatsToggleSent = false
+local _attackDetailToggleSent = false
+local _attackDetailPrevSent = false
+local _attackDetailNextSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -339,6 +342,21 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X or 0, ocx.attackstats.Y or 0, ocx.attackstats.windowShowing)
     end
 
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("T") and not _attackDetailToggleSent then
+        _attackDetailToggleSent = true
+        ocx.attackdetails.windowShowing = not ocx.attackdetails.windowShowing
+        if ocx.attackdetails.windowShowing then
+            ocx.attackdetails.calculateAttackDetails()
+            ocx.currentWindow = ocx.attackdetails
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.attackdetails.getCoords()
+        ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+        ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X or 0, ocx.attackdetails.Y or 0, ocx.attackdetails.windowShowing)
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("R") then
         if ocx.currentWindow ~= nil then
             ocx.currentWindow.reset()
@@ -365,10 +383,23 @@ function ShroudOnUpdate()
             ocx.currentWindow.updateCoords(2, 0)
         end
     end
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("LeftBracket") and not _attackDetailPrevSent then
+        _attackDetailPrevSent = true
+        if ocx.currentWindow ~= nil and ocx.currentWindow.prev ~= nil then
+            ocx.currentWindow.prev()
+        end
+    end
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("RightBracket") and not _attackDetailNextSent then
+        _attackDetailNextSent = true
+        if ocx.currentWindow ~= nil and ocx.currentWindow.next ~= nil then
+            ocx.currentWindow.next()
+        end
+    end
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
         ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
-        or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") then
+        or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("LeftBracket") 
+        or ShroudGetOnKeyUp("RightBracket") then
         _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
         _xpToggleSent = false
@@ -376,16 +407,10 @@ function ShroudOnUpdate()
         _dailyToggleSent = false
         _dpsToggleSent = false
         _attackstatsToggleSent = false
+        _attackDetailToggleSent = false
+        _attackDetailPrevSent = false
+        _attackDetailNextSent = false
     end
-    
-    -- TODO: need a new way to do this
-    -- if ShroudGetOnKeyUp("LeftArrow") then
-    --     ocx.leftArrowClick()
-    -- end
-
-    -- if ShroudGetOnKeyUp("RightArrow") then
-    --     ocx.rightArrowClick()
-    -- end
 
     ocx.processQ()
 end
@@ -409,6 +434,9 @@ function _fg_data_periodic_1s()
         local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer3, now)
     end
+
+    -- --in case something was harvested, but nothing has come in for over a second, process it
+    -- ocx.pcall('processGroup', ocx.loot.processGroup, null)
 
     local stime = math.floor(ShroudTime * 1000)
     local stimeDiff = stime - ocx.loot.lastSTime
@@ -454,7 +482,8 @@ end
 function ocx.clearAttackData()
     ocx.tblAttacks = {}
     ocx.dps._tblDps = {}
-    ocx.attackstats.reset()
+    ocx.attackstats.reset2()
+    ocx.attackdetails.reset2()
 end
 
 --[[

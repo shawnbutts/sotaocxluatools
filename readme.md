@@ -16,7 +16,7 @@
     * P dps
     * D daily
     * S attack stats
-    *   attack details
+    * T attack details (with '[' and ']' for prev/next attacker)
     * - about
 
 ## Next Up

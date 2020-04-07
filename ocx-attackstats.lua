@@ -40,6 +40,10 @@ ocx.attackstats = {
     end,
 
     reset = function()
+        ocx.clearAttackData()
+    end,
+
+    reset2 = function()
         ocx.attackstats._tblPlayerAttackStats = {}
         ocx.attackstats.buildDisplayString({'0','0','0','0','0'})
         ocx.attackstats.lastAttackRowCount = 0

@@ -14,6 +14,7 @@ ocx.attackdetails = {
     X = nil,
     Y = nil,
     WINDOW_NAME = 'attack_details',
+    hasCheckedScreenPos = false, 
     damageDealtStats1 = '',
     damageReceivedStats = '',
     _aggregateDamagePlayerName = nil,
@@ -43,6 +44,12 @@ ocx.attackdetails = {
         return x, y, width, height
     end,
 
+    updateCoords = function(xAmount, yAmount)
+        ocx.attackdetails.X = ocx.attackdetails.X + xAmount
+        ocx.attackdetails.Y = ocx.attackdetails.Y + yAmount
+        ocx.attackdetails.hasCheckedScreenPos = false
+    end,
+
     displayWindow = function(textureIds)
         local x, y, width, height = ocx.attackdetails.getCoords()
         local numRows = 10
@@ -51,9 +58,46 @@ ocx.attackdetails = {
         local fontsize = 12*ocx.uiScale
         local monoFontsize = 10*ocx.uiScale
 
-        ShroudDrawTexture(x, y, width, height, textureIds['ocx_black-75'], StretchToFit)
+        if not ocx.attackdetails.hasCheckedScreenPos then
+            -- print('ensuring window is onscreen')
+            ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+            ocx.attackdetails.hasCheckedScreenPos = true
+            ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
+        end
+
+        if ocx.isWindows then
+            ShroudDrawTexture(x, y, width, height, textureIds['ocx_black-75'], StretchToFit)
+            
+            --refresh
+            if ShroudButton(x+width-28, y+30, 25, 20, textureIds['ocx_black'], '\u{21BB}', '') == true then
+                ocx.attackdetails.calculateAttackDetails()
+            end
+
+            --move
+            if ShroudButton(x+width-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.attackdetails.windowMoving = not ocx.attackdetails.windowMoving
+
+                if not ocx.attackdetails.windowMoving then
+                    ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(
+                        ocx.attackdetails.X, ocx.attackdetails.Y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+                    ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
+                end
+            end
+
+            if ocx.attackdetails.windowMoving then
+                ocx.attackdetails.X = ShroudMouseX - width+23 -10
+                ocx.attackdetails.Y = ShroudMouseY - 3 -10
+            end
+
+        else -- Mac
+            ShroudGUILabel(x, y, width, 200*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>██████</color></size>', 200*ocx.uiScale))
+            ShroudGUILabel(x, y+200*ocx.uiScale-12*ocx.uiScale, width, 200*ocx.uiScale, 
+                    string.format('<size=%d><color=#000000A0>██████</color></size>', 200*ocx.uiScale))
+        end
+
         ShroudGUILabel(x + width/2 - (170*ocx.uiScale), y, (400*ocx.uiScale), rowHeight, 
-            string.format('<size=%d><color=#1ac6ff>══ Aggregate Damage: %s ══</color></size>', fontsize, ocx.attackdetails._aggregateDamagePlayerName))
+        string.format('<size=%d><color=#1ac6ff>══ Aggregate Damage: %s ══</color></size>', fontsize, ocx.attackdetails._aggregateDamagePlayerName))
 
         ShroudGUILabel(x + 10, y+(otherRowHeight*1), 755, rowHeight, 
             string.format('<size=%d><b><color=#E3E840>Damage Given</color></b></size>', fontsize))
@@ -67,26 +111,13 @@ ocx.attackdetails = {
         ShroudGUILabel(x + 10, y+(otherRowHeight*14), width-20, rowHeight*(numRows+1), 
             string.format('<size=%d>%s%s</size>', monoFontsize, ocx.attackdetails._dmgTakenHeader, ocx.attackdetails.damageReceivedStats))
 
-        --refresh
-        if ShroudButton(x+width-28, y+30, 25, 20, textureIds['ocx_black'], '\u{21BB}', '') == true then
-            ocx.attackdetails.calculateAttackDetails()
-        end
+    end,
 
-        --move
-        if ShroudButton(x+width-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-            ocx.attackdetails.windowMoving = not ocx.attackdetails.windowMoving
+    reset = function()
+        ocx.clearAttackData()
+    end,
 
-            if not ocx.attackdetails.windowMoving then
-                ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(
-                    ocx.attackdetails.X, ocx.attackdetails.Y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
-                ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
-            end
-        end
-
-        if ocx.attackdetails.windowMoving then
-            ocx.attackdetails.X = ShroudMouseX - width+23 -10
-            ocx.attackdetails.Y = ShroudMouseY - 3 -10
-        end
+    reset2 = function()
     end,
 
     calculateAttackDetails = function()
@@ -313,7 +344,7 @@ ocx.attackdetails = {
         end
     end,
 
-    leftArrowClick = function()
+    prev = function()
         if ocx.attackdetails.windowShowing then 
             local attackerNames = ocx.attackdetails.getAttackerNamesInSortedOrder({}) --TODO: pass in party member names
     
@@ -328,7 +359,7 @@ ocx.attackdetails = {
         end
     end,
 
-    rightArrowClick = function()
+    next = function()
         if ocx.attackdetails.windowShowing then 
             local attackerNames = ocx.attackdetails.getAttackerNamesInSortedOrder({}) --TODO: pass in party member names
     
