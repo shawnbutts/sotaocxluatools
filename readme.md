@@ -3,21 +3,21 @@
 ## Commands
   * "!ocxhelp" will show all the commands in the lua console
   * "left-control, left-shift, f12" will toggle the toolbar on and off
-  * while aggregate attack stats are showing, you can press left/right arrow keys to cycle which player's damage is showing
+  * Commands can be viewed on the web here: https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub
 
 ## Changelog
 
-### 1.3.1 - TBD
+### 1.3.1 - 8 Apr 2020
   * OCX Tools support for Mac (the operating system, not the player) :)
     * X xp
-    * - timer
+    * timer (no mac support at this time)
     * M resist
-    *   loot
+    * L loot (with '[' and ']' for prev/next tab)
     * P dps
     * D daily
     * S attack stats
     * T attack details (with '[' and ']' for prev/next attacker)
-    * - about
+    * A about
 
 ## Next Up
   * Healing stats on the Stats window (total amount healed this session), maybe also max heal
@@ -25,7 +25,6 @@
   * look into pet
 
 ## Known Issues
-  * Ocx Tools does *NOT* work on Mac. There is an issue with image loading that prevents the UI from showing up. Talk to @Atos to get him to fix it. I've brought it up over and over again but nothing has come of it.
   * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).
   * If you play across the day boundary, it doesn't reset the daily loot. You must log out and back in.
   * If you exit to menu and come back as a different player, it doesn't pick up the new player's name and continues tracking stats as the old player. You must log out and back in.
@@ -41,13 +40,8 @@
   * healing stats:
     * <playerName> is healed for <amount> points of health[ by <healerName>].
   * option to do more near realtime reporting for dps and attack stats
-  * crafting xp delta/hour
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
-  * harvest percentages (success vs fail, based on type)
-    * can't be done because there's no way to differentiate between one harvest and another or even one harvest with meticulous collections.
-    * the logs look like: "You harvested an item...". It would have to be guesswork based on timestamps and delays between items
-    * plus when there's a failure, it just says "Harvest Failed" - without any indications of what type of harvest it was
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
     * don't have access to your current gold count; would require you to enter it each day
   * gold per hour by zone

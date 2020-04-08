@@ -8,7 +8,7 @@ function ShroudOnUpdate() end
 
 ocx.about = {
     windowShowing = false,
-    VERSION = '1.2.9',
+    VERSION = '1.3.1',
     aboutText = '',
 
     init = function()
@@ -42,6 +42,8 @@ ocx.about = {
         return x, y, w, h
     end,
 
+    updateCoords = function(xAmount, yAmount) end,
+
     displayWindow = function(textureIds)
         local x, y, w, h = ocx.about.getCoords()
 
@@ -51,5 +53,7 @@ ocx.about = {
         if ShroudButton(x+w-28, y+3, 25, 20, textureIds['ocx_black'], 'X', '') == true then
             ocx.about.windowShowing = false
         end
-    end
+    end,
+
+    reset = function() end
 }

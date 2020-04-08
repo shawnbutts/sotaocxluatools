@@ -71,6 +71,7 @@ ocx.loot = {
     X = nil,
     Y = nil,
     WINDOW_NAME = 'daily_loot',
+    hasCheckedScreenPos = false,
     fontsizeRegular = 12,
     fontsizeMono = 10,
 
@@ -106,6 +107,13 @@ ocx.loot = {
         return x, y, w*ocx.uiScale, h*ocx.uiScale, rowHeight*ocx.uiScale
     end,
 
+    updateCoords = function(xAmount, yAmount)
+        -- print(string.format('X: %s, xAmount: %s', tostring(ocx.xp.X), tostring(xAmount)))
+        ocx.loot.X = ocx.loot.X + xAmount
+        ocx.loot.Y = ocx.loot.Y + yAmount
+        ocx.loot.hasCheckedScreenPos = false
+    end,
+
     displayWindow = function(textureIds)
         local x, y, w, height, rowHeight = ocx.loot.getCoords()
 
@@ -119,7 +127,61 @@ ocx.loot = {
         local leftArrow if ocx.loot.lootData.moreToLeft then leftArrow = ARROW_LEFT_FULL else leftArrow = ARROW_LEFT_EMPTY end
         local rightArrow if ocx.loot.lootData.moreToRight then rightArrow = ARROW_RIGHT_FULL else rightArrow = ARROW_RIGHT_EMPTY end
 
-        ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+        if not ocx.loot.hasCheckedScreenPos then
+            -- print('ensuring window is onscreen')
+            ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+            ocx.loot.hasCheckedScreenPos = true
+            ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
+        end
+
+        if ocx.isWindows then
+            ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+            
+            -- change tab to left
+            if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
+                ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
+            end
+
+            -- change tab to right
+            if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
+                ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
+            end
+
+            --reset
+            if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
+                ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
+            end
+
+            --move window
+            if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.loot.windowMoving = not ocx.loot.windowMoving
+
+                if not ocx.loot.windowMoving then
+                    ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(ocx.loot.X, ocx.loot.Y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+                    ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
+                end
+            end
+
+            if ocx.loot.windowMoving then
+                ocx.loot.X = ShroudMouseX - (w-20) -10
+                ocx.loot.Y = ShroudMouseY - 3 -10
+            end
+
+        else -- Mac
+            ShroudGUILabel(x, y, w+20*ocx.uiScale, height, 
+                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
+            ShroudGUILabel(x, y+(20*ocx.uiScale)+(100*ocx.uiScale), w+20*ocx.uiScale, height, 
+                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
+            ShroudGUILabel(x, y+(40*ocx.uiScale)+(200*ocx.uiScale), w+20*ocx.uiScale, height, 
+                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
+
+            -- change tab to left
+            ShroudGUILabel(x+3, y+23, 23, 25, leftArrow)
+
+            -- change tab to right
+            ShroudGUILabel(x+w-3-23, y+23, 23, 25, rightArrow)
+        end
+
         ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(
             '<size=%d><color=#1ac6ff>%s</color></size>', 
             fontsizeMono,
@@ -129,36 +191,7 @@ ocx.loot = {
         ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.loot.lootData.lastReset))
         ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>______________________________________</size>', fontsizeRegular))
         ShroudGUILabel(x+10, y+rowHeight*4, w-25, height-75, string.format('<size=%d>%s</size>', fontsizeRegular, ocx.loot.lootData.displayVal))
-        
-        -- change tab to left
-        if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
-            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
-        end
 
-        -- change tab to right
-        if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
-            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
-        end
-
-        --reset
-        if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
-            ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
-        end
-
-        --move window
-        if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-            ocx.loot.windowMoving = not ocx.loot.windowMoving
-
-            if not ocx.loot.windowMoving then
-                ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(ocx.loot.X, ocx.loot.Y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
-                ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
-            end
-        end
-
-        if ocx.loot.windowMoving then
-            ocx.loot.X = ShroudMouseX - (w-20) -10
-            ocx.loot.Y = ShroudMouseY - 3 -10
-        end
     end,
 
     -- DATA - PUBLIC --
@@ -429,12 +462,14 @@ ocx.loot = {
             return
         end
 
-        --make sure the lootname doesn't already exist
+        --make sure the lootname doesn't already exist (also, count the number of entries in the table)
         local exists = false
+        local numEntries = 0
         for k,_ in pairs(lootData) do
+            numEntries = numEntries + 1
             if k == lootname then
                 exists = true
-                break
+                -- break
             end
         end
         if exists then 
@@ -443,11 +478,11 @@ ocx.loot = {
         end
 
         --if there are already 20 items, ignore it
-        if #lootData >= 20 then
+        if numEntries >= 20 then
             print('too many items; ignoring')
             return
         end
-
+        
         --add it in
         lootData[lootname] = 0
 
@@ -528,6 +563,14 @@ ocx.loot = {
         ocx.loot.save()
         ocx.loot._setCurrentTabDetailData()
         ocx.loot.setLastReset()
+    end,
+
+    prev = function()
+        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
+    end,
+
+    next = function()
+        ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
     end,
 
     lastSTime = 0,

@@ -24,6 +24,7 @@ local _attackstatsToggleSent = false
 local _attackDetailToggleSent = false
 local _attackDetailPrevSent = false
 local _attackDetailNextSent = false
+local _aboutToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -69,9 +70,14 @@ function ShroudOnStart()
     ShroudRegisterPeriodic('timer_10s', '_fg_data_periodic_10s', 10.7, true)
     ShroudRegisterPeriodic('timer_60s', '_fg_data_periodic_60s', 60.6, true)
 
-    ShroudConsoleLog('╔═══════════════════════════════╗')
-    ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
-    ShroudConsoleLog('╚═══════════════════════════════╝')
+    -- ShroudConsoleLog('╔═══════════════════════════════╗')
+    -- ShroudConsoleLog('║ For a list of commands, type [1E90FF]!ocxhelp[-] in local chat. ║')
+    -- ShroudConsoleLog('╚═══════════════════════════════╝')
+
+    local url = 'https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub'
+    ShroudConsoleLog('═══════════════════════════════')
+    print(string.format('          For a list of commands, click [0645AD][url=%s] here[/url][-]', url))
+    ShroudConsoleLog('═══════════════════════════════')
 
     -- ShroudConsoleLog('')
     -- ShroudConsoleLog(ocx.toMonospace('+----------------------------------------------------+', true))
@@ -267,6 +273,12 @@ function ShroudOnUpdate()
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("L") and not _uiToggleLootSent then
         _uiToggleLootSent =  true
         ocx.loot.windowShowing = not ocx.loot.windowShowing
+        if ocx.loot.windowShowing then
+            ocx.currentWindow = ocx.loot
+        else
+            ocx.currentWindow = nil
+        end
+
         local x, y, w, h = ocx.loot.getCoords()
         ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
         ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
@@ -357,6 +369,16 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X or 0, ocx.attackdetails.Y or 0, ocx.attackdetails.windowShowing)
     end
 
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("A") and not _aboutToggleSent then
+        _aboutToggleSent = true
+        ocx.about.windowShowing = not ocx.about.windowShowing
+        if ocx.about.windowShowing then
+            ocx.currentWindow = ocx.about
+        else
+            ocx.currentWindow = nil
+        end
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("R") then
         if ocx.currentWindow ~= nil then
             ocx.currentWindow.reset()
@@ -398,8 +420,8 @@ function ShroudOnUpdate()
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
         ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
-        or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("LeftBracket") 
-        or ShroudGetOnKeyUp("RightBracket") then
+        or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("A") 
+        or ShroudGetOnKeyUp("LeftBracket") or ShroudGetOnKeyUp("RightBracket") then
         _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
         _xpToggleSent = false
@@ -410,6 +432,7 @@ function ShroudOnUpdate()
         _attackDetailToggleSent = false
         _attackDetailPrevSent = false
         _attackDetailNextSent = false
+        _aboutToggleSent = false
     end
 
     ocx.processQ()
