@@ -65,7 +65,7 @@ ocx.attackdetails = {
             ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
         end
 
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             ShroudDrawTexture(x, y, width, height, textureIds['ocx_black-75'], StretchToFit)
             
             --refresh

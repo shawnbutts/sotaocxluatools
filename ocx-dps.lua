@@ -66,7 +66,7 @@ ocx.dps = {
             end 
         end
 
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             --only show the chrome in non headless mode
             if not ocx.headless then
                 ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)

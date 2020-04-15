@@ -77,7 +77,7 @@ ocx.xp = {
             ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X, ocx.xp.Y, ocx.xp.windowShowing)
         end
     
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             if not ocx.headless then
                 ShroudDrawTexture(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, textureIds['ocx_black-50'], StretchToFit)
                 --if ocx.percentToAttenuation >= 100 then

@@ -102,7 +102,7 @@ ocx.daily = {
         end
 
         --only draw the window chrome/buttons if not in headless mode
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             if not ocx.headless then
                 ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-50'], StretchToFit)
                 ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
@@ -147,7 +147,7 @@ ocx.daily = {
         --always display the data
         ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy+ocx.daily._urowHeight, ocx.daily._uw-30, ocx.daily._urowHeight*4, 
             string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily._displayNames))
-        ShroudGUILabel(ocx.daily._ux+(95*ocx.uiScale), ocx.daily._uy+ocx.daily._urowHeight, ocx.daily._uw-30, ocx.daily._urowHeight*4, 
+        ShroudGUILabel(ocx.daily._ux+(120*ocx.uiScale), ocx.daily._uy+ocx.daily._urowHeight, ocx.daily._uw-30, ocx.daily._urowHeight*4, 
             string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily._displayVals))
 
     end,

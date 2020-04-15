@@ -108,7 +108,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
 
     -- print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
 
-    if type == 'CombatSelf' or type == 'CombatParty' then      
+    if type == 'CombatSelf' or type == 'CombatParty' or type == 'CombatOthers' then      
         if string.find(msg, 'slain') ~= nil then
             ocx._parseKillLogEntry(msg)
     
@@ -254,7 +254,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
         ocx.loot.incrementCount(msg, shroudtime)
 
     -- else
-        --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+    --     print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
     end
 end
 
@@ -531,6 +531,12 @@ function ocx.parseAttackLogEntry(message)
 
     -- local attacker = string.match(message, '(.*) attacks.*')
     local attacker = string.sub(message, 1, string.find(message, ' attacks')-1)
+
+    --if the attacker is a pet, it will be "PetName <Owner>". Remove the <Owner> portion
+    if string.find(attacker, '<') ~= nil then
+        attacker = string.match(attacker, '(.-)<.*>')
+        attacker = string.sub(message, 1, #attacker - 1) --for some reason there's a newline character from the above match
+    end
 
     --local victim = string.match(message, '.*attacks (.*) and hits.*')
     local victim = string.sub(message, string.find(message, 'attacks')+8, string.find(message, ' and hits')-1)

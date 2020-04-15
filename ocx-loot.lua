@@ -134,7 +134,7 @@ ocx.loot = {
             ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
         end
 
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
             
             -- change tab to left

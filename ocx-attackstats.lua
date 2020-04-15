@@ -33,9 +33,11 @@ ocx.attackstats = {
     IDX_PLAYER_STATS_TOTALDAMAGE = 3,
     IDX_PLAYER_STATS_AVERAGEDAMAGE = 4,
     IDX_PLAYER_STATS_CRITPERCENT = 5,
+    IDX_PLAYER_STATS_TOTALHEALS = 6,
+    IDX_PLAYER_STATS_MAXHEAL = 7,
 
     init = function()
-        ocx.attackstats.buildDisplayString({'0','0','0','0','0'})
+        ocx.attackstats.buildDisplayString({'0','0','0','0','0','0','0'})
         ocx.attackstats.title = '<color=#1ac6ff>' .. ocx.toMonospace(ocx.fitToWidth('== Stats ==', 19, ocx.FTW_CENTER)) .. '</color>'
     end,
 
@@ -45,7 +47,7 @@ ocx.attackstats = {
 
     reset2 = function()
         ocx.attackstats._tblPlayerAttackStats = {}
-        ocx.attackstats.buildDisplayString({'0','0','0','0','0'})
+        ocx.attackstats.buildDisplayString({'0','0','0','0','0','0','0'})
         ocx.attackstats.lastAttackRowCount = 0
     end,
 
@@ -66,7 +68,7 @@ ocx.attackstats = {
 
     getCoords = function()
         local w = 300 * ocx.uiScale
-        local h = 105 * ocx.uiScale
+        local h = 125 * ocx.uiScale
         local x = ocx.attackstats.X or ShroudGetScreenX() - w
         local y = ocx.attackstats.Y or 160
         local fontsize = 12*ocx.uiScale
@@ -109,7 +111,7 @@ ocx.attackstats = {
         end
     
         -- only draw the window chrome/buttons if not in headless mode
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             if not ocx.headless then        
                 ShroudDrawTexture(ocx.attackstats._ux, ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._uh, textureIds['ocx_black-50'], StretchToFit)
                 ShroudGUILabel(ocx.attackstats._ux + (20*ocx.uiScale), ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._urowHeight, 
@@ -203,7 +205,9 @@ ocx.attackstats = {
                 ocx.addCommasToNumber(maxDamage),
                 ocx.addCommasToNumber(totalDamage),
                 averageDamage,
-                critPercentage
+                critPercentage,
+                0, -- TODO: total heal
+                0 -- TODO: max heal
             }
     
             --rebuild the UI string
@@ -223,13 +227,15 @@ ocx.attackstats = {
         -- print('setting display val')
         ocx.attackstats.displayVal = 
             string.format(
-                '<size=%d>%s%s\n%s%s\n%s%s\n%s%s\n%s%s</size>',
+                '<size=%d>%s%s\n%s%s\n%s%s\n%s%s\n%s%s\n%s%s\n%s%s</size>',
                 monoFontsize, 
                 ocx.toMonospace('  Attacks: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_NUMATTACKS], W, ocx.FTW_RIGHT_JUSTIFY)),
                 ocx.toMonospace('  Max Dmg: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_MAXDAMAGE], W, ocx.FTW_RIGHT_JUSTIFY)),
                 ocx.toMonospace('Total Dmg: '), ocx.toMonospace(ocx.fitToWidth(totalDmg, W, ocx.FTW_RIGHT_JUSTIFY)),
                 ocx.toMonospace('  Avg Dmg: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_AVERAGEDAMAGE], W, ocx.FTW_RIGHT_JUSTIFY)),
-                ocx.toMonospace('   Crit %: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_CRITPERCENT], W, ocx.FTW_RIGHT_JUSTIFY))
+                ocx.toMonospace('   Crit %: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_CRITPERCENT], W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace('Tot Heals: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_TOTALHEALS], W, ocx.FTW_RIGHT_JUSTIFY)),
+                ocx.toMonospace(' Max Heal: '), ocx.toMonospace(ocx.fitToWidth(attackData[ocx.attackstats.IDX_PLAYER_STATS_MAXHEAL], W, ocx.FTW_RIGHT_JUSTIFY))
             )
     end
 }

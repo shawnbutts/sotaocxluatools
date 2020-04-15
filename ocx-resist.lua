@@ -63,7 +63,7 @@ ocx.resist = {
         local deathResistanceEffective = ocx.round(ShroudGetStatValueByNumber(328) + ShroudGetStatValueByNumber(156) / 2, 2)
         local chaosResistanceEffective = ocx.round(ShroudGetStatValueByNumber(335) + ShroudGetStatValueByNumber(163) / 2, 2)
 
-        if ocx.isWindows then
+        if ocx.hasImageAndButtonSupport then
             ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
         else
             for i=0,18 do
