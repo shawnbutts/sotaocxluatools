@@ -7,7 +7,7 @@ function ShroudOnStart() end
 
 ocx.uiScale = 1
 ocx.headless = false
-ocx.hasImageAndButtonSupport = true
+ocx.hasImageAndButtonSupport = false
 
 local _textureIds = {} --associative array of the loaded textures (key=filename (w/o extension))
 local _uiManagerInitialized = false
@@ -39,7 +39,9 @@ function ocx._uiInitialize()
     -- _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
 
     -- a hackish way to see if the scripts are running on a mac; only works if default paths haven't changed
-    ocx.hasImageAndButtonSupport = string.match(ShroudLuaPath, '.*Users.*%.config.*') ~= nil
+    if string.match(ShroudLuaPath, '.*Users.*%.config.*') == nil then
+        ocx.hasImageAndButtonSupport = true
+    end
 
     --load all of the window state from disk
     local windowState = ocx._loadWindowState()

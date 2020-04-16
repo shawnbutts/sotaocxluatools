@@ -88,7 +88,7 @@ ocx.dps = {
                 end
                 if ocx.dps.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
                 if ShroudButton(x+(205*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
-                    ocx.dpsSlidingWindowS = 1800
+                    ocx.dps.dpsSlidingWindowS = 1800
                     ocx.dps.calculateDps()
                 end
                 if ocx.dps.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end

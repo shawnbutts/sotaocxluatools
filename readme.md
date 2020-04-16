@@ -7,17 +7,10 @@
 
 ## Changelog
 
-### 1.3.1 - 8 Apr 2020
-  * OCX Tools support for Mac (the operating system, not the player) :)
-    * X xp
-    * timer (no mac support at this time)
-    * M resist
-    * L loot (with '[' and ']' for prev/next tab)
-    * P dps
-    * D daily
-    * S attack stats
-    * T attack details (with '[' and ']' for prev/next attacker)
-    * A about
+### 1.3.2 - TBD
+  * DPS - now with PETS!
+  * enlarge text area for daily stats
+  * bugfix for 30m DPS not working
 
 ## Next Up
   * Healing stats on the Stats window (total amount healed this session), maybe also max heal
@@ -48,6 +41,18 @@
     * same - can't access how much gold you have
 
 ## Previous Changelogs
+
+### 1.3.1 - 8 Apr 2020
+  * OCX Tools support for Mac (the operating system, not the player) :)
+    * X xp
+    * timer (no mac support at this time)
+    * M resist
+    * L loot (with '[' and ']' for prev/next tab)
+    * P dps
+    * D daily
+    * S attack stats
+    * T attack details (with '[' and ']' for prev/next attacker)
+    * A about
 
 ### 1.3.0 - 28 Mar 2020
   * ui cleanup
