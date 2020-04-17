@@ -16,6 +16,8 @@ ocx.attackstats = {
     WINDOW_NAME = 'attack_stats',
 
     lastAttackRowCount = 0,
+    totalHeal = 0,
+    playerMaxHeal = 0,
 
     _defaultAttackVal =
         'Attacks\t\t0\n' ..
@@ -49,6 +51,8 @@ ocx.attackstats = {
         ocx.attackstats._tblPlayerAttackStats = {}
         ocx.attackstats.buildDisplayString({'0','0','0','0','0','0','0'})
         ocx.attackstats.lastAttackRowCount = 0
+        ocx.attackstats.totalHeal = 0
+        ocx.attackstats.playerMaxHeal = 0
     end,
 
     --optimization: only call getCoords when something with size/position actually changes
@@ -161,6 +165,33 @@ ocx.attackstats = {
     
     end,
 
+    parseHeal = function(msg)
+        local healee = string.match(msg, '(.*) is healed for .*')
+
+        local healer = healee
+        if string.find(msg, 'of health by') ~= nil then
+            healer = string.match(msg, '.* of health by (.*).')
+        else
+            healer = ocx.playerName
+        end
+
+        local amount = tonumber(ocx.findLastNumber(msg))
+
+        -- print(string.format('%s, %s, %d', healee, healer, amount))
+
+        if healer == ocx.playerName then
+            if amount > ocx.attackstats.playerMaxHeal then
+                ocx.attackstats.playerMaxHeal = amount
+            end
+            ocx.attackstats.totalHeal = ocx.attackstats.totalHeal + amount
+
+            -- print(string.format('totalHeal: %d', ocx.attackstats.totalHeal))
+
+            --cause a recalc
+            ocx.attackstats.lastAttackRowCount = -1
+        end        
+    end,
+
     recalculate = function(playerName)
         if #ocx.tblAttacks > ocx.attackstats.lastAttackRowCount then
             -- print('calculatingPlayerAttackStats for ' .. playerName)     
@@ -206,8 +237,8 @@ ocx.attackstats = {
                 ocx.addCommasToNumber(totalDamage),
                 averageDamage,
                 critPercentage,
-                0, -- TODO: total heal
-                0 -- TODO: max heal
+                ocx.addCommasToNumber(ocx.attackstats.totalHeal),
+                ocx.addCommasToNumber(ocx.attackstats.playerMaxHeal)
             }
     
             --rebuild the UI string

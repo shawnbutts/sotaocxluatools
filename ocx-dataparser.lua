@@ -114,6 +114,9 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
     
         elseif string.match(msg, 'and hits') ~= nil then
             ocx.parseAttackLogEntry(msg)
+
+        elseif string.find(msg, 'is healed for') ~= nil then
+            ocx.attackstats.parseHeal(msg)
         end    
 
     elseif player == ocx.playerName and msg:sub(1,1) == '!' then

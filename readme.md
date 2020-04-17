@@ -9,6 +9,7 @@
 
 ### 1.3.2 - TBD
   * DPS - now with PETS!
+  * Healing stats on the attack stats window
   * enlarge text area for daily stats
   * bugfix for 30m DPS not working
 
@@ -24,14 +25,11 @@
 
 ## Requested Features
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
-  * pet damage to DPS window
   * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
   * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
   * crafting stats: # or % of exceptionals/failures
-  * healing stats:
-    * <playerName> is healed for <amount> points of health[ by <healerName>].
   * option to do more near realtime reporting for dps and attack stats
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
