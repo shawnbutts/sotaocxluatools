@@ -7,16 +7,20 @@
 
 ## Changelog
 
-### 1.3.2 - TBD
+### 1.3.3 - 8 Aug 2020
+  * Fix for the magic resist stats
+  * Fix where sometimes adding a comma to a number resulted in a null exception
+  * Fix for xp calculation sometimes causing an exception
+  * Fix if over 1,000 gold was picked up in a single loot it wouldn't properly count the value in your daily gold stats
+
+### 1.3.2 - 18 Apr 2020
   * DPS - now with PETS!
   * Healing stats on the attack stats window
   * enlarge text area for daily stats
   * bugfix for 30m DPS not working
 
 ## Next Up
-  * Healing stats on the Stats window (total amount healed this session), maybe also max heal
   * first stab at grouped stats for mining (tier 2 metal percentage: tin, nickel, tungsten), possibly also for cotton harvesting (beetles), meticulous chance counts/percentages?
-  * look into pet
 
 ## Known Issues
   * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).

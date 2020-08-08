@@ -38,30 +38,11 @@ ocx.resist = {
         local imgSize = 24*ocx.uiScale
         local fieldWidth = 150*ocx.uiScale
         local smallerFontsize = 10*ocx.uiScale
-        local fontsize = 12*ocx.uiScale
-
-        --TODO: this would be better using monospace
-        local tabs
-        if ocx.uiScale == 1 then
-            tabs = '\t'
-        else
-            tabs = '\t\t'
-        end
+        local fontsize = 10*ocx.uiScale
     
         --display the magic resist values to the right (mR = magicResist x,y offset to easily move everything as a group)
         local mrX = x
         local mrY = y
-    
-        --TODO: don't do this on the ui thread
-        local earthResistanceEffective = ocx.round(ShroudGetStatValueByNumber(331) + ShroudGetStatValueByNumber(159) / 2, 2)
-        local airResistanceEffective = ocx.round(ShroudGetStatValueByNumber(332) + ShroudGetStatValueByNumber(160) / 2, 2)
-        local fireResistanceEffective = ocx.round(ShroudGetStatValueByNumber(329) + ShroudGetStatValueByNumber(157) / 2, 2)
-        local waterResistanceEffective = ocx.round(ShroudGetStatValueByNumber(330) + ShroudGetStatValueByNumber(158) / 2, 2)
-        local sunResistanceEffective = ocx.round(ShroudGetStatValueByNumber(333) + ShroudGetStatValueByNumber(161) / 2, 2)
-        local moonResistanceEffective = ocx.round(ShroudGetStatValueByNumber(334) + ShroudGetStatValueByNumber(162) / 2, 2)
-        local lifeResistanceEffective = ocx.round(ShroudGetStatValueByNumber(327) + ShroudGetStatValueByNumber(155) / 2, 2)
-        local deathResistanceEffective = ocx.round(ShroudGetStatValueByNumber(328) + ShroudGetStatValueByNumber(156) / 2, 2)
-        local chaosResistanceEffective = ocx.round(ShroudGetStatValueByNumber(335) + ShroudGetStatValueByNumber(163) / 2, 2)
 
         if ocx.hasImageAndButtonSupport then
             ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
@@ -72,44 +53,88 @@ ocx.resist = {
             end
         end
 
-        ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+5, w, rowheight1, string.format('<size=%d><color=yellow><b>Magic Resist</b></color></size>', fontsize))
-        ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+rowheight1, w, rowheight1, string.format('<size=%d>Effective\tBase</size>', smallerFontsize))
+        local title = ocx.toMonospace(ocx.fitToWidth('== Resist ==', 12, ocx.FTW_CENTER))
+        ShroudGUILabel(mrX+(10*ocx.uiScale), mrY+5, w, rowheight1, string.format('<size=%d><color=#1ac6ff>%s</color></size>', fontsize, title))
+
+        local earth = 
+            (ocx.round(ShroudGetStatValueByNumber(159),1) / 2) +
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(331),2)
+
+        local air =
+            (ocx.round(ShroudGetStatValueByNumber(160),1) / 2) +
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(332),2)
+
+        local fire = 
+            (ocx.round(ShroudGetStatValueByNumber(157),1) / 2) +
+            ocx.round(ShroudGetStatValueByNumber(336),2) +
+            ocx.round(ShroudGetStatValueByNumber(329),2)
+
+        local water = 
+            (ocx.round(ShroudGetStatValueByNumber(158),1) / 2) +
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(330),2)
+
+        local sun = 
+            (ocx.round(ShroudGetStatValueByNumber(161),1)/2) + 
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(333),2)
+
+        local moon = 
+            (ocx.round(ShroudGetStatValueByNumber(162),1) / 2) + 
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(334),2)
+
+        local life = 
+            (ocx.round(ShroudGetStatValueByNumber(155),1) / 2) + 
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(327),2)
+
+        local death = 
+            (ocx.round(ShroudGetStatValueByNumber(156),1) / 2) + 
+            ocx.round(ShroudGetStatValueByNumber(336),2) + 
+            ocx.round(ShroudGetStatValueByNumber(328),2)
+
+        local chaos = 
+            (ocx.round(ShroudGetStatValueByNumber(163),1) / 2) + 
+            ocx.round(ShroudGetStatValueByNumber(335),2)
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale), imgSize, imgSize, textureIds['ocx_earth'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, earthResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(331))))
+            string.format('<size=%d>%s</size>', fontsize, earth))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*1), imgSize, imgSize, textureIds['ocx_air'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*1), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, airResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(332))))
+            string.format('<size=%d>%s</size>', fontsize, air))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*2), imgSize, imgSize, textureIds['ocx_fire'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*2), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, fireResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(329))))
+            string.format('<size=%d>%s</size>', fontsize, fire))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*3), imgSize, imgSize, textureIds['ocx_water'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*3), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, waterResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(330))))
+            string.format('<size=%d>%s</size>', fontsize, water))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*4), imgSize, imgSize, textureIds['ocx_sun'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*4), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, sunResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(333))))
+            string.format('<size=%d>%s</size>', fontsize, sun))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*5), imgSize, imgSize, textureIds['ocx_moon'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*5), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, moonResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(334))))
+            string.format('<size=%d>%s</size>', fontsize, moon))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*6), imgSize, imgSize, textureIds['ocx_life'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*6), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, lifeResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(327))))
+            string.format('<size=%d>%s</size>', fontsize, life))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*7), imgSize, imgSize, textureIds['ocx_death'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*7), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, deathResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(328))))
+            string.format('<size=%d>%s</size>', fontsize, death))
 
         ShroudDrawTexture(mrX+5, mrY+(35*ocx.uiScale)+(rowheight3*8), imgSize, imgSize, textureIds['ocx_chaos'], ScaleToFit)
         ShroudGUILabel(mrX+(36*ocx.uiScale), mrY+(36*ocx.uiScale)+(rowheight3*8), fieldWidth, 8*rowheight2, 
-            string.format('<size=%d>%s%s%s</size>', fontsize, chaosResistanceEffective, tabs, ocx.round(ShroudGetStatValueByNumber(335))))
+            string.format('<size=%d>%s</size>', fontsize, chaos))
     
         if ShroudButton(x+w-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
             ocx.resist.windowMoving = not ocx.resist.windowMoving

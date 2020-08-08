@@ -638,7 +638,6 @@ ocx.loot = {
             end
         end
 
-        -- TODO: put back to begin process grouping
         if stimeDiff > 250 then
             ocx.pcall('processGroup', ocx.loot.processGroup, null)
         end
@@ -780,11 +779,22 @@ ocx.loot = {
         end
 
         -- -- TODO: process
+        -- is it an ore node? if so, which type? maybe it's a cotton bush
+
         -- for i=1, #ocx.loot.groupedItems do
         --     print(string.format('item: %s, qty: %d', ocx.loot.groupedItems[i][2], ocx.loot.groupedItems[i][3]))
         -- end
         -- print('====================')
 
         ocx.loot.groupedItems = {}
+    end,
+
+    _isIronOreNode = function()
+        -- contains at least an "Iron Ore"
+        -- and must contain nothing else except for:
+          -- Crown of the Obsidian
+          -- Tungsten
+          -- Granite Block
+
     end
 }

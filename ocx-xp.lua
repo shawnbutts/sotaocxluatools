@@ -211,23 +211,33 @@ ocx.xp = {
 
         if file ~= nil then
             for line in file:lines() do
-                local timestamp
-                local xp
-                local pxp
-                local numPipes = select(2, line:gsub('|', ""))
+                -- local timestamp
+                -- local xp
+                -- local pxp
+                -- local numPipes = select(2, line:gsub('|', ""))
 
-                if numPipes == 1 then
-                    timestamp, xp = string.match(line, '(.*)|(.*)')
-                    pxp = pxpNow
-                else
-                    timestamp, xp, pxp = string.match(line, '(.*)|(.*)|(.*)')
-                end
+                -- if numPipes == 1 then
+                --     timestamp, xp = string.match(line, '(.*)|(.*)')
+                --     pxp = pxpNow
+                -- else
+                    ocx.pcall('loadXp', ocx.xp._readXpLine, null, line)
+                    -- timestamp, xp, pxp = string.match(line, '(.*)|(.*)|(.*)')
+                -- end
 
-                table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
-                table.insert(ocx.xp.pxpTable, {tonumber(timestamp), tonumber(pxp)})
+                -- table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
+                -- table.insert(ocx.xp.pxpTable, {tonumber(timestamp), tonumber(pxp)})
             end
             file:close()
         end
+    end,
+
+    _readXpLine = function(line)
+        local timestamp
+        local xp
+        local pxp        
+        timestamp, xp, pxp = string.match(line, '(.*)|(.*)|(.*)')
+        table.insert(ocx.xp.xpTable, {tonumber(timestamp), tonumber(xp)})
+        table.insert(ocx.xp.pxpTable, {tonumber(timestamp), tonumber(pxp)})
     end,
 
     --performance enhancement: don't save; just set a dirty bit and save periodically

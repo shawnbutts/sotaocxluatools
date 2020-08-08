@@ -41,7 +41,12 @@ end
 function ocx.addCommasToNumber(n)
     if n == nil then return 'nil' end
     local left,num,right = string.match(n,'^([^%d]*%d)(%d*)(.-)$')
-    return left..(num:reverse():gsub('(%d%d%d)','%1,'):reverse())..right
+    if left == nil or num == nil or right == nil then
+        print('addCommasToNumber, got nil from: >>>' .. n .. '<<<')
+        return tostring(n)
+    else
+        return left..(num:reverse():gsub('(%d%d%d)','%1,'):reverse())..right
+    end
 end
 
 --[[
@@ -66,6 +71,10 @@ end
 ]]
 function ocx.findLastNumber(str)
     local array = {}
+    
+    -- strip out any commas first
+    str = string.gsub(str,",","")
+
     for i in string.gmatch(str, "%d+") do
       table.insert(array, i)
     end
