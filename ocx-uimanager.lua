@@ -18,7 +18,7 @@ function ocx._uiInitialize()
     if ocx.playerName == nil then return end
 
     --print('scene name: ' .. ShroudGetCurrentSceneName())
-    --ocx.pcall('ocx._displayInventory', ocx._displayInventory, null)
+    -- ocx.pcall('ocx._displayInventory', ocx._displayInventory, null)
 
     --load all of the images
     _textureIds['ocx_black'] = ShroudLoadTexture('ocx/images/ocx_black.png')
@@ -84,7 +84,7 @@ function ocx._uiInitialize()
             local x, y, w, h = ocx.resist.getCoords()
             ocx.resist.X, ocx.resist.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.resist.windowShowing, ocx.resist.WINDOW_NAME)
         end
-    end 
+    end
 
     if windowState[ocx.attackstats.WINDOW_NAME] ~= nil then
         ocx.attackstats.X = windowState[ocx.attackstats.WINDOW_NAME][1]
@@ -97,7 +97,7 @@ function ocx._uiInitialize()
             ocx.attackstats.X, ocx.attackstats.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
             -- print('initial onscreen check: x: ' .. ocx.attackstats.X .. ', y: ' .. ocx.attackstats.Y)
         end
-    end     
+    end
 
     if windowState[ocx.loot.WINDOW_NAME] ~= nil then
         ocx.loot.X = windowState[ocx.loot.WINDOW_NAME][1]
@@ -108,7 +108,18 @@ function ocx._uiInitialize()
             local x, y, w, h = ocx.loot.getCoords()
             ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
         end
-    end   
+    end
+
+    if windowState[ocx.harvest.WINDOW_NAME] ~= nil then
+        ocx.harvest.X = windowState[ocx.harvest.WINDOW_NAME][1]
+        ocx.harvest.Y = windowState[ocx.harvest.WINDOW_NAME][2]
+        ocx.harvest.windowShowing = windowState[ocx.harvest.WINDOW_NAME][3]
+
+        if ocx.harvest.windowShowing then
+            local x, y, w, h = ocx.harvest.getCoords()
+            ocx.harvest.X, ocx.harvest.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.harvest.windowShowing, ocx.harvest.WINDOW_NAME)
+        end
+    end
 
     if windowState[ocx.dps.WINDOW_NAME] ~= nil then
         ocx.dps.X = windowState[ocx.dps.WINDOW_NAME][1]
@@ -190,6 +201,7 @@ function ShroudOnGUI()
     if ocx.timer.timer2.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer2) end
     if ocx.timer.timer3.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer3) end
     if ocx.about.windowShowing then ocx.about.displayWindow(_textureIds) end
+    if ocx.harvest.windowShowing then ocx.harvest.displayWindow(_textureIds) end
 end
 
 function ocx.leftArrowClick()
@@ -291,12 +303,12 @@ function ocx._ensureWindowOnScreen(x, y, width, height, showing, name) -- , wher
     return x, y
 end
 
--- function ocx._displayInventory()
---     local inventory = ShroudGetInventory()
---     for _, item in ipairs(inventory) do
---         local name, durability, primaryDurability, maxDurability, weight, quantity, value = item
---         print(string.format(
---             "%s, %d, %d, %d, %d, %d, %d",
---             name, durability, primaryDurability, maxDurability, weight, quantity, value))
---     end
--- end
+function ocx._displayInventory()
+    local inventory = ShroudGetInventory()
+    for _, item in ipairs(inventory) do
+        local name, durability, primaryDurability, maxDurability, weight, quantity, value = item
+        print(string.format(
+            "%s, %d, %d, %d, %d, %d, %d",
+            name, durability, primaryDurability, maxDurability, weight, quantity, value))
+    end
+end

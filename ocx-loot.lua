@@ -19,6 +19,7 @@ ocx.Q['dps'] = {}
 
 --the 'loot' queue commands
 ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'
+ocx.COMMAND_HARVEST_RESET = 'COMMAND_HARVEST_RESET'
 ocx.COMMAND_LOOT_CHANGE_TAB_LEFT = 'COMMAND_LOOT_CHANGE_TAB_LEFT'
 ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT = 'COMMAND_LOOT_CHANGE_TAB_RIGHT'
 ocx.COMMAND_PARSE_LOG = 'COMMAND_PARSE_LOG'
@@ -48,6 +49,8 @@ function ocx.processQ()
 
             if command == ocx.COMMAND_LOOT_RESET then
                 ocx.loot.reset()
+            elseif command == ocx.COMMAND_HARVEST_RESET then
+                ocx.harvest.reset()
             elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_LEFT then
                 ocx.loot.changeTab('left')
             elseif command == ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT then
@@ -191,7 +194,6 @@ ocx.loot = {
         ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.loot.lootData.lastReset))
         ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>______________________________________</size>', fontsizeRegular))
         ShroudGUILabel(x+10, y+rowHeight*4, w-25, height-75, string.format('<size=%d>%s</size>', fontsizeRegular, ocx.loot.lootData.displayVal))
-
     end,
 
     -- DATA - PUBLIC --
@@ -207,7 +209,7 @@ ocx.loot = {
         --one time calculation of the title
         ocx.loot.lootData.title = ocx.toMonospace(ocx.fitToWidth('== Loot ==', 16, ocx.FTW_CENTER))
 
-        ocx.loot.load()
+        ocx.loot.load()       
     end,
 
     load = function()
@@ -619,7 +621,7 @@ ocx.loot = {
             local e, _ = string.find(message, ' x'..quantity, nil, true)
             item = string.sub(message, b+1, e-1)
         end
-    
+
         -- print('got loot. ITEM: \'' .. item .. '\', QTY: ' .. tostring(quantity))
     
         --loop each tab
@@ -778,23 +780,8 @@ ocx.loot = {
             return 
         end
 
-        -- -- TODO: process
-        -- is it an ore node? if so, which type? maybe it's a cotton bush
-
-        -- for i=1, #ocx.loot.groupedItems do
-        --     print(string.format('item: %s, qty: %d', ocx.loot.groupedItems[i][2], ocx.loot.groupedItems[i][3]))
-        -- end
-        -- print('====================')
+        ocx.harvest.processGroup(ocx.loot.groupedItems)
 
         ocx.loot.groupedItems = {}
-    end,
-
-    _isIronOreNode = function()
-        -- contains at least an "Iron Ore"
-        -- and must contain nothing else except for:
-          -- Crown of the Obsidian
-          -- Tungsten
-          -- Granite Block
-
     end
 }

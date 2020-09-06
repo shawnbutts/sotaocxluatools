@@ -72,8 +72,9 @@ end
 function ocx.findLastNumber(str)
     local array = {}
     
-    -- strip out any commas first
+    -- strip out any commasor periods first
     str = string.gsub(str,",","")
+    str = string.gsub(str, "%.", "")
 
     for i in string.gmatch(str, "%d+") do
       table.insert(array, i)

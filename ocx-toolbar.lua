@@ -14,9 +14,10 @@ ocx.toolbar = {
     WINDOW_NAME = 'toolbar',
 
     displayWindow = function(textureIds)
-        local x = ocx.toolbar.X or 200
+        local x =  ocx.toolbar.X or 200
         local y = ocx.toolbar.Y or 10
-        local tWidth = 465 * ocx.uiScale
+        -- local tWidth = 465 * ocx.uiScale
+        local tWidth = 520 * ocx.uiScale
         local tHeight = 61 * ocx.uiScale
         local fontsize = 10 * ocx.uiScale
         local fontsize2 = 12 * ocx.uiScale
@@ -102,6 +103,10 @@ ocx.toolbar = {
             ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
         end
 
+        if ShroudButton(x+(439*ocx.uiScale), y+7, btnDim, btnDim, textureIds['ocx_black'], string.format('<size=%d>Harvest\nStats</size>', fontsize), '') == true then
+            ocx.harvest.windowShowing = not ocx.harvest.windowShowing
+        end
+
         if ShroudButton(x+(tWidth-25), y+7, 20, 20, textureIds['ocx_black'], '*', '') == true then
             ocx.toolbar.windowMoving = not ocx.toolbar.windowMoving
 
@@ -127,6 +132,7 @@ ocx.toolbar = {
     
         local x = ocx.toolbar.X or 200
         local y = ocx.toolbar.Y or 10
-        ocx._ensureWindowOnScreen(x, y, 465, 61, ocx.toolbar.windowShowing, ocx.toolbar.WINDOW_NAME)
+        -- ocx._ensureWindowOnScreen(x, y, 465, 61, ocx.toolbar.windowShowing, ocx.toolbar.WINDOW_NAME)
+        ocx._ensureWindowOnScreen(x, y, 520*ocx.uiScale, 61, ocx.toolbar.windowShowing, ocx.toolbar.WINDOW_NAME)
     end
 }

@@ -25,6 +25,7 @@ local _attackDetailToggleSent = false
 local _attackDetailPrevSent = false
 local _attackDetailNextSent = false
 local _aboutToggleSent = false
+local _harvestToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -53,6 +54,7 @@ function ocx._dataManagerInitialize()
 
     ocx.xp.loadXp()
     ocx.loot.init()
+    ocx.harvest.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
     ocx.pcall('loadAbout', ocx.about.init, null)
     ocx.xp.init()
@@ -218,6 +220,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
             ocx.daily.reload()
             ocx.xp.reload()
             ocx.timer.reload()
+            ocx.harvest.redraw()
 
             --save it in the config file
             ocx.config['uiScale'] = ocx.uiScale
@@ -357,6 +360,20 @@ function ShroudOnUpdate()
         ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X or 0, ocx.attackstats.Y or 0, ocx.attackstats.windowShowing)
     end
 
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("H") and not _harvestToggleSent then
+        _harvestToggleSent = true
+        ocx.harvest.windowShowing = not ocx.harvest.windowShowing
+        if ocx.harvest.windowShowing then
+            ocx.currentWindow = ocx.harvest
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.harvest.getCoords()
+        ocx.harvest.X, ocx.harvest.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.harvest.windowShowing, ocx.harvest.WINDOW_NAME)
+        ocx._saveWindowState(ocx.harvest.WINDOW_NAME, ocx.harvest.X or 0, ocx.harvest.Y or 0, ocx.harvest.windowShowing)
+    end
+
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("T") and not _attackDetailToggleSent then
         _attackDetailToggleSent = true
         ocx.attackdetails.windowShowing = not ocx.attackdetails.windowShowing
@@ -424,7 +441,7 @@ function ShroudOnUpdate()
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
         ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
         or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("A") 
-        or ShroudGetOnKeyUp("LeftBracket") or ShroudGetOnKeyUp("RightBracket") then
+        or ShroudGetOnKeyUp("H") or ShroudGetOnKeyUp("LeftBracket") or ShroudGetOnKeyUp("RightBracket") then
         _uiToggleLootSent = false
         _uiShowToolbarToggleSent = false
         _xpToggleSent = false
@@ -436,6 +453,7 @@ function ShroudOnUpdate()
         _attackDetailPrevSent = false
         _attackDetailNextSent = false
         _aboutToggleSent = false
+        _harvestToggleSent = false
     end
 
     ocx.processQ()

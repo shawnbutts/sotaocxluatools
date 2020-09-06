@@ -7,6 +7,10 @@
 
 ## Changelog
 
+### 1.3.5 - 7 Sep 2020
+  * Fix for over 1.000 gold for those who use periods instead of commas as numeric dividers
+  * New window: Harvest (ctrl-shift-H)
+
 ### 1.3.3 - 8 Aug 2020
   * Fix for the magic resist stats
   * Fix where sometimes adding a comma to a number resulted in a null exception
