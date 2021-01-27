@@ -7,7 +7,10 @@
 
 ## Changelog
 
-### 1.3.5 - 7 Sep 2020
+### 1.3.6 - 26 Jan 2021
+  * Harvest window fix for tin/nickel percentages
+  
+### 1.3.5 - 10 Jan 2021
   * Fix for over 1.000 gold for those who use periods instead of commas as numeric dividers
   * New window: Harvest (ctrl-shift-H)
 
@@ -23,13 +26,11 @@
   * enlarge text area for daily stats
   * bugfix for 30m DPS not working
 
-## Next Up
-  * first stab at grouped stats for mining (tier 2 metal percentage: tin, nickel, tungsten), possibly also for cotton harvesting (beetles), meticulous chance counts/percentages?
-
 ## Known Issues
   * When playing in a party, the loot tracker isn't accurate for items that you must roll for. The logs only show that you won, but they don't say how many you won (for example, you might receive some corpse wax. All the logs show is that you won corpse wax. It might be 1, 2, 3, etc. I have no way of knowing).
   * If you play across the day boundary, it doesn't reset the daily loot. You must log out and back in.
   * If you exit to menu and come back as a different player, it doesn't pick up the new player's name and continues tracking stats as the old player. You must log out and back in.
+  * Sometimes after harvesting, no logs with show up, and thus the items don't get tracked. The only fix i've found is to relog.
 
 ## Requested Features
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)

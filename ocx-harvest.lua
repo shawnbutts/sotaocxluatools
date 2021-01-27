@@ -224,19 +224,19 @@ ocx.harvest = {
         if ocx.harvest._processLootGroup(groupedItems, {
             ['Crown of the Obsidian'] = true,
             ['Granite Block'] = true, 
-            ['Tungsten'] = true,
-            ['Nickel'] = true,
+            ['Tungsten Ore'] = true,
+            ['Nickel Ore'] = true,
             ['Iron Ore'] = true
-        }, 'Iron Ore', 'Iron', 'Nickel', 'Nickel', ocx.harvest.ironOreData) then
+        }, 'Iron Ore', 'Iron', 'Nickel Ore', 'Nickel', ocx.harvest.ironOreData) then
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
             ['Crown of the Obsidian'] = true,
             ['Granite Block'] = true, 
-            ['Tungsten'] = true,
-            ['Tin'] = true,
+            ['Tungsten Ore'] = true,
+            ['Tin Ore'] = true,
             ['Copper Ore'] = true
-        }, 'Copper Ore', 'Copper', 'Tin', 'Tin', ocx.harvest.copperOreData) then
+        }, 'Copper Ore', 'Copper', 'Tin Ore', 'Tin', ocx.harvest.copperOreData) then
             ocx.harvest.save()
         
         elseif ocx.harvest._processLootGroup(groupedItems, {
@@ -276,6 +276,10 @@ ocx.harvest = {
             elseif item == specialThing then
                 specialCount = specialCount + 1
             end
+        end
+
+        if thingCount == 0 then
+            isThing = false
         end
 
         if isThing then
