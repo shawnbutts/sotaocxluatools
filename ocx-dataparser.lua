@@ -26,6 +26,7 @@ local _attackDetailPrevSent = false
 local _attackDetailNextSent = false
 local _aboutToggleSent = false
 local _harvestToggleSent = false
+local _killToggleSent = false
 ocx.dataManagerInitialized = false
 
 --hold various configuration properties
@@ -54,6 +55,7 @@ function ocx._dataManagerInitialize()
 
     ocx.xp.loadXp()
     ocx.loot.init()
+    ocx.kills.init()
     ocx.harvest.init()
     ocx.pcall('dailyInit', ocx.daily.init, null)
     ocx.pcall('loadAbout', ocx.about.init, null)
@@ -221,6 +223,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
             ocx.xp.reload()
             ocx.timer.reload()
             ocx.harvest.redraw()
+            ocx.kills.redraw()
 
             --save it in the config file
             ocx.config['uiScale'] = ocx.uiScale
@@ -288,6 +291,20 @@ function ShroudOnUpdate()
         local x, y, w, h = ocx.loot.getCoords()
         ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
         ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X or 0, ocx.loot.Y or 0, ocx.loot.windowShowing)
+    end
+
+    if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("K") and not _killToggleSent then
+        _killToggleSent =  true
+        ocx.kills.windowShowing = not ocx.kills.windowShowing
+        if ocx.kills.windowShowing then
+            ocx.currentWindow = ocx.kills
+        else
+            ocx.currentWindow = nil
+        end
+
+        local x, y, w, h = ocx.kills.getCoords()
+        ocx.kills.X, ocx.kills.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.kills.windowShowing, ocx.kills.WINDOW_NAME)
+        ocx._saveWindowState(ocx.kills.WINDOW_NAME, ocx.kills.X or 0, ocx.kills.Y or 0, ocx.kills.windowShowing)
     end
 
     if ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("X") and not _xpToggleSent then
@@ -439,7 +456,7 @@ function ShroudOnUpdate()
     end
 
     if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") or 
-        ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
+        ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("K") or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("M") or ShroudGetOnKeyUp("D") 
         or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("A") 
         or ShroudGetOnKeyUp("H") or ShroudGetOnKeyUp("LeftBracket") or ShroudGetOnKeyUp("RightBracket") then
         _uiToggleLootSent = false
@@ -454,6 +471,7 @@ function ShroudOnUpdate()
         _attackDetailNextSent = false
         _aboutToggleSent = false
         _harvestToggleSent = false
+        _killToggleSent = false
     end
 
     ocx.processQ()
@@ -610,9 +628,10 @@ function ocx._parseKillLogEntry(message)
 
     local killerName = string.sub(message, b, e)
 
-    --if the killer is the player, store in the daily stats
+    --if the killer is the player, store in the daily stats and kill window
     if killerName == ocx.playerName then
         ocx.daily.incrementKillCount()
+        ocx.kills.addKill(victimName)
     end
 end
 

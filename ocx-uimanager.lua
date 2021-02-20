@@ -110,6 +110,17 @@ function ocx._uiInitialize()
         end
     end
 
+    if windowState[ocx.kills.WINDOW_NAME] ~= nil then
+        ocx.kills.X = windowState[ocx.kills.WINDOW_NAME][1]
+        ocx.kills.Y = windowState[ocx.kills.WINDOW_NAME][2]
+        ocx.kills.windowShowing = windowState[ocx.kills.WINDOW_NAME][3]
+
+        if ocx.kills.windowShowing then
+            local x, y, w, h = ocx.kills.getCoords()
+            ocx.kills.X, ocx.kills.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.kills.windowShowing, ocx.kills.WINDOW_NAME)
+        end
+    end
+
     if windowState[ocx.harvest.WINDOW_NAME] ~= nil then
         ocx.harvest.X = windowState[ocx.harvest.WINDOW_NAME][1]
         ocx.harvest.Y = windowState[ocx.harvest.WINDOW_NAME][2]
@@ -195,6 +206,7 @@ function ShroudOnGUI()
     if ocx.resist.windowShowing then ocx.resist.displayWindow(_textureIds) end
     if ocx.attackstats.windowShowing then ocx.attackstats.displayWindow(_textureIds) end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
+    if ocx.kills.windowShowing then ocx.kills.displayWindow(_textureIds) end
     if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end
     if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
     if ocx.timer.timer1.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer1) end

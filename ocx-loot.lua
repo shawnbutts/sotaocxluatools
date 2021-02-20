@@ -16,14 +16,17 @@ ocx.Q = {}
 ocx.Q['loot'] = {}
 ocx.Q['msg'] = {}
 ocx.Q['dps'] = {}
+ocx.Q['kills'] = {}
 
---the 'loot' queue commands
+--the queue commands
 ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'
 ocx.COMMAND_HARVEST_RESET = 'COMMAND_HARVEST_RESET'
 ocx.COMMAND_LOOT_CHANGE_TAB_LEFT = 'COMMAND_LOOT_CHANGE_TAB_LEFT'
 ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT = 'COMMAND_LOOT_CHANGE_TAB_RIGHT'
 ocx.COMMAND_PARSE_LOG = 'COMMAND_PARSE_LOG'
 ocx.COMMAND_CAL_DPS_VAL = 'COMMAND_CAL_DPS_VAL';
+ocx.COMMAND_KILLS_REDRAW = 'COMMAND_KILLS_REDRAW';
+ocx.COMMAND_KILLS_RESET = 'COMMAND_KILLS_RESET';
 
 --[[
     @param q the queue name to use (such as 'loot')
@@ -59,6 +62,10 @@ function ocx.processQ()
                 ocx.parseFullMessage(ocx.Q[q][1][2], ocx.Q[q][1][3], ocx.Q[q][1][4], ocx.Q[q][1][5])
             elseif command == ocx.COMMAND_CAL_DPS_VAL then
                 ocx.dps.buildFormattedDpsVal()
+            elseif command == ocx.COMMAND_KILLS_RESET then
+                ocx.kills.reset()
+            elseif command == ocx.COMMAND_KILLS_REDRAW then
+                ocx.kills.redraw()
             end
 
             table.remove(ocx.Q[q], 1)
