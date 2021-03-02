@@ -196,6 +196,9 @@ ocx.kills = {
         local count = 0
         local currentPage = 0
         local t = { }
+        local fontsizeRegular = ocx.kills.fontsizeRegular * ocx.uiScale
+        local fontsizeMono = ocx.kills.fontsizeMono * ocx.uiScale   
+
         -- print('displaying page: ' .. ocx.kills.uiData.page)
         for k, v in ocx.kills.pairsByKeys(ocx.kills.uiData.kills) do
             if count % 20 == 0 then
@@ -205,7 +208,14 @@ ocx.kills = {
             -- print('page: ' .. currentPage)
 
             if currentPage == ocx.kills.uiData.page then
-                t[#t+1] = k .. ' | ' .. v -- TODO:  make pretty
+                local killName = ocx.truncateWithElipsis(k, 26)
+                local killCount = tonumber(v)
+                t[#t+1] = string.format("<size=%d>%s</size><size=%d>%s</size>",
+                    fontsizeMono,
+                    ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(killCount), 5, ocx.FTW_RIGHT_JUSTIFY) .. '  '),
+                    fontsizeRegular,
+                    killName
+                )
             end
         end
 

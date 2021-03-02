@@ -7,6 +7,9 @@
 
 ## Changelog
 
+### 1.3.7 - 2 Mar 2021
+  * New Window: Kills (ctrl-shift-K)
+  
 ### 1.3.6 - 26 Jan 2021
   * Harvest window fix for tin/nickel percentages
   
