@@ -17,6 +17,7 @@ ocx.Q['loot'] = {}
 ocx.Q['msg'] = {}
 ocx.Q['dps'] = {}
 ocx.Q['kills'] = {}
+ocx.Q['harvest'] = {}
 
 --the queue commands
 ocx.COMMAND_LOOT_RESET = 'COMMAND_LOOT_RESET'

@@ -7,6 +7,12 @@
 
 ## Changelog
 
+### 1.3.8 - 20 Mar 2021
+  * bug fix: xp window opened via toolbar caused error
+  * bug fix: unable to reset harvest via reset button
+  * bug fix: harvest window didn't stay closed if closed via toolbar
+  * better error handling when loading kills window
+
 ### 1.3.7 - 2 Mar 2021
   * New Window: Kills (ctrl-shift-K)
   

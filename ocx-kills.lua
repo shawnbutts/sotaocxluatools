@@ -158,8 +158,7 @@ ocx.kills = {
                 local numKills
                 victimType, numKills = string.match(line, '(.*)|(.*)')
 
-                ocx.kills.uiData.kills[victimType] = numKills
-                ocx.kills.uiData.numTypes = ocx.kills.uiData.numTypes + 1
+                ocx.pcall('loadKills', ocx.kills.incrementKillCount, null, victimType, numKills)
             end
             file:close()
         end
@@ -169,6 +168,12 @@ ocx.kills = {
         -- for k, v in pairs(ocx.kills.uiData.kills) do
         --     print(string.format('%s %d', k, v))
         -- end        
+    end,
+
+    incrementKillCount = function(victimType, numKills)
+        -- print(string.format('incrementKillCount %s %d', victimType, numKills))
+        ocx.kills.uiData.kills[victimType] = numKills
+        ocx.kills.uiData.numTypes = ocx.kills.uiData.numTypes + 1
     end,
 
     save = function()

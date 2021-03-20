@@ -95,7 +95,8 @@ ocx.harvest = {
 
             --reset
             if ShroudButton(x+w-3-23, y+30, 23, 25, textureIds['ocx_black'], 'R', '') == true then
-                ocx.addToQ('harvest', ocx.COMMAND_HARVEST_RESET)
+                -- print('adding harvest reset to Q')
+                ocx.addToQ('dps', ocx.COMMAND_HARVEST_RESET)
             end
 
             --move window

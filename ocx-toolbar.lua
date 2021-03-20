@@ -32,7 +32,7 @@ ocx.toolbar = {
 
         if ShroudButton(x+(5*ocx.uiScale), y+7, btnDim, btnDim, textureIds['ocx_black'], string.format('<size=%d>XP</size>', fontsize2), '') then
             ocx.xp.windowShowing = not ocx.xp.windowShowing
-            if ocx.xp.windowShowing then ocx.xp.calculateAttenuation() end
+            if ocx.xp.windowShowing then ocx.xp.calculateXpDiff() end
             local x, y, width, height = ocx.xp.getCoords()
             ocx.xp.X, ocx.xp.Y = ocx._ensureWindowOnScreen(x, y, width, height, ocx.xp.windowShowing, ocx.xp.WINDOW_NAME)
             ocx._saveWindowState(ocx.xp.WINDOW_NAME, ocx.xp.X or 0, ocx.xp.Y or 0, ocx.xp.windowShowing)
@@ -109,6 +109,9 @@ ocx.toolbar = {
 
         if ShroudButton(x+(439*ocx.uiScale), y+7, btnDim, btnDim, textureIds['ocx_black'], string.format('<size=%d>Harvest\nStats</size>', fontsize), '') == true then
             ocx.harvest.windowShowing = not ocx.harvest.windowShowing
+            local x, y, w, h = ocx.harvest.getCoords()
+            ocx.harvest.X, ocx.harvest.Y = ocx._ensureWindowOnScreen(x, y, w, h, ocx.harvest.windowShowing, ocx.harvest.WINDOW_NAME)
+            ocx._saveWindowState(ocx.harvest.WINDOW_NAME, ocx.harvest.X or 0, ocx.harvest.Y or 0, ocx.harvest.windowShowing)
         end
 
         if ShroudButton(x+(492*ocx.uiScale), y+7, btnDim, btnDim, textureIds['ocx_black'], string.format('<size=%d>Kills</size>', fontsize), '') then
