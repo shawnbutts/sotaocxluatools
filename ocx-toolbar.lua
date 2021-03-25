@@ -97,6 +97,7 @@ ocx.toolbar = {
                 ocx.attackdetails._currentAttackerIdx = 1
                 ocx.attackdetails._aggregateDamagePlayerName = ocx._getPlayerName(ShroudGetPlayerName())
                 ocx.attackdetails.calculateAttackDetails()
+                ocx.currentWindow = ocx.attackdetails
             end
         end
 

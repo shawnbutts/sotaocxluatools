@@ -12,6 +12,7 @@
   * bug fix: unable to reset harvest via reset button
   * bug fix: harvest window didn't stay closed if closed via toolbar
   * better error handling when loading kills window
+  * bug fix: allow ctrl-shift-[ and ctrl-shift-] movement on stats detail if opened via toolbar
 
 ### 1.3.7 - 2 Mar 2021
   * New Window: Kills (ctrl-shift-K)
