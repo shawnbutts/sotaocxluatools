@@ -112,6 +112,12 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
 
     -- print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
 
+    
+    if type == 'System' and string.find(msg, 'is now online') ~= nil then 
+        local pname = string.match(msg, '(.*) is now online.')
+        ocx.online.checkStart(pname)
+    end
+
     if type == 'CombatSelf' or type == 'CombatParty' or type == 'CombatOthers' then      
         if string.find(msg, 'slain') ~= nil then
             ocx._parseKillLogEntry(msg)
@@ -127,6 +133,21 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
         if string.find(msg, '!addgold') ~= nil then
             local goldToAdd = tonumber(string.match(msg, '%d+'))
             ocx.daily.incrementGoldCount(goldToAdd)
+
+        elseif string.find(msg, '!level') ~= nil then
+            local CMD_COL = '1E90FF'
+            local DESC_COL = 'E65722'
+
+            xpToNext, lvl, percentage = ocx.xp.calculateXpToNextLevel(ShroudGetTotalAdventurerExperience())
+            ShroudConsoleLog('')
+            ShroudConsoleLog(string.format('[%s]Adventurer Level: [-] [%s]%d[-]', CMD_COL, DESC_COL, lvl))
+            ShroudConsoleLog(string.format('[%s]Xp To Next: [-] %s ([%s]%d%%[-])', 
+                CMD_COL, ocx.addCommasToNumber(xpToNext), DESC_COL, ocx.round(percentage, 1) ))
+
+            xpToNext, lvl, percentage = ocx.xp.calculateXpToNextLevel(ShroudGetTotalProducerExperience())
+            ShroudConsoleLog(string.format('[%s]Producer Level: [-] [%s]%d[-]', CMD_COL, DESC_COL, lvl))
+            ShroudConsoleLog(string.format('[%s]Xp To Next: [-] %s ([%s]%d%%[-])', 
+                CMD_COL, ocx.addCommasToNumber(xpToNext), DESC_COL, ocx.round(percentage, 1) ))
 
         elseif string.find(msg, '!loot') ~= nil then
             --because the tab syntax can be error prone, wrap each in a pcall
@@ -505,6 +526,8 @@ function _fg_data_periodic_1s()
     if stimeDiff > 250 then
         ocx.pcall('processGroup', ocx.loot.processGroup, null)
     end
+
+    ocx.online.checkEnd()
 end
 
 --[[

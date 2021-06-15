@@ -20,6 +20,8 @@ ocx.xp = {
     pxpTable = {}, --same, but producer xp
     --ocx.percentToAttenuation = 0, --the actual percentage of attenuation
 
+    expTable = {}, --hold the experience per level
+
     reload = function()
         ocx.xp._ux = -1
         ocx.xp.hasCheckedScreenPos = false
@@ -229,6 +231,25 @@ ocx.xp = {
             end
             file:close()
         end
+
+        -- read in the experience per level data
+        file = io.open(ShroudLuaPath .. '/ocx/sota_experience.csv', 'r')
+        if file ~= nil then
+            for line in file:lines() do
+                local key, val = string.match(line, '(.*),(.*)')
+                local lvl = tonumber(key)
+                local xp = tonumber(val)
+                -- print(string.format('%d -> %d', lvl, xp))
+                ocx.xp.expTable[lvl] = xp
+            end
+            file:close()
+            -- print('successfully read in exp table')
+        else
+            --some dunny data
+            expTable[200] = 1725835942405
+            expTable[199] = 1568941764914
+            expTable[198] = 0
+        end
     end,
 
     _readXpLine = function(line)
@@ -265,6 +286,32 @@ ocx.xp = {
             end
         end
         file:close()
+    end,
+
+    calculateXpToNextLevel = function(currentXp)
+        -- TODO: unlikely to happen for a while (or ever), but to prevent overflow, manually check for lvl 199 and 200
+    
+        local lvl = 0
+        local xpToNext = 0
+        local percentage = 0.0
+        local xpAtNext = ocx.xp.expTable[200];
+        for i=200,1,-1 do
+            local xp = ocx.xp.expTable[i];
+            if (currentXp >= xpAtNext) then
+                xpToNext = ocx.xp.expTable[i+2] - currentXp
+
+                local xpAtCurrent = ocx.xp.expTable[i+1]
+                local xpAtNext = ocx.xp.expTable[i+2]
+                local totalXpInLevel = xpAtNext - xpAtCurrent
+                local xp = currentXp - xpAtCurrent
+                percentage = (xp / totalXpInLevel) * 100
+
+                lvl = i+1
+                break
+            end
+            xpAtNext = ocx.xp.expTable[i];
+        end
+        return xpToNext, lvl, percentage
     end
 
 }

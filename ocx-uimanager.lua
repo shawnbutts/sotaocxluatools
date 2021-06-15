@@ -207,13 +207,18 @@ function ShroudOnGUI()
     if ocx.attackstats.windowShowing then ocx.attackstats.displayWindow(_textureIds) end
     if ocx.loot.windowShowing then ocx.loot.displayWindow(_textureIds) end
     if ocx.kills.windowShowing then ocx.kills.displayWindow(_textureIds) end
-    if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end
+    if ocx.dps.windowShowing then ocx.dps.displayWindow(_textureIds) end    
     if ocx.attackdetails.windowShowing then ocx.attackdetails.displayWindow(_textureIds) end
     if ocx.timer.timer1.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer1) end
     if ocx.timer.timer2.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer2) end
     if ocx.timer.timer3.showing then ocx.timer.displayWindow(_textureIds, ocx.timer.timer3) end
     if ocx.about.windowShowing then ocx.about.displayWindow(_textureIds) end
     if ocx.harvest.windowShowing then ocx.harvest.displayWindow(_textureIds) end
+    if ocx.online.showingName then ocx.online.displayWindow(_textureIds) end
+
+    -- if ShroudButton(200, 200, 32, 32, _textureIds['ocx_earth'], '', '') == true then 
+    --     print('click')
+    -- end
 end
 
 function ocx.leftArrowClick()

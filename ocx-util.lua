@@ -72,7 +72,7 @@ end
 function ocx.findLastNumber(str)
     local array = {}
     
-    -- strip out any commasor periods first
+    -- strip out any commas or periods first
     str = string.gsub(str,",","")
     str = string.gsub(str, "%.", "")
 
