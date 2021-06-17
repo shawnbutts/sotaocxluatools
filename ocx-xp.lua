@@ -128,8 +128,9 @@ ocx.xp = {
             end
         end
 
-        -- regardless of windows/mac/headless, always display the data
+        -- regardless of windows/mac/headless, always display the data and the timer
         ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+(20*ocx.uiScale), ocx.xp._uw, ocx.xp._uh, string.format('<size=%d>%s</size>', ocx.xp._ufontSize, ocx.xp.poolInfo))
+        ShroudGUILabel(ocx.xp._ux + ocx.xp._uw - (60 * ocx.uiScale) , ocx.xp._uy, 75, 40, string.format('<size=%d>%s</size>', ocx.xp._ufontSize+2, ocx.timer.timerXp.clockString))
     end,
 
     --[[
@@ -169,6 +170,9 @@ ocx.xp = {
         if entryToUse == nil or #entryToUse < 2 then return end --intermittently this isn't always initialized right away
         local xpThen = entryToUse[2]
         local pxpThen = pxpEntryToUse[2]
+
+        ocx.timer.timerXp.startTimeS = entryToUse[1]
+
         --ocx.xp.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
         local xpDelta = ocx.addCommasToNumber(xpNow - xpThen)
         local pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
@@ -198,6 +202,8 @@ ocx.xp = {
     end,
 
     reset = function()
+        ocx.timer.timerXp.startTimeS = os.time(os.date("!*t"))
+
         ocx.xp.poolInfo = 'Initializing ...'
         ocx.xp.xpTable = {}
         ocx.xp.pxpTable = {}

@@ -503,20 +503,21 @@ end
     Since it's a call from the system, it can't be in the ocx namespace. Thus the funky name to keep it 'private'.
 ]]
 function _fg_data_periodic_1s()
+    local now = os.time(os.date("!*t"))
+
     if ocx.timer.timer1.showing then 
-        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer1, now)
     end
 
     if ocx.timer.timer2.showing then 
-        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer2, now)
     end
     
     if ocx.timer.timer3.showing then 
-        local now = os.time(os.date("!*t"))
         ocx.timer.updateTimerValue(ocx.timer.timer3, now)
     end
+
+    ocx.timer.updateTimerValue(ocx.timer.timerXp, now)
 
     -- --in case something was harvested, but nothing has come in for over a second, process it
     -- ocx.pcall('processGroup', ocx.loot.processGroup, null)

@@ -70,6 +70,27 @@ ocx.timer = {
         _uy = -1  
     },
 
+    timerXp = {
+        name = 'timerXp',
+        showing = false,
+        moving = false,
+        x = 700,
+        y = 200,
+        running = true,
+        timer = true,
+        timeS = 0,
+        origTimeS = 0,
+        startTimeS = os.time(os.date("!*t")),
+        clockString = '',
+        titleKey = '',
+        titlePrefix = '',
+        defaultTitle = '',
+
+        --optimization: only call getCoords when something with size/position actually changes
+        _ux = -1,
+        _uy = -1  
+    },
+
     --optimization: only call getCoords when something with size/position actually changes
     _uw = -1,
     _uh = -1,
@@ -201,9 +222,23 @@ ocx.timer = {
             if timer.timer then
                 local diffInSeconds = now - timer.startTimeS
                 local seconds = timer.timeS - diffInSeconds
-                timer.clockString = ocx.secondsToClock(seconds)
-    
-                if seconds <= 0 then timer.running = false end
+
+                if timer.name == 'timerXp' then
+                    local addPlus = false
+                    if diffInSeconds > 3600 then
+                        diffInSeconds = 3600
+                        addPlus = true
+                    end
+                    timer.clockString = ocx.secondsToClock(diffInSeconds)
+                    if addPlus then
+                        timer.clockString = timer.clockString + "+"
+                    end
+
+                else
+                    timer.clockString = ocx.secondsToClock(seconds)
+                    if seconds <= 0 then timer.running = false end                    
+                end
+
             else
                 -- stopwatch
                 local diffInSeconds = now - timer.startTimeS

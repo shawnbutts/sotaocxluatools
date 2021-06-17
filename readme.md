@@ -11,6 +11,7 @@
   * added !level to show how much xp to the next level
   * added popup to show when friends come online (whitelist)
   * added wood stats to the harvest window
+  * added timer since last reset on hourly xp window
 
 ### 1.3.8 - 20 Mar 2021
   * bug fix: xp window opened via toolbar caused error
