@@ -13,8 +13,8 @@ ocx.online = {
     showingNameDisplay = '',
 
     displayWindow = function(textureIds)
-        ShroudDrawTexture(10, 10, 400, 49, textureIds['ocx_black-50'], StretchToFit)
-        ShroudGUILabel(10, 10, 400, 49, string.format('<color=yellow><size=%d>%s</size></color>', 28, ocx.online.showingNameDisplay))
+        -- ShroudDrawTexture(10, 10, 400, 49, textureIds['ocx_black-50'], StretchToFit)
+        ShroudGUILabel(10, 10, 500, 49, string.format('<color=yellow><size=%d>%s</size></color>', 28, ocx.online.showingNameDisplay))
     end,
 
     checkEnd = function()

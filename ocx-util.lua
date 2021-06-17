@@ -72,9 +72,9 @@ end
 function ocx.findLastNumber(str)
     local array = {}
     
-    -- strip out any commas or periods first
+    -- strip out any commas 
     str = string.gsub(str,",","")
-    str = string.gsub(str, "%.", "")
+    -- str = string.gsub(str, "%.", "") - for some reason this messed up the , and anything over 1,000 just counted as 1
 
     for i in string.gmatch(str, "%d+") do
       table.insert(array, i)

@@ -54,12 +54,25 @@ ocx.harvest = {
         specialVal = '',
         yieldVal = ''
     },
-
+    pineTreeData = {
+        total = 0,
+        withSpecial = 0,
+        totalYield = 0,
+        specialVal = '',
+        yieldVal = ''
+    },
+    mapleTreeData = {
+        total = 0,
+        withSpecial = 0,
+        totalYield = 0,
+        specialVal = '',
+        yieldVal = ''
+    },
     getCoords = function()
         local x = ocx.harvest.X or ShroudGetScreenX()-405
         local y = ocx.harvest.Y or 330
         local w = 300
-        local h = 155
+        local h = 215
         local rowHeight
         if ocx.uiScale == 1 then
             rowHeight = 20
@@ -131,7 +144,7 @@ ocx.harvest = {
         ))
 
         -- display the data
-        ShroudGUILabel(x+5, y+rowHeight, w, rowHeight*8, ocx.harvest.displayStr)
+        ShroudGUILabel(x+5, y+rowHeight, w, rowHeight*12, ocx.harvest.displayStr)
 
     end,
 
@@ -143,6 +156,8 @@ ocx.harvest = {
         ocx.harvest._calculateLootGroupVal('Cotton', 'Beetle', ocx.harvest.cottonBushData);
         ocx.harvest._calculateLootGroupVal('Gold', '', ocx.harvest.goldOreData);
         ocx.harvest._calculateLootGroupVal('Silver', '', ocx.harvest.silverOreData);
+        ocx.harvest._calculateLootGroupVal('Pine', 'Resin', ocx.harvest.pineTreeData);
+        ocx.harvest._calculateLootGroupVal('Maple', 'Sooty', ocx.harvest.mapleTreeData);
 
         ocx.harvest.load()
     end,
@@ -153,6 +168,8 @@ ocx.harvest = {
         ocx.harvest._resetHarvestData(ocx.harvest.cottonBushData)
         ocx.harvest._resetHarvestData(ocx.harvest.goldOreData)
         ocx.harvest._resetHarvestData(ocx.harvest.silverOreData)
+        ocx.harvest._resetHarvestData(ocx.harvest.pineTreeData)
+        ocx.harvest._resetHarvestData(ocx.harvest.mapleTreeData)
 
         ocx.harvest.save()
         ocx.harvest.init()
@@ -183,6 +200,10 @@ ocx.harvest = {
                     ocx.harvest._setHarvestData(ocx.harvest.goldOreData, 'Gold', 'NA', tonumber(total), tonumber(withSpecial), tonumber(totalYield))
                 elseif type == 'COTTON' then
                     ocx.harvest._setHarvestData(ocx.harvest.cottonBushData, 'Cotton', 'Beetle', tonumber(total), tonumber(withSpecial), tonumber(totalYield))
+                elseif type == 'PINE' then
+                    ocx.harvest._setHarvestData(ocx.harvest.pineTreeData, 'Pine', 'Resin', tonumber(total), tonumber(withSpecial), tonumber(totalYield))
+                elseif type == 'MAPLE' then
+                    ocx.harvest._setHarvestData(ocx.harvest.mapleTreeData, 'Maple', 'Sooty', tonumber(total), tonumber(withSpecial), tonumber(totalYield))
                 end
             end
             file:close()
@@ -198,6 +219,8 @@ ocx.harvest = {
         file:write(string.format('%s|%d|%d|%d\n', 'SILVER', ocx.harvest.silverOreData.total, ocx.harvest.silverOreData.withSpecial, ocx.harvest.silverOreData.totalYield))
         file:write(string.format('%s|%d|%d|%d\n', 'GOLD', ocx.harvest.goldOreData.total, ocx.harvest.goldOreData.withSpecial, ocx.harvest.goldOreData.totalYield))
         file:write(string.format('%s|%d|%d|%d\n', 'COTTON', ocx.harvest.cottonBushData.total, ocx.harvest.cottonBushData.withSpecial, ocx.harvest.cottonBushData.totalYield))
+        file:write(string.format('%s|%d|%d|%d\n', 'PINE', ocx.harvest.pineTreeData.total, ocx.harvest.pineTreeData.withSpecial, ocx.harvest.pineTreeData.totalYield))
+        file:write(string.format('%s|%d|%d|%d\n', 'MAPLE', ocx.harvest.mapleTreeData.total, ocx.harvest.mapleTreeData.withSpecial, ocx.harvest.mapleTreeData.totalYield))
 
         file:close()        
     end,
@@ -260,6 +283,33 @@ ocx.harvest = {
             ['Silver Ore'] = true
         }, 'Silver Ore', 'Silver', 'NA', 'NA', ocx.harvest.silverOreData) then
             ocx.harvest.save()
+
+        elseif ocx.harvest._processLootGroup(groupedItems, {
+            ['Crown of the Obsidian'] = true,
+            ['Maple Wood'] = true, 
+            ['Maple Tree Bark'] = true,
+            ['Sooty Bark'] = true,
+            ['Hemlock Borer'] = true,
+            ['Emerald Ash Borer'] = true,
+            ['Cinnamon Bark'] = true,
+            ['Pecan Nuts'] = true,
+            ['Brown Cap Mushroom'] = true
+        }, 'Maple Wood', 'Maple', 'Sooty Bark', 'Sooty', ocx.harvest.mapleTreeData) then
+            ocx.harvest.save()
+
+        elseif ocx.harvest._processLootGroup(groupedItems, {
+            ['Crown of the Obsidian'] = true,
+            ['Pine Wood'] = true, 
+            ['Pine Tree Bark'] = true,
+            ['Pine Resin'] = true,
+            ['Hemlock Borer'] = true,
+            ['Emerald Ash Borer'] = true,
+            ['Cinnamon Bark'] = true,
+            ['Pecan Nuts'] = true,
+            ['Brown Cap Mushroom'] = true
+        }, 'Pine Wood', 'Pine', 'Pine Resin', 'Resin', ocx.harvest.pineTreeData) then
+            ocx.harvest.save()
+
         end
     end,
 
@@ -324,6 +374,8 @@ ocx.harvest = {
         local nickel = '#727472'
         local tin = '#d3d4d5'
         local beetle = '#66ff00' --'#32527b'
+        local pine = '#e6bc91' -- '#2a2f23'
+        local maple = '#f1c38e'
 
         local fontsizeMono = ocx.harvest.fontsizeMono * ocx.uiScale
 
@@ -333,9 +385,13 @@ ocx.harvest = {
         table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, iron, ocx.harvest.ironOreData['yieldVal']))
         table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, copper, ocx.harvest.copperOreData['yieldVal']))
         table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, cotton, ocx.harvest.cottonBushData['yieldVal']))
+        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, pine, ocx.harvest.pineTreeData['yieldVal']))
+        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, maple, ocx.harvest.mapleTreeData['yieldVal']))
         table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, nickel, ocx.harvest.ironOreData['specialVal']))
         table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, tin, ocx.harvest.copperOreData['specialVal']))
-        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>', fontsizeMono, beetle, ocx.harvest.cottonBushData['specialVal']))
+        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, beetle, ocx.harvest.cottonBushData['specialVal']))
+        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, pine, ocx.harvest.pineTreeData['specialVal']))
+        table.insert(str, string.format('<size=%d><color=%s>%s</color></size>\n', fontsizeMono, maple, ocx.harvest.mapleTreeData['specialVal']))
 
         ocx.harvest.displayStr = table.concat(str)
     end
