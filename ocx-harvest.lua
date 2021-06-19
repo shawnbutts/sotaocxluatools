@@ -246,7 +246,7 @@ ocx.harvest = {
     ]]
     processGroup = function(groupedItems)
         if ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Granite Block'] = true, 
             ['Tungsten Ore'] = true,
             ['Nickel Ore'] = true,
@@ -255,7 +255,7 @@ ocx.harvest = {
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Granite Block'] = true, 
             ['Tungsten Ore'] = true,
             ['Tin Ore'] = true,
@@ -264,7 +264,7 @@ ocx.harvest = {
             ocx.harvest.save()
         
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Raw Cotton'] = true, 
             ['Beetle Carapace'] = true,
             ['Hopper'] = true,
@@ -273,19 +273,19 @@ ocx.harvest = {
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Gold Ore'] = true
         }, 'Gold Ore', 'Gold', 'NA', 'NA', ocx.harvest.goldOreData) then
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Silver Ore'] = true
         }, 'Silver Ore', 'Silver', 'NA', 'NA', ocx.harvest.silverOreData) then
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Maple Wood'] = true, 
             ['Maple Tree Bark'] = true,
             ['Sooty Bark'] = true,
@@ -298,7 +298,7 @@ ocx.harvest = {
             ocx.harvest.save()
 
         elseif ocx.harvest._processLootGroup(groupedItems, {
-            ['Crown of the Obsidian'] = true,
+            ['Crown of the Obsidians'] = true,
             ['Pine Wood'] = true, 
             ['Pine Tree Bark'] = true,
             ['Pine Resin'] = true,

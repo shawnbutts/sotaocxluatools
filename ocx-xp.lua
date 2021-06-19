@@ -133,9 +133,6 @@ ocx.xp = {
         ShroudGUILabel(ocx.xp._ux + ocx.xp._uw - (60 * ocx.uiScale) , ocx.xp._uy, 75, 40, string.format('<size=%d>%s</size>', ocx.xp._ufontSize+2, ocx.timer.timerXp.clockString))
     end,
 
-    --[[
-        This algorithm assumes that nothing is training.
-    ]]
     calculateXpDiff = function()
         --race condition: could try to save the xp before it's loaded, thus wiping out historical data for the last hour
         -- by waiting for the initialization flag, it ensures that load has been called first
@@ -145,8 +142,8 @@ ocx.xp = {
         end
 
         local now = os.time(os.date("!*t"))
-        local xpNow = ShroudGetPooledAdventurerExperience()
-        local pxpNow = ShroudGetPooledProducerExperience()
+        local xpNow = ShroudGetTotalAdventurerExperience()
+        local pxpNow = ShroudGetTotalProducerExperience()
         local timeMinus1Hour = now - 3600
 
         table.insert(ocx.xp.xpTable, {now, xpNow})
@@ -187,11 +184,11 @@ ocx.xp = {
 
         local tbl = {}
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace('  Adv Pool:')))
-        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' aXP (1hr):')))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' Prod Pool:')))
-        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpNow), 11, ocx.FTW_RIGHT_JUSTIFY))))
+        table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ShroudGetPooledProducerExperience()), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' pXP (1hr):')))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
 
