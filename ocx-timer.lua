@@ -225,13 +225,10 @@ ocx.timer = {
 
                 if timer.name == 'timerXp' then
                     local addPlus = false
-                    if diffInSeconds > 3600 then
-                        diffInSeconds = 3600
-                        addPlus = true
-                    end
-                    timer.clockString = ocx.secondsToClock(diffInSeconds)
-                    if addPlus then
-                        timer.clockString = timer.clockString + "+"
+                    if diffInSeconds >= 3600 then
+                        timer.clockString = '1hr+'
+                    else
+                        timer.clockString = ocx.secondsToClock(diffInSeconds)
                     end
 
                 else
