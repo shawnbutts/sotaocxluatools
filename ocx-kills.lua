@@ -86,36 +86,38 @@ ocx.kills = {
         end
 
         if ocx.hasImageAndButtonSupport then
-            ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
-            
-            -- change tab to left
-            if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true then
-                ocx.kills.prev()
-            end
-
-            -- change tab to right
-            if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true then
-                ocx.kills.next()
-            end
-
-            --reset
-            if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
-                ocx.addToQ('kills', ocx.COMMAND_KILLS_RESET)
-            end
-
-            --move window
-            if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                ocx.kills.windowMoving = not ocx.kills.windowMoving
-
-                if not ocx.kills.windowMoving then
-                    ocx.kills.X, ocx.kills.Y = ocx._ensureWindowOnScreen(ocx.kills.X, ocx.kills.Y, w, height, ocx.kills.windowShowing, ocx.kills.WINDOW_NAME)
-                    ocx._saveWindowState(ocx.kills.WINDOW_NAME, ocx.kills.X, ocx.kills.Y, ocx.kills.windowShowing)
+            if not ocx.headless then
+                ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+                
+                -- change tab to left
+                if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true then
+                    ocx.kills.prev()
                 end
-            end
 
-            if ocx.kills.windowMoving then
-                ocx.kills.X = ShroudMouseX - (w-20) -10
-                ocx.kills.Y = ShroudMouseY - 3 -10
+                -- change tab to right
+                if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true then
+                    ocx.kills.next()
+                end
+
+                --reset
+                if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
+                    ocx.addToQ('kills', ocx.COMMAND_KILLS_RESET)
+                end
+
+                --move window
+                if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                    ocx.kills.windowMoving = not ocx.kills.windowMoving
+
+                    if not ocx.kills.windowMoving then
+                        ocx.kills.X, ocx.kills.Y = ocx._ensureWindowOnScreen(ocx.kills.X, ocx.kills.Y, w, height, ocx.kills.windowShowing, ocx.kills.WINDOW_NAME)
+                        ocx._saveWindowState(ocx.kills.WINDOW_NAME, ocx.kills.X, ocx.kills.Y, ocx.kills.windowShowing)
+                    end
+                end
+
+                if ocx.kills.windowMoving then
+                    ocx.kills.X = ShroudMouseX - (w-20) -10
+                    ocx.kills.Y = ShroudMouseY - 3 -10
+                end
             end
 
         else -- Mac
@@ -133,14 +135,16 @@ ocx.kills = {
             ShroudGUILabel(x+w-3-23, y+23, 23, 25, rightArrow)
         end
 
-        ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(
-            '<size=%d><color=#1ac6ff>%s</color></size>', 
-            fontsizeMono,
-            ocx.kills.uiData.title
-        ))
-        ShroudGUILabel(x+30, y+rowHeight, w-25, rowHeight, string.format('<color=green><size=%d>%s</size></color>', fontsizeMono, ocx.kills.uiData.currentTabname))
-        -- ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.kills.uiData.lastReset))
-        ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>______________________________________</size>', fontsizeRegular))
+        if not ocx.headless then
+            ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(
+                '<size=%d><color=#1ac6ff>%s</color></size>', 
+                fontsizeMono,
+                ocx.kills.uiData.title
+            ))
+            ShroudGUILabel(x+30, y+rowHeight, w-25, rowHeight, string.format('<color=green><size=%d>%s</size></color>', fontsizeMono, ocx.kills.uiData.currentTabname))
+            -- ShroudGUILabel(x+30, y+rowHeight*2, w-60, rowHeight, string.format('<color=#85929E><size=%d>Last Reset: %s</size></color>', fontsizeRegular, ocx.kills.uiData.lastReset))
+            ShroudGUILabel(x+5, y+rowHeight*3, w-5, rowHeight,  string.format('<size=%d>______________________________________</size>', fontsizeRegular))
+        end
         ShroudGUILabel(x+10, y+rowHeight*4, w-25, height-75, string.format('<size=%d>%s</size>', fontsizeRegular, ocx.kills.uiData.displayVal))
     end,
 
