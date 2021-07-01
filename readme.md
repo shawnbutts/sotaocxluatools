@@ -7,7 +7,7 @@
 
 ## Changelog
 
-### 1.3.9 - TBD
+### 1.3.9 - 1 Jul 2021
   * added !level to show how much xp to the next level
   * added popup to show when friends come online (whitelist)
   * added wood stats to the harvest window
