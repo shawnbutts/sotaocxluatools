@@ -8,7 +8,7 @@ function ShroudOnUpdate() end
 
 ocx.about = {
     windowShowing = false,
-    VERSION = '1.3.9',
+    VERSION = '1.4.0',
     aboutText = '',
 
     init = function()

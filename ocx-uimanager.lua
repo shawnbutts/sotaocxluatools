@@ -35,7 +35,7 @@ function ocx._uiInitialize()
     _textureIds['ocx_life'] = ShroudLoadTexture('ocx/images/ocx_life.png')
     _textureIds['ocx_death'] = ShroudLoadTexture('ocx/images/ocx_death.png')
     _textureIds['ocx_chaos'] = ShroudLoadTexture('ocx/images/ocx_chaos.png')
-    -- _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
+    _textureIds['ocx_attenuated'] = ShroudLoadTexture('ocx/images/ocx_attenuated.png')
 
     --load all of the window state from disk
     local windowState = ocx._loadWindowState()
@@ -213,6 +213,8 @@ function ShroudOnGUI()
     -- if ShroudButton(200, 200, 32, 32, _textureIds['ocx_earth'], '', '') == true then 
     --     print('click')
     -- end
+    -- local att = ShroudGetAttenuationAdventurerStatus()
+    -- ShroudGUILabel(300, 300, 100, 20, string.format('%s', tostring(att)))
 end
 
 function ocx.leftArrowClick()

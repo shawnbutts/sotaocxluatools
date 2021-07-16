@@ -18,7 +18,7 @@ ocx.xp = {
     poolInfo = 'Initializing ...', --hold all the data that the xp window should display
     xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
     pxpTable = {}, --same, but producer xp
-    --ocx.percentToAttenuation = 0, --the actual percentage of attenuation
+    isAttenuated = false,
 
     expTable = {}, --hold the experience per level
 
@@ -81,9 +81,9 @@ ocx.xp = {
     
         if not ocx.headless then
             ShroudDrawTexture(ocx.xp._ux, ocx.xp._uy, ocx.xp._uw, ocx.xp._uh, textureIds['ocx_black-50'], StretchToFit)
-            --if ocx.percentToAttenuation >= 100 then
-            --    ShroudDrawTexture(ocx.xp._ux+190, ocx.xp._uy+20, 16, 16, textureIds['ocx_attenuated'], ScaleToFit)
-            --end
+            if ocx.xp.isAttenuated then
+               ShroudDrawTexture(ocx.xp._ux+5, ocx.xp._uy+ 5, 16, 16, textureIds['ocx_attenuated'], ScaleToFit)
+            end
 
             --title
             ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
@@ -153,7 +153,7 @@ ocx.xp = {
 
         ocx.timer.timerXp.startTimeS = entryToUse[1]
 
-        --ocx.xp.percentToAttenuation = ((xpNow - xpThen) / 2000000) * 100
+        ocx.xp.isAttenuated = ShroudGetAttenuationAdventurerStatus()
         local xpDelta = ocx.addCommasToNumber(xpNow - xpThen)
         local pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
 

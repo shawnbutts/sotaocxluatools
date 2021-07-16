@@ -7,11 +7,16 @@
 
 ## Changelog
 
+### 1.4.0 - XXX
+  * added attenuation icon to the xp window
+  * fix the mac ui (now behaves the same as the windows ui)
+  
 ### 1.3.9 - 1 Jul 2021
-  * added !level to show how much xp to the next level
-  * added popup to show when friends come online (whitelist)
+  * added `!level` command to show how much xp to the next level
+  * added popup to show when friends come online
   * added wood stats to the harvest window
   * added timer since last reset on hourly xp window
+  * hourly xp no longer affected if skills are training
 
 ### 1.3.8 - 20 Mar 2021
   * bug fix: xp window opened via toolbar caused error
