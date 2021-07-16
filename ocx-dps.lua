@@ -66,59 +66,48 @@ ocx.dps = {
             end 
         end
 
-        if ocx.hasImageAndButtonSupport then
-            --only show the chrome in non headless mode
-            if not ocx.headless then
-                ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
-                ShroudGUILabel(x+15, y, 296*ocx.uiScale, rowHeight, string.format('<size=%d>%s</size>', fontsize, ocx.dps.title))
+        --only show the chrome in non headless mode
+        if not ocx.headless then
+            ShroudDrawTexture(x, y, w, h, textureIds['ocx_black-50'], StretchToFit)
+            ShroudGUILabel(x+15, y, 296*ocx.uiScale, rowHeight, string.format('<size=%d>%s</size>', fontsize, ocx.dps.title))
 
-                --buttons to change the sliding window time
-                local slidingWindowButtonTextColor
-                local slidingWindowButtonSelectedColor = 'yellow'
+            --buttons to change the sliding window time
+            local slidingWindowButtonTextColor
+            local slidingWindowButtonSelectedColor = 'yellow'
 
-                if ocx.dps.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-                if ShroudButton(x+(130*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
-                    ocx.dps.dpsSlidingWindowS = 30
-                    ocx.dps.calculateDps()
-                end
-                if ocx.dps.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-                if ShroudButton(x+(170*ocx.uiScale), y+5, 30, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
-                    ocx.dps.dpsSlidingWindowS = 300
-                    ocx.dps.calculateDps()
-                end
-                if ocx.dps.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-                if ShroudButton(x+(205*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
-                    ocx.dps.dpsSlidingWindowS = 1800
-                    ocx.dps.calculateDps()
-                end
-                if ocx.dps.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
-                if ShroudButton(x+(245*ocx.uiScale), y+5, 25, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
-                    ocx.dps.dpsSlidingWindowS = 3600
-                    ocx.dps.calculateDps()
-                end
+            if ocx.dps.dpsSlidingWindowS == 30 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(130*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30s</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 30
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 300 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(170*ocx.uiScale), y+5, 30, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>5m</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 300
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 1800 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(205*ocx.uiScale), y+5, 35, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>30m</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 1800
+                ocx.dps.calculateDps()
+            end
+            if ocx.dps.dpsSlidingWindowS == 3600 then slidingWindowButtonTextColor = slidingWindowButtonSelectedColor else slidingWindowButtonTextColor = 'white' end
+            if ShroudButton(x+(245*ocx.uiScale), y+5, 25, 25, textureIds['ocx_black'], '<color=' .. slidingWindowButtonTextColor .. '>1h</color>', '') == true then
+                ocx.dps.dpsSlidingWindowS = 3600
+                ocx.dps.calculateDps()
+            end
 
-                if ShroudButton(x+(w-23), y+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                    ocx.dps.windowMoving = not ocx.dps.windowMoving
+            if ShroudButton(x+(w-23), y+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.dps.windowMoving = not ocx.dps.windowMoving
 
-                    if not ocx.dps.windowMoving then
-                        ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(ocx.dps.X, ocx.dps.Y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
-                        ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X, ocx.dps.Y, ocx.dps.windowShowing)
-                    end
-                end
-
-                if ocx.dps.windowMoving then
-                    ocx.dps.X = ShroudMouseX - (w-23) -10
-                    ocx.dps.Y = ShroudMouseY - 5 -10
+                if not ocx.dps.windowMoving then
+                    ocx.dps.X, ocx.dps.Y = ocx._ensureWindowOnScreen(ocx.dps.X, ocx.dps.Y, w, h, ocx.dps.windowShowing, ocx.dps.WINDOW_NAME)
+                    ocx._saveWindowState(ocx.dps.WINDOW_NAME, ocx.dps.X, ocx.dps.Y, ocx.dps.windowShowing)
                 end
             end
 
-        else -- Mac
-            if not ocx.headless then
-                for i=0,14 do
-                    ShroudGUILabel(x, y+(i*14*ocx.uiScale), w, rowHeight, 
-                        string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', rowHeight))
-                end
-                ShroudGUILabel(x+15, y, 296*ocx.uiScale, rowHeight, string.format('<size=%d>%s</size>', fontsize, ocx.dps.title))
+            if ocx.dps.windowMoving then
+                ocx.dps.X = math.floor(ShroudMouseX - (w-23) -10)
+                ocx.dps.Y = math.floor(ShroudMouseY - 5 -10)
             end
         end
 

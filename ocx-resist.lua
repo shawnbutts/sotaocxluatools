@@ -44,14 +44,7 @@ ocx.resist = {
         local mrX = x
         local mrY = y
 
-        if ocx.hasImageAndButtonSupport then
-            ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
-        else
-            for i=0,18 do
-                ShroudGUILabel(mrX, mrY+(rowheight4*i), w, rowheight1, 
-                    string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', fontsize*ocx.uiScale))
-            end
-        end
+        ShroudDrawTexture(mrX, mrY, w, h, textureIds['ocx_black-50'], StretchToFit)
 
         local title = ocx.toMonospace(ocx.fitToWidth('== Resist ==', 12, ocx.FTW_CENTER))
         ShroudGUILabel(mrX+(10*ocx.uiScale), mrY+5, w, rowheight1, string.format('<size=%d><color=#1ac6ff>%s</color></size>', fontsize, title))
@@ -146,8 +139,8 @@ ocx.resist = {
         end
     
         if ocx.resist.windowMoving then
-            ocx.resist.X = ShroudMouseX - w-10+23
-            ocx.resist.Y = ShroudMouseY - 3 -10
+            ocx.resist.X = math.floor(ShroudMouseX - w-10+23)
+            ocx.resist.Y = math.floor(ShroudMouseY - 3 -10)
         end
     end,
 

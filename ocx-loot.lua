@@ -145,52 +145,36 @@ ocx.loot = {
             ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
         end
 
-        if ocx.hasImageAndButtonSupport then
-            ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
-            
-            -- change tab to left
-            if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
-                ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
+        ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+        
+        -- change tab to left
+        if ShroudButton(x+3, y+23, 23, 25, textureIds['ocx_black'], leftArrow, '') == true and ocx.loot.lootData.moreToLeft then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_LEFT)
+        end
+
+        -- change tab to right
+        if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
+        end
+
+        --reset
+        if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
+            ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
+        end
+
+        --move window
+        if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+            ocx.loot.windowMoving = not ocx.loot.windowMoving
+
+            if not ocx.loot.windowMoving then
+                ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(ocx.loot.X, ocx.loot.Y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
+                ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
             end
+        end
 
-            -- change tab to right
-            if ShroudButton(x+w-3-23, y+23, 23, 25, textureIds['ocx_black'], rightArrow, '') == true and ocx.loot.lootData.moreToRight then
-                ocx.addToQ('loot', ocx.COMMAND_LOOT_CHANGE_TAB_RIGHT)
-            end
-
-            --reset
-            if ShroudButton(x+w-3-23, y+50, 23, 25, textureIds['ocx_black'], 'R', '') == true then
-                ocx.addToQ('loot', ocx.COMMAND_LOOT_RESET)
-            end
-
-            --move window
-            if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                ocx.loot.windowMoving = not ocx.loot.windowMoving
-
-                if not ocx.loot.windowMoving then
-                    ocx.loot.X, ocx.loot.Y = ocx._ensureWindowOnScreen(ocx.loot.X, ocx.loot.Y, w, height, ocx.loot.windowShowing, ocx.loot.WINDOW_NAME)
-                    ocx._saveWindowState(ocx.loot.WINDOW_NAME, ocx.loot.X, ocx.loot.Y, ocx.loot.windowShowing)
-                end
-            end
-
-            if ocx.loot.windowMoving then
-                ocx.loot.X = ShroudMouseX - (w-20) -10
-                ocx.loot.Y = ShroudMouseY - 3 -10
-            end
-
-        else -- Mac
-            ShroudGUILabel(x, y, w+20*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
-            ShroudGUILabel(x, y+(20*ocx.uiScale)+(100*ocx.uiScale), w+20*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
-            ShroudGUILabel(x, y+(40*ocx.uiScale)+(200*ocx.uiScale), w+20*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>████</color></size>', 100*ocx.uiScale))
-
-            -- change tab to left
-            ShroudGUILabel(x+3, y+23, 23, 25, leftArrow)
-
-            -- change tab to right
-            ShroudGUILabel(x+w-3-23, y+23, 23, 25, rightArrow)
+        if ocx.loot.windowMoving then
+            ocx.loot.X = math.floor(ShroudMouseX - (w-20) -10)
+            ocx.loot.Y = math.floor(ShroudMouseY - 3 -10)
         end
 
         ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(

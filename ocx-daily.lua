@@ -102,45 +102,32 @@ ocx.daily = {
         end
 
         --only draw the window chrome/buttons if not in headless mode
-        if ocx.hasImageAndButtonSupport then
-            if not ocx.headless then
-                ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-50'], StretchToFit)
-                ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
-                    string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily.title))
+        if not ocx.headless then
+            ShroudDrawTexture(ocx.daily._ux, ocx.daily._uy, ocx.daily._uw, ocx.daily._uh, textureIds['ocx_black-50'], StretchToFit)
+            ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
+                string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily.title))
 
-                if ShroudButton(ocx.daily._ux+ocx.daily._uw-28, ocx.daily._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
-                    ocx.daily.reset()
-                end
-                
-                if ShroudButton(ocx.daily._ux+ocx.daily._uw-23, ocx.daily._uy+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                    ocx.daily.windowMoving = not ocx.daily.windowMoving
+            if ShroudButton(ocx.daily._ux+ocx.daily._uw-28, ocx.daily._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
+                ocx.daily.reset()
+            end
+            
+            if ShroudButton(ocx.daily._ux+ocx.daily._uw-23, ocx.daily._uy+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.daily.windowMoving = not ocx.daily.windowMoving
 
-                    if not ocx.daily.windowMoving then
-                        ocx.daily.getCoords()
-                        -- print(string.format('PRE x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
-                        ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(ocx.daily.X, ocx.daily.Y, ocx.daily._uw, ocx.daily._uh, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
-                        -- print(string.format('POST x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
-                        ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X, ocx.daily.Y, ocx.daily.windowShowing)
-                        ocx.daily.reload()
-                    end
-                end
-
-                if ocx.daily.windowMoving then
-                    ocx.daily.X = ShroudMouseX - (ocx.daily._uw-23) -10
-                    ocx.daily.Y = ShroudMouseY - 3 -10
+                if not ocx.daily.windowMoving then
+                    ocx.daily.getCoords()
+                    -- print(string.format('PRE x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
+                    ocx.daily.X, ocx.daily.Y = ocx._ensureWindowOnScreen(ocx.daily.X, ocx.daily.Y, ocx.daily._uw, ocx.daily._uh, ocx.daily.windowShowing, ocx.daily.WINDOW_NAME)
+                    -- print(string.format('POST x:%d, w:%d', ocx.daily.X, ocx.daily._uw))
+                    ocx._saveWindowState(ocx.daily.WINDOW_NAME, ocx.daily.X, ocx.daily.Y, ocx.daily.windowShowing)
                     ocx.daily.reload()
                 end
             end
 
-        else -- mac
-            if not ocx.headless then
-                for i=0,5 do
-                    ShroudGUILabel(ocx.daily._ux, ocx.daily._uy+(i*14*ocx.uiScale), ocx.daily._uw, ocx.daily._urowHeight, 
-                        string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', ocx.daily._urowHeight))      
-                end          
-
-                ShroudGUILabel(ocx.daily._ux+10, ocx.daily._uy, ocx.daily._uw-20, ocx.daily._urowHeight, 
-                    string.format('<size=%d>%s</size>', ocx.daily._umonoFontsize, ocx.daily.title))                
+            if ocx.daily.windowMoving then
+                ocx.daily.X = math.floor(ShroudMouseX - (ocx.daily._uw-23) -10)
+                ocx.daily.Y = math.floor(ShroudMouseY - 3 -10)
+                ocx.daily.reload()
             end
         end
 

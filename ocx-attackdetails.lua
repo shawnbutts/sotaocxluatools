@@ -65,35 +65,27 @@ ocx.attackdetails = {
             ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
         end
 
-        if ocx.hasImageAndButtonSupport then
-            ShroudDrawTexture(x, y, width, height, textureIds['ocx_black-75'], StretchToFit)
-            
-            --refresh
-            if ShroudButton(x+width-28, y+30, 25, 20, textureIds['ocx_black'], '\u{21BB}', '') == true then
-                ocx.attackdetails.calculateAttackDetails()
+        ShroudDrawTexture(x, y, width, height, textureIds['ocx_black-75'], StretchToFit)
+        
+        --refresh
+        if ShroudButton(x+width-28, y+30, 25, 20, textureIds['ocx_black'], '\u{21BB}', '') == true then
+            ocx.attackdetails.calculateAttackDetails()
+        end
+
+        --move
+        if ShroudButton(x+width-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+            ocx.attackdetails.windowMoving = not ocx.attackdetails.windowMoving
+
+            if not ocx.attackdetails.windowMoving then
+                ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(
+                    ocx.attackdetails.X, ocx.attackdetails.Y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
+                ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
             end
+        end
 
-            --move
-            if ShroudButton(x+width-23, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                ocx.attackdetails.windowMoving = not ocx.attackdetails.windowMoving
-
-                if not ocx.attackdetails.windowMoving then
-                    ocx.attackdetails.X, ocx.attackdetails.Y = ocx._ensureWindowOnScreen(
-                        ocx.attackdetails.X, ocx.attackdetails.Y, width, height, ocx.attackdetails.windowShowing, ocx.attackdetails.WINDOW_NAME)
-                    ocx._saveWindowState(ocx.attackdetails.WINDOW_NAME, ocx.attackdetails.X, ocx.attackdetails.Y, ocx.attackdetails.windowShowing)
-                end
-            end
-
-            if ocx.attackdetails.windowMoving then
-                ocx.attackdetails.X = ShroudMouseX - width+23 -10
-                ocx.attackdetails.Y = ShroudMouseY - 3 -10
-            end
-
-        else -- Mac
-            ShroudGUILabel(x, y, width, 200*ocx.uiScale, 
-                    string.format('<size=%d><color=#000000A0>██████</color></size>', 200*ocx.uiScale))
-            ShroudGUILabel(x, y+200*ocx.uiScale-12*ocx.uiScale, width, 200*ocx.uiScale, 
-                    string.format('<size=%d><color=#000000A0>██████</color></size>', 200*ocx.uiScale))
+        if ocx.attackdetails.windowMoving then
+            ocx.attackdetails.X = math.floor(ShroudMouseX - width+23 -10)
+            ocx.attackdetails.Y = math.floor(ShroudMouseY - 3 -10)
         end
 
         ShroudGUILabel(x + width/2 - (170*ocx.uiScale), y, (400*ocx.uiScale), rowHeight, 

@@ -115,49 +115,38 @@ ocx.attackstats = {
         end
     
         -- only draw the window chrome/buttons if not in headless mode
-        if ocx.hasImageAndButtonSupport then
-            if not ocx.headless then        
-                ShroudDrawTexture(ocx.attackstats._ux, ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._uh, textureIds['ocx_black-50'], StretchToFit)
-                ShroudGUILabel(ocx.attackstats._ux + (20*ocx.uiScale), ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._urowHeight, 
-                    string.format('<size=%d>%s</size>', ocx.attackstats._ufontSize, ocx.attackstats.title))
-            
-                if ShroudButton(ocx.attackstats._ux+(ocx.attackstats._uw-28), ocx.attackstats._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
-                    ocx.clearAttackData()
-                end
-
-                if ShroudButton(ocx.attackstats._ux+ocx.attackstats._uw-25, ocx.attackstats._uy+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                    ocx.attackstats.windowMoving = not ocx.attackstats.windowMoving
-            
-                    if not ocx.attackstats.windowMoving then
-                        ocx.attackstats.getCoords()
-                        ocx.attackstats.X, ocx.attackstats.Y = 
-                            ocx._ensureWindowOnScreen
-                                (ocx.attackstats.X, ocx.attackstats.Y, 
-                                ocx.attackstats._uw, ocx.attackstats._uh, 
-                                ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
-                        ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X, ocx.attackstats.Y, ocx.attackstats.windowShowing)
-                        ocx.attackstats.reload()
-                        -- print('after move onscreen check: x: ' .. ocx.attackstats.X .. ', y: ' .. ocx.attackstats.Y)
-                    end
-                end
-            
-                if ocx.attackstats.windowMoving then
-                    ocx.attackstats.X = ShroudMouseX - (ocx.attackstats._uw-25) -10
-                    ocx.attackstats.Y = ShroudMouseY - 5 -10
-                    ocx.attackstats.reload()
-                end
+        if not ocx.headless then        
+            ShroudDrawTexture(ocx.attackstats._ux, ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._uh, textureIds['ocx_black-50'], StretchToFit)
+            ShroudGUILabel(ocx.attackstats._ux + (20*ocx.uiScale), ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._urowHeight, 
+                string.format('<size=%d>%s</size>', ocx.attackstats._ufontSize, ocx.attackstats.title))
+        
+            if ShroudButton(ocx.attackstats._ux+(ocx.attackstats._uw-28), ocx.attackstats._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
+                ocx.clearAttackData()
             end
 
-        else -- Mac
-            if not ocx.headless then
-                for i=0, 6 do
-                    ShroudGUILabel(ocx.attackstats._ux, ocx.attackstats._uy + (i*14*ocx.uiScale), ocx.attackstats._uw, ocx.attackstats._urowHeight, 
-                        string.format('<size=%d><color=#000000A0>█████████████████████</color></size>', 20*ocx.uiScale))
+            if ShroudButton(ocx.attackstats._ux+ocx.attackstats._uw-25, ocx.attackstats._uy+5, 20, 20, textureIds['ocx_black'], '*', '') == true then
+                ocx.attackstats.windowMoving = not ocx.attackstats.windowMoving
+        
+                if not ocx.attackstats.windowMoving then
+                    ocx.attackstats.getCoords()
+                    ocx.attackstats.X, ocx.attackstats.Y = 
+                        ocx._ensureWindowOnScreen
+                            (ocx.attackstats.X, ocx.attackstats.Y, 
+                            ocx.attackstats._uw, ocx.attackstats._uh, 
+                            ocx.attackstats.windowShowing, ocx.attackstats.WINDOW_NAME)
+                    ocx._saveWindowState(ocx.attackstats.WINDOW_NAME, ocx.attackstats.X, ocx.attackstats.Y, ocx.attackstats.windowShowing)
+                    ocx.attackstats.reload()
+                    -- print('after move onscreen check: x: ' .. ocx.attackstats.X .. ', y: ' .. ocx.attackstats.Y)
                 end
-                ShroudGUILabel(ocx.attackstats._ux + (20*ocx.uiScale), ocx.attackstats._uy, ocx.attackstats._uw, ocx.attackstats._urowHeight, 
-                    string.format('<size=%d>%s</size>', ocx.attackstats._ufontSize, ocx.attackstats.title))
+            end
+        
+            if ocx.attackstats.windowMoving then
+                ocx.attackstats.X = math.floor(ShroudMouseX - (ocx.attackstats._uw-25) -10)
+                ocx.attackstats.Y = math.floor(ShroudMouseY - 5 -10)
+                ocx.attackstats.reload()
             end
         end
+
 
         --always display the data
         ShroudGUILabel(ocx.attackstats._ux+10, ocx.attackstats._uy + ocx.attackstats._urowHeight, ocx.attackstats._uw, ocx.attackstats._uh, 

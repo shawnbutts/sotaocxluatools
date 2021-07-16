@@ -103,38 +103,28 @@ ocx.harvest = {
             ocx._saveWindowState(ocx.harvest.WINDOW_NAME, ocx.harvest.X, ocx.harvest.Y, ocx.harvest.windowShowing)
         end
         
-        if ocx.hasImageAndButtonSupport then
-            ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
+        ShroudDrawTexture(x, y, w, height, textureIds['ocx_black-50'], StretchToFit)
 
-            --reset
-            if ShroudButton(x+w-3-23, y+30, 23, 25, textureIds['ocx_black'], 'R', '') == true then
-                -- print('adding harvest reset to Q')
-                ocx.addToQ('dps', ocx.COMMAND_HARVEST_RESET)
-            end
-
-            --move window
-            if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
-                ocx.harvest.windowMoving = not ocx.harvest.windowMoving
-
-                if not ocx.harvest.windowMoving then
-                    ocx.harvest.X, ocx.harvest.Y = ocx._ensureWindowOnScreen(ocx.harvest.X, ocx.harvest.Y, w, height, ocx.harvest.windowShowing, ocx.harvest.WINDOW_NAME)
-                    ocx._saveWindowState(ocx.harvest.WINDOW_NAME, ocx.harvest.X, ocx.harvest.Y, ocx.harvest.windowShowing)
-                end
-            end
-
-            if ocx.harvest.windowMoving then
-                ocx.harvest.X = ShroudMouseX - (w-20) -10
-                ocx.harvest.Y = ShroudMouseY - 3 -10
-            end      
-
-        else
-            ShroudGUILabel(x, y,                                   w+40*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>█████████</color></size>', 40*ocx.uiScale))
-            ShroudGUILabel(x, y+(8*ocx.uiScale)+(40*ocx.uiScale),  w+40*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>█████████</color></size>', 40*ocx.uiScale))
-            ShroudGUILabel(x, y+(16*ocx.uiScale)+(80*ocx.uiScale), w+40*ocx.uiScale, height, 
-                string.format('<size=%d><color=#000000A0>█████████</color></size>', 40*ocx.uiScale))
+        --reset
+        if ShroudButton(x+w-3-23, y+30, 23, 25, textureIds['ocx_black'], 'R', '') == true then
+            -- print('adding harvest reset to Q')
+            ocx.addToQ('dps', ocx.COMMAND_HARVEST_RESET)
         end
+
+        --move window
+        if ShroudButton(x+w-3-20, y+3, 20, 20, textureIds['ocx_black'], '*', '') == true then
+            ocx.harvest.windowMoving = not ocx.harvest.windowMoving
+
+            if not ocx.harvest.windowMoving then
+                ocx.harvest.X, ocx.harvest.Y = ocx._ensureWindowOnScreen(ocx.harvest.X, ocx.harvest.Y, w, height, ocx.harvest.windowShowing, ocx.harvest.WINDOW_NAME)
+                ocx._saveWindowState(ocx.harvest.WINDOW_NAME, ocx.harvest.X, ocx.harvest.Y, ocx.harvest.windowShowing)
+            end
+        end
+
+        if ocx.harvest.windowMoving then
+            ocx.harvest.X = math.floor(ShroudMouseX - (w-20) -10)
+            ocx.harvest.Y = math.floor(ShroudMouseY - 3 -10)
+        end      
 
         -- display the title
         ShroudGUILabel(x+30, y, w-30, rowHeight, string.format(

@@ -136,8 +136,8 @@ ocx.toolbar = {
         end
 
         if ocx.toolbar.windowMoving then
-            ocx.toolbar.X = ShroudMouseX - (tWidth-25) -10
-            ocx.toolbar.Y = ShroudMouseY - 7 -10
+            ocx.toolbar.X = math.floor(ShroudMouseX - (tWidth-25) -10)
+            ocx.toolbar.Y = math.floor(ShroudMouseY - 7 -10)
         end
     end,
 

@@ -211,8 +211,8 @@ ocx.timer = {
             end
         end
         if timer.moving then
-            timer.x = ShroudMouseX - ocx.timer._uw+23 -10
-            timer.y = ShroudMouseY - 3 -10
+            timer.x = math.floor(ShroudMouseX - ocx.timer._uw+23 -10)
+            timer.y = math.floor(ShroudMouseY - 3 -10)
             ocx.timer.reload()
         end
     end,
