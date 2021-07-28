@@ -7,10 +7,10 @@
 
 ## Changelog
 
-### 1.4.0 - XXX
+### 1.4.0 - 29 Jul 2021
   * added attenuation icon to the xp window
   * fix the mac ui (now behaves the same as the windows ui)
-  
+
 ### 1.3.9 - 1 Jul 2021
   * added `!level` command to show how much xp to the next level
   * added popup to show when friends come online
