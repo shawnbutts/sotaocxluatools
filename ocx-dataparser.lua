@@ -131,7 +131,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
 
     elseif player == ocx.playerName and msg:sub(1,1) == '!' then
         if string.find(msg, '!addgold') ~= nil then
-            local goldToAdd = tonumber(string.match(msg, '%d+'))
+            local goldToAdd = tonumber(string.match(msg, '[-]?%d+'))
             ocx.daily.incrementGoldCount(goldToAdd)
 
         elseif string.find(msg, '!level') ~= nil then
@@ -262,8 +262,11 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
         end
 
     elseif type == 'Loot' then
-        if string.find(msg, 'You harvested') ~= nil or string.find(msg, 'You looted an item') ~= nil or string.find(msg, 'You gained an item') ~= nil then
-            --print('type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
+        if string.find(msg, 'You harvested') ~= nil or 
+           string.find(msg, 'You looted an item') ~= nil or 
+           string.find(msg, 'You gained an item') ~= nil or 
+           string.find(msg, 'You picked up an item') then
+            -- print('loot, type: ' .. type .. ', player: ' .. player .. ', message: ' .. msg)
             --something picked up during harvesting or looting
             ocx.loot.incrementCount(msg, shroudtime)
 

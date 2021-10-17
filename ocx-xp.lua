@@ -19,6 +19,9 @@ ocx.xp = {
     xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
     pxpTable = {}, --same, but producer xp
     isAttenuated = false,
+    axpStart = ShroudGetTotalAdventurerExperience(), -- axp value at the last reset
+    pxpStart = ShroudGetTotalProducerExperience(),  -- pxp value at the last reset
+    showSinceLastRest = false, -- if true, show the xp since last reset. otherwise show xp in last hour
 
     expTable = {}, --hold the experience per level
 
@@ -37,6 +40,8 @@ ocx.xp = {
 
     init = function()
         ocx.xp.title = '<color=#1ac6ff>' .. ocx.toMonospace(ocx.fitToWidth('== XP ==', 19, ocx.FTW_CENTER)) .. '</color>'
+        ocx.xp.axpStart = ShroudGetTotalAdventurerExperience() -- axp value at the last reset
+        ocx.xp.pxpStart = ShroudGetTotalProducerExperience()  -- pxp value at the last reset        
     end,
 
     getCoords = function()
@@ -89,6 +94,11 @@ ocx.xp = {
             ShroudGUILabel(ocx.xp._ux+10, ocx.xp._uy, ocx.xp._uw-20, 20 * ocx.uiScale, 
                 string.format('<size=%d>%s</size>', ocx.xp._umonoFontsize, ocx.xp.title))
 
+            if ShroudButton(ocx.xp._ux+ocx.xp._uw-28, ocx.xp._uy+55, 25, 20, textureIds['ocx_black'], 'T', '') == true then
+                ocx.xp.showSinceLastRest = not ocx.xp.showSinceLastRest
+                ocx.xp.calculateXpDiff()
+            end
+
             if ShroudButton(ocx.xp._ux+ocx.xp._uw-28, ocx.xp._uy+30, 25, 20, textureIds['ocx_black'], 'R', '') == true then
                 ocx.xp.reset()
             end
@@ -111,9 +121,10 @@ ocx.xp = {
             end
         end
 
-        -- regardless of windows/mac/headless, always display the data and the timer
         ShroudGUILabel(ocx.xp._ux, ocx.xp._uy+(20*ocx.uiScale), ocx.xp._uw, ocx.xp._uh, string.format('<size=%d>%s</size>', ocx.xp._ufontSize, ocx.xp.poolInfo))
-        ShroudGUILabel(ocx.xp._ux + ocx.xp._uw - (60 * ocx.uiScale) , ocx.xp._uy, 75, 40, string.format('<size=%d>%s</size>', ocx.xp._ufontSize+2, ocx.timer.timerXp.clockString))
+        if not ocx.xp.showSinceLastRest then
+            ShroudGUILabel(ocx.xp._ux + ocx.xp._uw - (60 * ocx.uiScale) , ocx.xp._uy, 75, 40, string.format('<size=%d>%s</size>', ocx.xp._ufontSize+2, ocx.timer.timerXp.clockString))
+        end
     end,
 
     calculateXpDiff = function()
@@ -154,25 +165,32 @@ ocx.xp = {
         ocx.timer.timerXp.startTimeS = entryToUse[1]
 
         ocx.xp.isAttenuated = ShroudGetAttenuationAdventurerStatus()
-        local xpDelta = ocx.addCommasToNumber(xpNow - xpThen)
-        local pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
+        local xpDelta
+        local pxpDelta
+        local axpTitle
+        local pxpTitle
+
+        if ocx.xp.showSinceLastRest then
+            xpDelta = ocx.addCommasToNumber(xpNow - ocx.xp.axpStart)
+            pxpDelta = ocx.addCommasToNumber(pxpNow - ocx.xp.pxpStart)
+            axpTitle = ' aXP reset:'
+            pxpTitle = ' pXP reset:'
+        else -- show since last hour
+            xpDelta = ocx.addCommasToNumber(xpNow - xpThen)
+            pxpDelta = ocx.addCommasToNumber(pxpNow - pxpThen)
+            axpTitle = ' aXP (1hr):'
+            pxpTitle = ' pXP (1hr):'
+        end
 
         --convert to a pretty string to be used by the UI
-        -- ocx.xp.poolInfo = '<color=lightblue><b> Adv Pool</b>:</color><color=yellow><b>  ' 
-        --     .. ocx.addCommasToNumber(xpNow) .. '</b></color>\n' --  (' .. ocx.round(ocx.xp.percentToAttenuation, 2) .. '%)
-        --     .. ' <color=lightblue>xp Δ (1hr):</color>  ' .. xpDelta .. '\n'
-        --     .. '<color=lightblue><b>Prod Pool:</b></color><color=yellow><b>  ' 
-        --     .. ocx.addCommasToNumber(pxpNow) .. '</b></color>\n'
-        --     .. ' <color=lightblue>pxp Δ (1hr):</color>  ' .. pxpDelta .. '\n'
-
         local tbl = {}
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace('  Adv Pool:')))
         table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ShroudGetPooledAdventurerExperience()), 11, ocx.FTW_RIGHT_JUSTIFY))))
-        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' aXP (1hr):')))
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(axpTitle)))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(xpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
         table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' Prod Pool:')))
         table.insert(tbl, string.format('<b><color=yellow>%s</color></b>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(ShroudGetPooledProducerExperience()), 11, ocx.FTW_RIGHT_JUSTIFY))))
-        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(' pXP (1hr):')))
+        table.insert(tbl, string.format('<color=lightblue>%s</color>', ocx.toMonospace(pxpTitle)))
         table.insert(tbl, string.format('<color=white>%s</color>\n', ocx.toMonospace(ocx.fitToWidth(ocx.addCommasToNumber(pxpDelta), 11, ocx.FTW_RIGHT_JUSTIFY))))
 
         ocx.xp.poolInfo = table.concat(tbl)
@@ -187,6 +205,9 @@ ocx.xp = {
         ocx.xp.poolInfo = 'Initializing ...'
         ocx.xp.xpTable = {}
         ocx.xp.pxpTable = {}
+        ocx.xp.axpStart = ShroudGetTotalAdventurerExperience()
+        ocx.xp.pxpStart = ShroudGetTotalProducerExperience()
+
         ocx.xp.calculateXpDiff()
     end,
 

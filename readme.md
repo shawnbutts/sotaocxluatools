@@ -7,6 +7,10 @@
 
 ## Changelog
 
+### 1.4.1 - XXX
+  * toggle between 1hr xp / total xp since reset on xp window
+  * you can now add negative gold (for purchases). ex: !addgold -1800
+
 ### 1.4.0 - 29 Jul 2021
   * added attenuation icon to the xp window
   * fix the mac ui (now behaves the same as the windows ui)
@@ -61,6 +65,8 @@
     * show what dots are currently on you (poison, rend, torpid, etc)
   * crafting stats: # or % of exceptionals/failures
   * option to do more near realtime reporting for dps and attack stats
+  * Whitelist names for the "who's on" popup (rather that just show everyone)
+  * new ui to show more details from "/stats"
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
   * new daily stat: gold delta (i.e. how much above or below are you in gold since the day began)
