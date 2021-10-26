@@ -271,7 +271,7 @@ function ocx.parseFullMessage(type, player, message, shroudtime)
             ocx.loot.incrementCount(msg, shroudtime)
 
         elseif string.find(msg, 'picked up') ~= nil or string.find(msg, 'your share of') ~= nil then
-            local amount = string.match(msg, '%d+')
+            local amount = string.match(msg, '[%d|,]+')
             --print(amount)
             ocx.daily.incrementGoldCount(amount)
 
