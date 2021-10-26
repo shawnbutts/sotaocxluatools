@@ -7,9 +7,10 @@
 
 ## Changelog
 
-### 1.4.1 - XXX
+### 1.4.1 - 26 Oct 2021
   * toggle between 1hr xp / total xp since reset on xp window
   * you can now add negative gold (for purchases). ex: !addgold -1800
+  * bug fix: picking up over 1,000 gold would only add 1 (ignored after the comma)
 
 ### 1.4.0 - 29 Jul 2021
   * added attenuation icon to the xp window
