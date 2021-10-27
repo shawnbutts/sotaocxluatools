@@ -19,8 +19,8 @@ ocx.xp = {
     xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
     pxpTable = {}, --same, but producer xp
     isAttenuated = false,
-    axpStart = ShroudGetTotalAdventurerExperience(), -- axp value at the last reset
-    pxpStart = ShroudGetTotalProducerExperience(),  -- pxp value at the last reset
+    axpStart = 0, -- axp value at the last reset
+    pxpStart = 0,  -- pxp value at the last reset
     showSinceLastRest = false, -- if true, show the xp since last reset. otherwise show xp in last hour
 
     expTable = {}, --hold the experience per level
