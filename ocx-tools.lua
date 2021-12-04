@@ -1,9 +1,9 @@
 ocx = {
-    VERSION = '2.0.1',
+    VERSION = '2.0.2',
     _hasLuaLoaded = false,
     playerName = nil,
     json = nil,
-    LOG_LEVEL = "WARN", -- NONE, DEBUG, INFO, WARN, ERROR
+    LOG_LEVEL = "DEBUG", -- NONE, DEBUG, INFO, WARN, ERROR
 
     windowManager = {
         _bgTransparentImage = "ocx/images/ocx_black-50.png",
@@ -451,7 +451,12 @@ ocx = {
         _killToggleSent = false,
 
         --hold various configuration properties
-        config = {},
+        config = {
+            timer1Title = 'Timer 1',
+            timer2Title = 'Timer 2',
+            timer3Title = 'Timer 3',
+            showOnline = true,
+        },
 
         -- keep track of all the attacks for this session
         -- each row in the table contains: {int:timestamp, string:attacker, string:victim, string:attackType, int:damage, bool:critical}
@@ -727,22 +732,27 @@ ocx = {
             end
         end,
 
-        _saveConfig = function()
-            -- print("WRITE config" .. os.date("!%Y-%m-%dT%TZ"))
+        saveConfig = function()
+            ocx.logger.debug("WRITE config" .. os.date("!%Y-%m-%dT%TZ"));
             local file = io.open(ocx.util.getFileName('config'), 'w');
             for key, val in pairs(ocx.dataManager.config) do
-                file:write(key .. '=' .. val .. '\n');
+                file:write(key .. '=' .. tostring(val) .. '\n');
             end
             file:close();
         end,
 
         _loadConfig = function()
-            -- print("READ config" .. os.date("!%Y-%m-%dT%TZ"))
+            ocx.logger.debug("READ config" .. os.date("!%Y-%m-%dT%TZ"));
             local file = io.open(ocx.util.getFileName('config'), 'r');
             if file ~= nil then
                 for line in file:lines() do
                     local key, val = string.match(line, '(.*)=(.*)');
-                    ocx.dataManager.config[key] = val;
+
+                    if key == 'showOnline' then
+                        ocx.dataManager.config[key] = ocx.util.toboolean(val);
+                    else
+                        ocx.dataManager.config[key] = val;
+                    end
                 end
                 file:close();
             end
@@ -1590,9 +1600,10 @@ ocx = {
         timer1BtnID = -1,
         timer2BtnID = -1,
         timer3BtnID = -1,
+        showOnlineCbID = -1,
 
         show = function(title, description, callback)
-            local w, h = 230, 185;
+            local w, h = 230, 285;
             local x = ShroudGetScreenX() / 2 - w/2;
             local y = ShroudGetScreenY() / 2 - h/2;
 
@@ -1614,10 +1625,14 @@ ocx = {
                 );
                 panel = ocx.windowManager.getContentView(ocx.config.windowName);
 
-                -- add the edit buttons
+                -- add the timer edit buttons
                 ocx.config.timer1BtnID = ocx.windowManager.createButton(150, 30, 60, 35, 'Edit', panel.objectID, UI.Panel);
                 ocx.config.timer2BtnID = ocx.windowManager.createButton(150, 90, 60, 35, 'Edit', panel.objectID, UI.Panel);
                 ocx.config.timer3BtnID = ocx.windowManager.createButton(150, 150, 60, 35, 'Edit', panel.objectID, UI.Panel);
+
+                -- add the "show online" checkbox
+                ShroudUIText("<color=#a6abb3>Show Online</color>", 18, 5, 215, 110, 35, panel.objectID, UI.Panel);
+                ocx.config.showOnlineCbID = ShroudUIToggle(165, 210, 15, 15, panel.objectID, UI.Panel);
 
                 ocx.config._created = true;
             end
@@ -1627,8 +1642,17 @@ ocx = {
         end,
 
         close = function()
+            -- since there's not a click listener for the toggles, just grab the current value when the window closes and 
+            -- write out that value
+            ocx.dataManager.config.showOnline = ShroudGetToggle(ocx.config.showOnlineCbID);
+            ocx.dataManager.saveConfig();
+
             ocx.windowManager.hideWindow(ocx.config.windowName);
         end,
+
+        -- periodic_1s = function()
+        --     ocx.logger.debug('toggled: ' .. tostring(ShroudGetToggle(ocx.config.showOnlineCbID)));
+        -- end,
 
         editClick = function(configVal)
             -- ocx.logger.info(string.format('click: %s', configVal));
@@ -1638,7 +1662,7 @@ ocx = {
                     ocx.dataManager.config[configVal] = ocx.input_dialog.value;
     
                     -- save the config
-                    ocx.dataManager._saveConfig();
+                    ocx.dataManager.saveConfig();
     
                     -- update the local ui
                     ocx.config._updateLabel();
@@ -4184,19 +4208,25 @@ ocx = {
             -- race condition: it's possible this can get called before lua finishes loading; if so, just ignore
             if ShroudTime == nil then return end
 
-            -- create the text field
-            if not ocx.online._created then
-                ocx.online.onlineTextObjectID = ShroudUIText('', 28, 10, 10,500, 49);
-                ShroudSetColor(ocx.online.onlineTextObjectID, UI.Text, "#FFFF00");
-                ShroudSetTextAlignment(ocx.online.onlineTextObjectID, TextAnchor.UpperLeft);
+            -- only show if the 'showOnline' config value is true
+            if ocx.dataManager.config.showOnline then 
 
-                ocx.online._created = true;
+                -- create the text field
+                if not ocx.online._created then
+                    ocx.online.onlineTextObjectID = ShroudUIText('', 28, 10, 10,500, 49);
+                    ShroudSetColor(ocx.online.onlineTextObjectID, UI.Text, "#FFFF00");
+                    ShroudSetTextAlignment(ocx.online.onlineTextObjectID, TextAnchor.UpperLeft);
+
+                    ocx.online._created = true;
+                end
+
+                ocx.online.showingName = true;
+                ocx.online.showingNameStart = math.floor(ShroudTime * 1000);
+
+                ShroudModifyText(ocx.online.onlineTextObjectID, name);
+            else
+                ocx.logger.debug(string.format('NOT showing online for: %s', name));
             end
-
-            ocx.online.showingName = true;
-            ocx.online.showingNameStart = math.floor(ShroudTime * 1000);
-
-            ShroudModifyText(ocx.online.onlineTextObjectID, name);
         end,
 
         checkEnd = function()
@@ -4855,6 +4885,7 @@ function ShroudOnConsoleInput(type, player, message)
 end
 
 function ShroudOnMouseClick(objectID, objectKind)
+    -- ocx.logger.debug('got click');
     if objectKind == UI.Button then
         -- ocx.logger.debug(string.format("BUTTON MouseClick: %s - %s", tostring(objectID), tostring(objectKind)));
         local callback = ocx.windowManager._buttons[objectID];
