@@ -208,7 +208,7 @@ ocx.daily = {
     end,
 
     load = function()
--- print("READ dailystats" .. os.date("!%Y-%m-%dT%TZ"))
+        -- print("READ dailystats" .. os.date("!%Y-%m-%dT%TZ"))
         local file = io.open(ocx._getFileName('dailystats'), 'r')
         if file == nil then      
             ocx.daily.reset()

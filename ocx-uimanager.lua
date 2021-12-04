@@ -226,7 +226,7 @@ function ocx.rightArrowClick()
 end
 
 --[[
-    Save the position of a window. If the window already exists, it will update the state. 
+    Save the state of a window. If the window already exists, it will update the state. 
     If the window doesn't exist, it will add it. Any other windows and their statees will
     remain unchanged.
 
@@ -251,7 +251,7 @@ function ocx._saveWindowState(windowName, xPos, yPos, visible)
 end
 
 --[[
-    Load the position of a window.
+    Load the state (position/visibility) of the windows.
 
     @return an associative array of the window state for each tracked window
         {

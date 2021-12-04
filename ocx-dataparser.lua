@@ -704,7 +704,7 @@ end
     Given a windowName, return the file name to use. 
     It will follow this pattern:
 
-    <LuaPath>/ocx/<windowName-playerName>.dat
+    <ShroudLuaPath>/ocx/<windowName-playerName>.<extension|dat>
 
     where playerName will be the players name, but with all spaces removed.
 ]]

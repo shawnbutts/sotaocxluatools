@@ -27,8 +27,8 @@ function ShroudOnUpdate() end
     @author DevilCult
 ]]
 function ocx.round(num, numDecimalPlaces)
-    local mult = 10^(numDecimalPlaces or 0)
-    return math.floor(num * mult + 0.5) / mult
+    local mult = 10^(numDecimalPlaces or 0);
+    return math.floor(num * mult + 0.5) / mult;
 end
 
 --[[
@@ -82,7 +82,7 @@ function ocx.findLastNumber(str)
     return array[#array]
 end
 
---[[O
+--[[
     If a string is longer than a given amount, truncate it to that amount and add an elipsis on the end.
 
     @param val the string to (possibly) truncate
@@ -144,7 +144,7 @@ function ocx.average(tbl)
 end
 
 --[[
-    Convert any data type to a boolean. 'true', '1', true all return true, everything else returns false
+    Convert any data type to a boolean. 'true', '1', true, number>0 all return true, everything else returns false
 
     @param val the value to convert
     @return the converted boolean value

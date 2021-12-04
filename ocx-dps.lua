@@ -18,7 +18,7 @@ ocx.dps = {
 
     dpsSlidingWindowS = 300, --the current value for number of seconds to use for the sliding window when calculating DPS
 
-    -- a VIEW  table that provides summary data about DPS for everyone
+    -- a VIEW table that provides summary data about DPS for everyone
     -- each row contains: {attackerName, progressBar, currentPlayerDps}
     _tblDps = {},
     IDX_DPS_ATTACKER = 1,
@@ -150,7 +150,7 @@ ocx.dps = {
             local t_now = os.time(os.date("!*t"))
             local oldestTimestamp = t_now
 
-        --local numAttacksInWindow = 0
+            --local numAttacksInWindow = 0
 
             for i=1, numAttacks do
                 local attackTbl = ocx.tblAttacks[i]
@@ -160,7 +160,7 @@ ocx.dps = {
 
                 --see if the attack is within the DPS sliding window
                 if t_now - t_then <= ocx.dps.dpsSlidingWindowS then 
-        -- numAttacksInWindow = numAttacksInWindow + 1
+                    -- numAttacksInWindow = numAttacksInWindow + 1
                     --track oldest timestamp 
                     oldestTimestamp = math.min(oldestTimestamp, t_then)
         
@@ -176,7 +176,7 @@ ocx.dps = {
                     end
                 end
             end
-        -- print("# attacks in window: " .. numAttacksInWindow .. ", window: " .. ocx.dps.dpsSlidingWindowS)
+            -- print("# attacks in window: " .. numAttacksInWindow .. ", window: " .. ocx.dps.dpsSlidingWindowS)
 
             --find who has the most damage
 
