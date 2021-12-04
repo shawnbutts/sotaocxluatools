@@ -1639,6 +1639,9 @@ ocx = {
 
             ShroudSetScale(panel.objectID, UI.Panel, ocx.config.ui.scale);
             ocx.config._updateLabel();
+
+            -- set the value of the showOnline checkbox
+            ShroudSetToggle(ocx.config.showOnlineCbID, ocx.dataManager.config.showOnline);
         end,
 
         close = function()
