@@ -3,9 +3,12 @@
 ## Commands
   * "!ocxhelp" will show all the commands in the lua console
   * "left-control, left-shift, f12" will toggle the toolbar on and off
-  * Commands can be viewed on the web here: https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub
+  * Instructions can be viewed on the web here: https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub
 
 ## Changelog
+
+### 2.0.1 - 3 Dec 2021
+  * Complete rewrite, using new UI components
 
 ### 1.4.1 - 26 Oct 2021
   * toggle between 1hr xp / total xp since reset on xp window
