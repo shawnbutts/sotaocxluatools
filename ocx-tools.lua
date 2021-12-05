@@ -39,7 +39,7 @@ ocx = {
 
             -- if there are no visible windows, show the toolbar
             if visibleCount == 0 then
-                local x, y, s = 0,0,1;
+                local x, y, s = 0, 0, ocx.dataManager.config.scaleS;
                 if windowState[ocx.toolbar.windowName] ~= nil then
                     x = windowState[ocx.toolbar.windowName][1];
                     y = windowState[ocx.toolbar.windowName][2];
@@ -226,16 +226,16 @@ ocx = {
             elseif name == "timer1" or name == "timer2" or name == "timer3" then
                 scale = ocx.timer[name].scale;
             else
-                scale = 1;
+                scale = ocx.dataManager.config.scaleS;
             end
 
             -- determine the new scale
-            if scale == 1 then
-                scale = 1.5;
-            elseif scale == 1.5 then
-                scale = 2;
+            if scale == ocx.dataManager.config.scaleS then
+                scale = ocx.dataManager.config.scaleM;
+            elseif scale == ocx.dataManager.config.scaleM then
+                scale = ocx.dataManager.config.scaleL;
             else
-                scale = 1;
+                scale = ocx.dataManager.config.scaleS;
             end
 
             -- set the scale
@@ -244,6 +244,8 @@ ocx = {
             elseif name == "timer1" or name == "timer2" or name == "timer3" then
                 ocx.timer[name].scale = scale;
             end
+
+            -- ocx.logger.debug('scale: ' .. type(scale) .. ' ' .. scale);
 
             -- ocx.logger.debug(string.format("setting scale to %f", scale));
             ShroudSetScale(ocx.windowManager.getContentView(name).objectID, UI.Panel, scale);
@@ -428,7 +430,7 @@ ocx = {
             -- ocx.logger.debug(string.format("WRITE windowstate: w: %s, x: %d, y: %d, v: %s, s: %f", windowName, xPos, yPos, tostring(visible), scale));
             local file = io.open(ocx.util.getFileName('windowstate'), 'w');
             for k, v in pairs(windowState) do
-                if v[4] == nil or v[4] < 1 then
+                if v[4] == nil or v[4] < .1 then
                     ocx.logger.warn(debug.traceback());
                 end
                 file.write(string.format("%s|%d|%d|%s|%s\n", k, v[1], v[2], tostring(v[3]), tostring(v[4])));
@@ -456,6 +458,9 @@ ocx = {
             timer2Title = 'Timer 2',
             timer3Title = 'Timer 3',
             showOnline = true,
+            scaleS = 1,
+            scaleM = 1.5,
+            scaleL = 2
         },
 
         -- keep track of all the attacks for this session
@@ -750,6 +755,8 @@ ocx = {
 
                     if key == 'showOnline' then
                         ocx.dataManager.config[key] = ocx.util.toboolean(val);
+                    elseif key == 'scaleS' or key == 'scaleM' or key == 'scaleL' then
+                        ocx.dataManager.config[key] = tonumber(val);
                     else
                         ocx.dataManager.config[key] = val;
                     end
@@ -1399,7 +1406,7 @@ ocx = {
             if windowState == nil then
                 x = 0;
                 y = 0;
-                s = 1;
+                s = ocx.dataManager.config.scaleS;
             else
                 x = windowState[1];
                 y = windowState[2];
@@ -1416,7 +1423,7 @@ ocx = {
             if windowState == nil then
                 x = 0;
                 y = 0;
-                s = 1;
+                s = ocx.dataManager.config.scaleS;
             else
                 x = windowState[1];
                 y = windowState[2];
@@ -1601,9 +1608,13 @@ ocx = {
         timer2BtnID = -1,
         timer3BtnID = -1,
         showOnlineCbID = -1,
+        scaleLblID = -1,
+        scaleSBtnID = -1,
+        scaleMBtnID = -1,
+        scaleLBtnID = -1,
 
         show = function(title, description, callback)
-            local w, h = 230, 285;
+            local w, h = 390, 240;
             local x = ShroudGetScreenX() / 2 - w/2;
             local y = ShroudGetScreenY() / 2 - h/2;
 
@@ -1625,6 +1636,19 @@ ocx = {
                 );
                 panel = ocx.windowManager.getContentView(ocx.config.windowName);
 
+                local bgDivider = [[
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+<color=#00000000>─────────────────</color>║
+─────────────────╨───────────
+]]
+                ShroudUIText(string.format("<color=#6e7573>%s</color>", bgDivider), 18, 5, 20, w, h, panel.objectID, UI.Panel);
+
                 -- add the timer edit buttons
                 ocx.config.timer1BtnID = ocx.windowManager.createButton(150, 30, 60, 35, 'Edit', panel.objectID, UI.Panel);
                 ocx.config.timer2BtnID = ocx.windowManager.createButton(150, 90, 60, 35, 'Edit', panel.objectID, UI.Panel);
@@ -1633,6 +1657,13 @@ ocx = {
                 -- add the "show online" checkbox
                 ShroudUIText("<color=#a6abb3>Show Online</color>", 18, 5, 215, 110, 35, panel.objectID, UI.Panel);
                 ocx.config.showOnlineCbID = ShroudUIToggle(165, 210, 15, 15, panel.objectID, UI.Panel);
+
+                -- add the scale text and edit buttons
+                ShroudUIText("<color=#6e7573>Scale</color>", 18, 245, 25, w-245, 25, panel.objectID, UI.Panel);
+                ocx.config.scaleLblID = ShroudUIText("", 18, 245, 60, w-245, h-60, panel.objectID, UI.Panel);
+                ocx.config.scaleSBtnID = ocx.windowManager.createButton(315, 65, 60, 35, 'Edit', panel.objectID, UI.Panel);
+                ocx.config.scaleMBtnID = ocx.windowManager.createButton(315, 105, 60, 35, 'Edit', panel.objectID, UI.Panel);
+                ocx.config.scaleLBtnID = ocx.windowManager.createButton(315, 150, 60, 35, 'Edit', panel.objectID, UI.Panel);
 
                 ocx.config._created = true;
             end
@@ -1662,7 +1693,11 @@ ocx = {
             ocx.input_dialog.show('Update Config', 'New Value:', function()
                 if ocx.input_dialog.value ~= nil then
                     -- update the config value
-                    ocx.dataManager.config[configVal] = ocx.input_dialog.value;
+                    if configVal == 'scaleS' or configVal == 'scaleM' or configVal == 'scaleL' then
+                        ocx.dataManager.config[configVal] = tonumber(ocx.input_dialog.value);
+                    else
+                        ocx.dataManager.config[configVal] = ocx.input_dialog.value;
+                    end
     
                     -- save the config
                     ocx.dataManager.saveConfig();
@@ -1687,6 +1722,9 @@ ocx = {
             local timer1Title = ocx.dataManager.config['timer1Title'] or ocx.timer.timer1.defaultTitle;
             local timer2Title = ocx.dataManager.config['timer2Title'] or ocx.timer.timer2.defaultTitle;
             local timer3Title = ocx.dataManager.config['timer3Title'] or ocx.timer.timer3.defaultTitle;
+            local scaleS = ocx.dataManager.config['scaleS'];
+            local scaleM = ocx.dataManager.config['scaleM'];
+            local scaleL = ocx.dataManager.config['scaleL'];
 
             local tbl = {};
             table.insert(tbl, string.format('<color=#a6abb3>%s</color>\n', 'Timer 1'));
@@ -1697,6 +1735,15 @@ ocx = {
             table.insert(tbl, string.format('<color=#ffffff>  %s</color>\n\n', timer3Title));
 
             ocx.windowManager.setText(ocx.config.windowName, table.concat(tbl));
+
+            tbl = {};
+            table.insert(tbl, '<color=#a6abb3>Small</color>\n');
+            table.insert(tbl, string.format('<color=#ffffff>  %0.2f</color>\n', scaleS));
+            table.insert(tbl, '<color=#a6abb3>Medium</color>\n');
+            table.insert(tbl, string.format('<color=#ffffff>  %0.2f</color>\n', scaleM));
+            table.insert(tbl, '<color=#a6abb3>Large</color>\n');
+            table.insert(tbl, string.format('<color=#ffffff>  %0.2f</color>\n', scaleL));
+            ShroudModifyText(ocx.config.scaleLblID, table.concat(tbl));
         end
 
     },
@@ -3799,7 +3846,7 @@ ocx = {
                 item = string.sub(message, b+1, e-1)
             end
 
-            ocx.logger.debug('got loot. ITEM: \'' .. item .. '\', QTY: ' .. tostring(quantity))
+            -- ocx.logger.debug('got loot. ITEM: \'' .. item .. '\', QTY: ' .. tostring(quantity))
         
             --loop each tab
             -- print('there are ' .. tostring(#ocx.loot._loot -1) .. ' tabs')
@@ -3811,7 +3858,7 @@ ocx = {
                     if k == item then
                         --found; increment the quantity
                         lootData[k] = lootData[k] + quantity
-                        ocx.logger.debug('found ' .. item .. ' in tab ' .. ocx.loot._loot[i][2])
+                        -- ocx.logger.debug('found ' .. item .. ' in tab ' .. ocx.loot._loot[i][2])
                         break
                     end
                 end
@@ -4857,9 +4904,9 @@ ocx = {
 
 function ShroudOnStart()
     -- print('ShroudOnStart BEGIN');
-    ShroudRegisterPeriodic('timer_1s', '_ocx_periodic_1s', 1.1, true);
     ShroudRegisterPeriodic('timer_5s', '_ocx_periodic_5s', 5.3, true);
     ShroudRegisterPeriodic('timer_10s', '_ocx_periodic_10s', 10.7, true);
+    ShroudRegisterPeriodic('timer_1s', '_ocx_periodic_1s', 1.1, true);
     ShroudRegisterPeriodic('timer_60s', '_ocx_periodic_60s', 60.6, true);
     -- print('ShroudOnStart END');
 end
@@ -4904,6 +4951,12 @@ function ShroudOnMouseClick(objectID, objectKind)
             ocx.config.editClick('timer2Title');
         elseif objectID == ocx.config.timer3BtnID then
             ocx.config.editClick('timer3Title');
+        elseif objectID == ocx.config.scaleSBtnID then
+            ocx.config.editClick('scaleS');
+        elseif objectID == ocx.config.scaleMBtnID then
+            ocx.config.editClick('scaleM');
+        elseif objectID == ocx.config.scaleLBtnID then
+            ocx.config.editClick('scaleL');
         end
 
     elseif objectKind == UI.Panel then
