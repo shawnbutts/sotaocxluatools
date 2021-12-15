@@ -4274,6 +4274,7 @@ ocx = {
                 ocx.online.showingNameStart = math.floor(ShroudTime * 1000);
 
                 ShroudModifyText(ocx.online.onlineTextObjectID, name);
+                ShroudShowObject(ocx.online.onlineTextObjectID, UI.Text);
             else
                 ocx.logger.debug(string.format('NOT showing online for: %s', name));
             end
@@ -4285,6 +4286,7 @@ ocx = {
                 if stime - ocx.online.showingNameStart > 4000 then
                     ocx.online.showingName = false;
                     ShroudModifyText(ocx.online.onlineTextObjectID, '');
+                    ShroudHideObject(ocx.online.onlineTextObjectID, UI.Text);
                 end
             end
         end
