@@ -1,5 +1,5 @@
 ocx = {
-    VERSION = '2.0.2',
+    VERSION = '2.0.3',
     _hasLuaLoaded = false,
     playerName = nil,
     json = nil,
@@ -16,9 +16,18 @@ ocx = {
         _topButtonsTextMapByIndex = {}, -- {dps={[0]=text_objectID, [1]=text_objectID}}
         titleColor = "#1ac6ff",
 
+        _lastFocus = -1,
+        _lastHealth = -1,
+
         -- one time initialization
         init = function()
             -- print(string.format('playerName: %s', ocx.playerName));
+            -- print(ShroudGetStatCount());
+            -- print(string.format('focus: %d', ShroudGetStatValueByNumber(27)));
+            -- for i = 61,80 do
+            --     -- 27 = focus, 30 = health
+            --     print(string.format('i: %d, name: %s', i, ShroudGetStatNameByNumber(i)));
+            -- end
 
             -- load window state and create all the visible windows
             local windowState = ocx.windowManager.loadWindowState();
@@ -73,6 +82,11 @@ ocx = {
 
         -- called each frame
         tick = function()
+            if ShroudPlayerCurrentFocus ~= ocx.windowManager._lastFocus or ShroudPlayerCurrentHealth ~= ocx.windowManager._lastHealth then
+                ocx.windowManager._lastFocus = ShroudPlayerCurrentFocus;
+                ocx.windowManager._lastHealth = ShroudPlayerCurrentHealth;
+                ocx.statsBar.update();
+            end
         end,
     
         --[[
@@ -110,9 +124,9 @@ ocx = {
             bgImage.objectID = ShroudUIImage(bgImage.x, bgImage.y, bgImage.width, bgImage.height, bgImage.textureID, panel.objectID, UI.Panel);
 
             -- set the title
-            -- special case: don't add the == if this is a timer window
+            -- special case: don't add the == if this is a timer window or the statsbar
             local t;
-            if name == "timer1" or name == "timer2" or name == "timer3" then
+            if name == "timer1" or name == "timer2" or name == "timer3"or name == ocx.statsBar.windowName then
                 t = title;
             else
                 t = string.format(" ══ %s ══", title);
@@ -206,7 +220,6 @@ ocx = {
 
             return btnImage.objectID;
         end,
-
 
         getContentView = function(name)
             return ocx.windowManager._panels[name]
@@ -451,6 +464,7 @@ ocx = {
         _uiToggleLootSent = false,
         _harvestToggleSent = false,
         _killToggleSent = false,
+        _statsBarToggleSent = false,
 
         --hold various configuration properties
         config = {
@@ -522,7 +536,12 @@ ocx = {
             -- dps
             elseif ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("P") 
                 and not ocx.dataManager._dpsToggleSent then
-                ocx.dataManager._toggleWindowVisibility("_dpsToggleSent", ocx.dps.windowName);
+                    ocx.dataManager._toggleWindowVisibility("_dpsToggleSent", ocx.dps.windowName);
+
+            -- stats bar
+            elseif ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("F") 
+            and not ocx.dataManager._statsBarToggleSent then
+                ocx.dataManager._toggleWindowVisibility("_statsBarToggleSent", ocx.statsBar.windowName);
 
             -- attack_details
             elseif ShroudGetKeyDown("LeftControl") and ShroudGetKeyDown("LeftShift") and ShroudGetKeyDown("T") 
@@ -549,7 +568,7 @@ ocx = {
             if ShroudGetOnKeyUp("LeftControl") or ShroudGetOnKeyUp("LeftShift") or ShroudGetOnKeyUp("F12") 
                 or ShroudGetOnKeyUp("X") or ShroudGetOnKeyUp("D") or ShroudGetOnKeyUp("S") or ShroudGetOnKeyUp("M") 
                 or ShroudGetOnKeyUp("P") or ShroudGetOnKeyUp("T") or ShroudGetOnKeyUp("L") or ShroudGetOnKeyUp("H") 
-                or ShroudGetOnKeyUp("K") then
+                or ShroudGetOnKeyUp("K") or ShroudGetOnKeyUp("F") then
                 ocx.dataManager._uiShowToolbarToggleSent = false;
                 ocx.dataManager._xpToggleSent = false;
                 ocx.dataManager._dailyToggleSent = false;
@@ -560,6 +579,7 @@ ocx = {
                 ocx.dataManager._uiToggleLootSent = false;
                 ocx.dataManager._harvestToggleSent = false;
                 ocx.dataManager._killToggleSent = false;
+                ocx.dataManager._statsBarToggleSent = false;
             end
 
             -- see if there are any new messages to process
@@ -1315,7 +1335,7 @@ ocx = {
             end
 
             ocx.windowManager.createWindow(
-                ocx.toolbar.windowName, ocx.toolbar.ui.x, ocx.toolbar.ui.y, 523, 61, 
+                ocx.toolbar.windowName, ocx.toolbar.ui.x, ocx.toolbar.ui.y, 573, 61, 
                 'OCX Tools', true, '', 12,
                 {
                     {text="X", color="#FF0000", fontSize=20, callback=ocx.toolbar.close},
@@ -1389,6 +1409,10 @@ ocx = {
                 470.0, 25.0, 48, 48, ocx.windowManager._roundedSquareBlueButton, 
                 "Kills", 18, btnTxtColor, panel, 
                 function() ocx.toolbar.showWindow(ocx.kills.windowName) end);
+            ocx.windowManager.addTextButton(
+                520.0, 25.0, 48, 48, ocx.windowManager._roundedSquareBlueButton, 
+                "FSH", 18, btnTxtColor, panel, 
+                function() ocx.toolbar.showWindow(ocx.statsBar.windowName) end);
 
             ocx.toolbar._created = true;
             ocx.windowManager.saveWindowState(
@@ -2871,6 +2895,117 @@ ocx = {
             return (ocx.util.round(ShroudGetStatValueByNumber(v1),1) / 2) + 
                 ocx.util.round(ShroudGetStatValueByNumber(v2),2) + 
                 ocx.util.round(ShroudGetStatValueByNumber(v3),2);
+        end
+    },
+
+    statsBar = {
+        windowName = "statsBar",
+        _created = false,
+        _showing = false,
+        ui = {
+            x=0, -- 1620
+            y=0, -- 44
+            scale=1
+        },
+        _focusBar = nil,
+        _healthBar = nil,
+        _focusVal = nil,
+        _healthVal = nil,
+
+        show = function(wname, x, y, scale)
+            ocx.statsBar.ui.x = x or ocx.statsBar.ui.x;
+            ocx.statsBar.ui.y = y or ocx.statsBar.ui.y;
+            ocx.statsBar.ui.scale = scale or ocx.statsBar.ui.scale;
+
+            if ocx.statsBar._created then
+                ocx.statsBar._showing = true;
+                ocx.windowManager.showWindow(ocx.statsBar.windowName);
+                ocx.statsBar.update();
+                ocx.windowManager.saveWindowState(
+                    ocx.statsBar.windowName, ocx.statsBar.ui.x, ocx.statsBar.ui.y, true, ocx.statsBar.ui.scale);
+            else
+                -- name, x, y, w, h, title, visible, initialText, initialTextFontSize, buttons
+                ocx.windowManager.createWindow(
+                    ocx.statsBar.windowName, ocx.statsBar.ui.x, ocx.statsBar.ui.y, 150, 40, 
+                    'FSH', true, "", 13,
+                    {
+                        {text="X", color="#FF0000", fontSize=20, callback=ocx.statsBar.close},
+                        {text="⇅", color="#a6abb3", fontSize=20,
+                            callback=function() ocx.windowManager.cycleScale(ocx.statsBar.windowName) end}
+                    }
+                );
+
+                local panel = ocx.windowManager.getContentView(ocx.statsBar.windowName);
+                ShroudSetScale(panel.objectID, UI.Panel, ocx.statsBar.ui.scale);
+
+                local blackImageHealth = ShroudUIImage(5, 25, 137, 10, ShroudLoadTexture("ocx/images/ocx_black.png"), panel.objectID, UI.Panel);
+                local blackImageFocus = ShroudUIImage(5, 40, 137, 10, ShroudLoadTexture("ocx/images/ocx_black.png"), panel.objectID, UI.Panel);
+
+                ocx.statsBar._focusBar = ShroudUIImage(6, 41, 1, 8, ShroudLoadTexture("ocx/images/mana_blue.png"), panel.objectID, UI.Panel);
+                ocx.statsBar._healthBar = ShroudUIImage(6, 26, 1, 8, ShroudLoadTexture("ocx/images/health_red.png"), panel.objectID, UI.Panel);
+
+                -- text, fontSize, x, y, width, height, [parentID], [UI] )
+                ocx.statsBar._focusVal = ShroudUIText('', 10, 50, 39, 200, 12, panel.objectID, UI.Panel);
+                ocx.statsBar._healthVal = ShroudUIText('', 10, 50, 24, 200, 12, panel.objectID, UI.Panel);
+
+                ocx.statsBar._created = true;
+                ocx.statsBar._showing = true;
+                ocx.statsBar.update();
+                ocx.windowManager.saveWindowState(
+                    ocx.statsBar.windowName, ocx.statsBar.ui.x, ocx.statsBar.ui.y, true, ocx.statsBar.ui.scale);
+            end
+        end,
+
+        close = function()
+            ocx.statsBar._showing = false;
+            ocx.windowManager.hideWindow(ocx.statsBar.windowName);
+        end,
+
+        update = function()
+            if not ocx.statsBar._showing then return end
+
+            ocx.statsBar._updateFocus();
+            ocx.statsBar._updateHealth();
+        end,
+
+        _updateFocus = function()
+            local min = 0;
+            local max = ShroudGetStatValueByNumber(27);
+            local width = 135;
+
+            -- how many total 'ticks' are there in the progress bar
+            local spread = max - min
+
+            --how much percent does each text character comprise? 
+            -- ex: if the range is 0..100 and the width is 20, then each step is 5 (i.e. 5%)
+            local step = spread / width   
+
+            --how many steps should be filled up. this isn't perfect and will have rounding down to the nearest step value
+            -- but for a text-based progress bar it's close enough. the error can be minimized by increasing the width of the bar
+            local fill = math.floor(ShroudPlayerCurrentFocus / step)
+
+            ShroudSetSize(ocx.statsBar._focusBar, UI.Image, fill, 8);
+            ShroudModifyText(ocx.statsBar._focusVal, string.format('%d / %d', ShroudPlayerCurrentFocus, max));
+        end,
+
+        _updateHealth = function()
+            local min = 0;
+            local max = ShroudGetStatValueByNumber(30);
+            local width = 135;
+
+            -- how many total 'ticks' are there in the progress bar
+            local spread = max - min
+
+            --how much percent does each text character comprise? 
+            -- ex: if the range is 0..100 and the width is 20, then each step is 5 (i.e. 5%)
+            local step = spread / width   
+
+            --how many steps should be filled up. this isn't perfect and will have rounding down to the nearest step value
+            -- but for a text-based progress bar it's close enough. the error can be minimized by increasing the width of the bar
+            local fill = math.floor(ShroudPlayerCurrentHealth / step)
+
+            ShroudSetSize(ocx.statsBar._healthBar, UI.Image, fill, 8);
+            ShroudModifyText(ocx.statsBar._healthVal, string.format('%d / %d', ShroudPlayerCurrentHealth, max));
         end
     },
 
