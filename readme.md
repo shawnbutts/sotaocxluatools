@@ -7,6 +7,9 @@
 
 ## Changelog
 
+### 2.0.3 - 23 Apr 2022
+  * New window: FSH - show health/focus bars (ALT-SHIFT-F)
+
 ### 2.0.1 - 3 Dec 2021
   * Complete rewrite, using new UI components
 
