@@ -1,5 +1,5 @@
 ocx = {
-    VERSION = '2.0.3',
+    VERSION = '2.0.4',
     _hasLuaLoaded = false,
     playerName = nil,
     json = nil,

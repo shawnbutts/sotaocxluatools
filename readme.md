@@ -1,11 +1,32 @@
 # OCX Lua Tools
 
 ## Commands
-  * "!ocxhelp" will show all the commands in the lua console
-  * "left-control, left-shift, f12" will toggle the toolbar on and off
+  * `!ocxhelp` - Show all commands in the lua console
+  * `left-control + left-shift + F12` - Toggle the toolbar on and off
   * Instructions can be viewed on the web here: https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub
 
+### Friend Online Popup Filter
+Control which friends trigger the "is now online" popup notification.
+
+| Command | Description |
+|---------|-------------|
+| `!onlinemode all` | Show popup for everyone (default) |
+| `!onlinemode whitelist` | Only show popup for whitelisted names |
+| `!onlinemode blacklist` | Show popup for everyone except blacklisted names |
+| `!addfriend PlayerName` | Add a player to the whitelist |
+| `!removefriend PlayerName` | Remove a player from the whitelist |
+| `!blockfriend PlayerName` | Add a player to the blacklist |
+| `!unblockfriend PlayerName` | Remove a player from the blacklist |
+| `!listfriends` | Show current filter mode and lists |
+
 ## Changelog
+
+### 2.0.4
+  * New feature: Friend online popup filtering (whitelist/blacklist modes)
+  * Bug fix: XP window timer no longer jumps back to 59 minutes at the 1-hour mark
+  * Performance: Improved message queue processing (O(1) instead of O(n))
+  * Improved file I/O error handling
+  * Code cleanup and refactoring
 
 ### 2.0.3 - 23 Apr 2022
   * New window: FSH - show health/focus bars (ALT-SHIFT-F)
@@ -72,7 +93,6 @@
     * show what dots are currently on you (poison, rend, torpid, etc)
   * crafting stats: # or % of exceptionals/failures
   * option to do more near realtime reporting for dps and attack stats
-  * Whitelist names for the "who's on" popup (rather that just show everyone)
   * new ui to show more details from "/stats"
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')
