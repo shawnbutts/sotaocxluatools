@@ -63,7 +63,7 @@ Toggle between standard 10-second DPS updates and realtime 1-second updates.
 
 ## Changelog
 
-### 2.0.4
+### 2.1.0
   * New feature: Friend online popup filtering (whitelist/blacklist modes)
   * New feature: Keyword chat alerts - get notified when specific words are mentioned
   * New feature: Wildcard loot tracking - auto-track items matching patterns like `*Fragment`

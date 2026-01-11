@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Create release package
+        run: |
+          # Create release directory
+          mkdir -p release/OCX-Tools-${{ steps.version.outputs.VERSION }}
+
+          # Copy files to release directory
+          cp ocx-tools.lua release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
+          cp -r ocx release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
+          cp readme.md release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
+          cp DOCS.md release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
+
+          # Create zip file
+          cd release
+          zip -r OCX-Tools-${{ steps.version.outputs.VERSION }}.zip OCX-Tools-${{ steps.version.outputs.VERSION }}
+
+      - name: Extract changelog for this version
+        id: changelog
+        run: |
+          # Extract the changelog section for this version
+          VERSION=${{ steps.version.outputs.VERSION }}
+
+          # Get changelog content between this version and the next version header
+          CHANGELOG=$(sed -n "/### ${VERSION}/,/### [0-9]/p" readme.md | sed '$d' | tail -n +2)
+
+          # If no changelog found, use a default message
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="Release ${VERSION}"
+          fi
+
+          # Write to file for multi-line support
+          echo "$CHANGELOG" > changelog.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          name: OCX Tools v${{ steps.version.outputs.VERSION }}
+          body_path: changelog.txt
+          files: release/OCX-Tools-${{ steps.version.outputs.VERSION }}.zip
+          draft: false
+          prerelease: false

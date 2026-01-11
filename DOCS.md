@@ -512,6 +512,6 @@ Data is stored per-character, so multiple characters on the same machine won't c
 
 ## Version
 
-This documentation is for OCX Tools v2.0.4
+This documentation is for OCX Tools v2.1.0
 
 For changelog and updates, see [README.md](README.md)
