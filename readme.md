@@ -1,9 +1,16 @@
 # OCX Lua Tools
 
-## Commands
+A comprehensive Lua addon for Shroud of the Avatar that provides real-time tracking of XP, DPS, loot, combat stats, and more.
+
+## Documentation
+
+**[Full Documentation](DOCS.md)** - Complete guide to all features, windows, and commands.
+
+## Quick Start
   * `!ocxhelp` - Show all commands in the lua console
-  * `left-control + left-shift + F12` - Toggle the toolbar on and off
-  * Instructions can be viewed on the web here: https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub
+  * `Ctrl+Shift+F12` - Toggle the toolbar on and off
+  * Click any toolbar button to open that window
+  * All windows are draggable and scalable
 
 ### Friend Online Popup Filter
 Control which friends trigger the "is now online" popup notification.
