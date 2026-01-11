@@ -2088,13 +2088,14 @@ ocx = {
             y=0, -- 741
             scale=1
         },
-        poolInfo = 'Initializing ...',        
+        poolInfo = 'Initializing ...',
         xpTable = {}, --holds snapshots of your total adventurer xp (every 10 seconds). used for xp diff calculation
         pxpTable = {}, --same, but producer xp
         axpStart = 0, -- axp value at the last reset
         pxpStart = 0,  -- pxp value at the last reset
         showSinceLastRest = false, -- if true, show the xp since last reset. otherwise show xp in last hour
-        startTimeS = os.time(os.date("!*t")),
+        timerStartTimeS = os.time(os.date("!*t")), -- fixed timestamp for timer display (doesn't get modified by sliding window)
+        startTimeS = os.time(os.date("!*t")), -- sliding window oldest entry timestamp (used for XP calculations)
         timerTextField = { 
             text = "xx:xx", x = 250.0, y = 20.0, width = 50, height = 20, fontSize = 16, objectID = -1, parentID = -1
         },
@@ -2161,7 +2162,9 @@ ocx = {
         end,
 
         reset = function()
-            ocx.xp.startTimeS = os.time(os.date("!*t"))
+            local now = os.time(os.date("!*t"))
+            ocx.xp.timerStartTimeS = now -- reset the timer display
+            ocx.xp.startTimeS = now
 
             ocx.xp.poolInfo = 'Initializing ...';
             ocx.xp.xpTable = {};
@@ -2187,7 +2190,8 @@ ocx = {
 
         periodic_1s = function()
             local now = os.time(os.date("!*t"));
-            local diffInSeconds = now - ocx.xp.startTimeS;
+            -- Use timerStartTimeS (fixed at reset) instead of startTimeS (which slides with the XP window)
+            local diffInSeconds = now - ocx.xp.timerStartTimeS;
             if diffInSeconds >= 3600 then
                 ShroudModifyText(ocx.xp.timerTextField.objectID, '1hr+');
             else
