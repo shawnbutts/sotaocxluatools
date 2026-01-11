@@ -5,42 +5,74 @@ ocx = {
     json = nil,
     LOG_LEVEL = "DEBUG", -- NONE, DEBUG, INFO, WARN, ERROR
 
+    -- Centralized constants for colors, fonts, and UI settings
+    CONST = {
+        COLORS = {
+            TITLE = "#1ac6ff",
+            ERROR = "#FF0000",
+            SUCCESS = "#00FF00",
+            WARNING = "#FF5733",
+            INFO = "#539CDF",
+            DEBUG = "#85929E",
+            BUTTON_TEXT = "#FF8000",
+            BUTTON_GRAY = "#a6abb3",
+            WHITE = "#FFFFFF",
+            BLACK = "#000000"
+        },
+        FONT_SIZE = {
+            SMALL = 12,
+            MEDIUM = 14,
+            LARGE = 20
+        },
+        LOG_LEVELS = {
+            NONE = 0,
+            ERROR = 1,
+            WARN = 2,
+            INFO = 3,
+            DEBUG = 4
+        },
+        IMAGES = {
+            BG_TRANSPARENT = "ocx/images/ocx_black-50.png",
+            BTN_BLUE_ROUNDED = "ocx/images/btn_blue_rounded_square.png"
+        }
+    },
+
+    -- Helper to check if a window name is a timer
+    isTimerWindow = function(name)
+        return name == "timer1" or name == "timer2" or name == "timer3"
+    end,
+
     windowManager = {
-        _bgTransparentImage = "ocx/images/ocx_black-50.png",
-        _roundedSquareBlueButton = "ocx/images/btn_blue_rounded_square.png",
+        _bgTransparentImage = nil, -- initialized from CONST.IMAGES
+        _roundedSquareBlueButton = nil, -- initialized from CONST.IMAGES
         _contents = {},
         _panels = {},
         _buttons = {},
         _buttonTexts = {},
         _titles = {},
         _topButtonsTextMapByIndex = {}, -- {dps={[0]=text_objectID, [1]=text_objectID}}
-        titleColor = "#1ac6ff",
+        titleColor = nil, -- initialized from CONST.COLORS
 
         _lastFocus = -1,
         _lastHealth = -1,
 
         -- one time initialization
         init = function()
-            -- print(string.format('playerName: %s', ocx.playerName));
-            -- print(ShroudGetStatCount());
-            -- print(string.format('focus: %d', ShroudGetStatValueByNumber(27)));
-            -- for i = 61,80 do
-            --     -- 27 = focus, 30 = health
-            --     print(string.format('i: %d, name: %s', i, ShroudGetStatNameByNumber(i)));
-            -- end
+            -- Initialize values from constants
+            ocx.windowManager._bgTransparentImage = ocx.CONST.IMAGES.BG_TRANSPARENT
+            ocx.windowManager._roundedSquareBlueButton = ocx.CONST.IMAGES.BTN_BLUE_ROUNDED
+            ocx.windowManager.titleColor = ocx.CONST.COLORS.TITLE
 
             -- load window state and create all the visible windows
             local windowState = ocx.windowManager.loadWindowState();
             local visibleCount = 0;
-            
+
             for k,v in pairs(windowState) do --v[3] == visible
-                -- print(string.format('windowState for %s. x: %d, y: %d, v: %s', k, v[1], v[2], tostring(v[3])));
                 if v[3] and ocx[k] ~= nil then
                     if ocx[k].show ~= nil then
-                    -- print(string.format('creating %s', k));
                         ocx[k].show(k, v[1], v[2], v[4]); -- v[1] = x, v[2] = y, v[4] = scale
                         visibleCount = visibleCount + 1;
-                    elseif k == "timer1" or k == "timer2" or k == "timer3" then
+                    elseif ocx.isTimerWindow(k) then
                         ocx.timer.show(k, v[1], v[2], v[4]);
                     end
                 end
@@ -126,7 +158,7 @@ ocx = {
             -- set the title
             -- special case: don't add the == if this is a timer window or the statsbar
             local t;
-            if name == "timer1" or name == "timer2" or name == "timer3"or name == ocx.statsBar.windowName then
+            if ocx.isTimerWindow(name) or name == ocx.statsBar.windowName then
                 t = title;
             else
                 t = string.format(" ══ %s ══", title);
@@ -236,7 +268,7 @@ ocx = {
             -- get current scale
             if ocx[name].ui ~= nil and ocx[name].ui.scale ~= nil then
                 scale = ocx[name].ui.scale;
-            elseif name == "timer1" or name == "timer2" or name == "timer3" then
+            elseif ocx.isTimerWindow(name) then
                 scale = ocx.timer[name].scale;
             else
                 scale = ocx.dataManager.config.scaleS;
@@ -254,21 +286,18 @@ ocx = {
             -- set the scale
             if ocx[name].ui ~= nil then
                 ocx[name].ui.scale = scale;
-            elseif name == "timer1" or name == "timer2" or name == "timer3" then
+            elseif ocx.isTimerWindow(name) then
                 ocx.timer[name].scale = scale;
             end
 
-            -- ocx.logger.debug('scale: ' .. type(scale) .. ' ' .. scale);
-
-            -- ocx.logger.debug(string.format("setting scale to %f", scale));
             ShroudSetScale(ocx.windowManager.getContentView(name).objectID, UI.Panel, scale);
 
             -- save the window state
             if ocx[name].ui ~= nil and ocx[name].ui.x ~= nil then
                 ocx.windowManager.saveWindowState(name, ocx[name].ui.x, ocx[name].ui.y, true, scale);
-            elseif name == "timer1" or name == "timer2" or name == "timer3" then
+            elseif ocx.isTimerWindow(name) then
                 ocx.windowManager.saveWindowState(name, ocx.timer[name].x, ocx.timer[name].y, true, scale);
-            end         
+            end
         end,
 
         addTextButtonNoImage = function(x, y, w, h, text, fontSize, textColor, panel, callback)
@@ -349,11 +378,11 @@ ocx = {
                 ShroudHideObject(window.objectID, UI.Panel);
 
                 local x, y, s;
-                if ocx[name].ui then 
+                if ocx[name].ui then
                     x = ocx[name].ui.x or 0;
                     y = ocx[name].ui.y or 0;
                     s = ocx[name].ui.scale or 1;
-                elseif name == "timer1" or name == "timer2" or name == "timer3" then
+                elseif ocx.isTimerWindow(name) then
                     x = ocx.timer[name].x;
                     y = ocx.timer[name].y;
                     s = ocx.timer[name].scale;
@@ -439,17 +468,14 @@ ocx = {
             --update (or add) the given window state
             windowState[windowName] = {xPos, yPos, visible, scale};
 
-            -- print(windowName,xPos,yPos,visible,scale)
-            -- ocx.logger.debug(string.format("WRITE windowstate: w: %s, x: %d, y: %d, v: %s, s: %f", windowName, xPos, yPos, tostring(visible), scale));
-            local file = io.open(ocx.util.getFileName('windowstate'), 'w');
-            for k, v in pairs(windowState) do
-                if v[4] == nil or v[4] < .1 then
-                    ocx.logger.warn(debug.traceback());
+            ocx.util.safeWriteFile(ocx.util.getFileName('windowstate'), function(file)
+                for k, v in pairs(windowState) do
+                    if v[4] == nil or v[4] < .1 then
+                        ocx.logger.warn(debug.traceback());
+                    end
+                    file:write(string.format("%s|%d|%d|%s|%s\n", k, v[1], v[2], tostring(v[3]), tostring(v[4])))
                 end
-                file.write(string.format("%s|%d|%d|%s|%s\n", k, v[1], v[2], tostring(v[3]), tostring(v[4])));
-                -- file.write(k .. '|' .. v[1] .. '|' .. v[2] .. '|' .. tostring(v[3]) .. '\n')
-            end
-            file:close();
+            end)
         end
     },
 
@@ -759,11 +785,12 @@ ocx = {
 
         saveConfig = function()
             ocx.logger.debug("WRITE config" .. os.date("!%Y-%m-%dT%TZ"));
-            local file = io.open(ocx.util.getFileName('config'), 'w');
-            for key, val in pairs(ocx.dataManager.config) do
-                file:write(key .. '=' .. tostring(val) .. '\n');
-            end
-            file:close();
+            local config = ocx.dataManager.config
+            ocx.util.safeWriteFile(ocx.util.getFileName('config'), function(file)
+                for key, val in pairs(config) do
+                    file:write(key .. '=' .. tostring(val) .. '\n')
+                end
+            end)
         end,
 
         _loadConfig = function()
@@ -1141,6 +1168,43 @@ ocx = {
         end,
 
         --[[
+            Safely open a file for writing. Returns file handle or nil with error logged.
+
+            @param path the file path to open
+            @param mode the file mode ('w', 'r', 'a', etc.)
+            @return file handle or nil if failed
+        ]]
+        safeOpen = function(path, mode)
+            local file, err = io.open(path, mode)
+            if not file then
+                ocx.logger.error("Failed to open file: " .. path .. " (" .. (err or "unknown error") .. ")")
+                return nil
+            end
+            return file
+        end,
+
+        --[[
+            Safely write content to a file and close it.
+
+            @param path the file path
+            @param writeFunc a function that takes a file handle and writes to it
+            @return true if successful, false otherwise
+        ]]
+        safeWriteFile = function(path, writeFunc)
+            local file = ocx.util.safeOpen(path, 'w')
+            if not file then
+                return false
+            end
+            local success, err = pcall(writeFunc, file)
+            file:close()
+            if not success then
+                ocx.logger.error("Failed to write file: " .. path .. " (" .. (err or "unknown error") .. ")")
+                return false
+            end
+            return true
+        end,
+
+        --[[
             Convert a string from the default font to the "full width" unicode font.
             https://jrgraphix.net/r/Unicode/FF00-FFEF
             https://lingojam.com/FullWidthTextGenerator
@@ -1224,62 +1288,51 @@ ocx = {
     },
 
     logger = {
+        -- Check if a log level should be logged using numeric comparison (O(1) vs string matching)
         isLoggable = function(level)
-            if ocx.LOG_LEVEL == "NONE" then 
-                return false
-            elseif ocx.LOG_LEVEL == "DEBUG" then 
-                return true
-            elseif ocx.LOG_LEVEL == "INFO" and level ~= "DEBUG" then 
-                return true
-            elseif ocx.LOG_LEVEL == "WARN" then
-                if level == "WARN" or level == "ERROR" then
-                    return true
-                else
-                    return false
-                end
-            elseif ocx.LOG_LEVEL == "ERROR" and level == "ERROR" then 
-                return true
-            else
-                return false
-            end
+            local levels = ocx.CONST.LOG_LEVELS
+            local currentLevel = levels[ocx.LOG_LEVEL] or 0
+            local requestedLevel = levels[level] or 0
+            return currentLevel >= requestedLevel
         end,
 
         debug = function(msg)
             if ocx.logger.isLoggable("DEBUG") then
-                print(string.format("[85929E][DEBUG] %s %s[-]", os.date("!%Y-%m-%dT%TZ"), msg));
+                print(string.format("[%s][DEBUG] %s %s[-]", ocx.CONST.COLORS.DEBUG:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         info = function(msg)
             if ocx.logger.isLoggable("INFO") then
-                print(string.format("[539CDF][INFO] %s %s[-]", os.date("!%Y-%m-%dT%TZ"), msg));
+                print(string.format("[%s][INFO] %s %s[-]", ocx.CONST.COLORS.INFO:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         warn = function(msg)
             if ocx.logger.isLoggable("WARN") then
-                print(string.format("[FF5733][WARN] %s %s[-]", os.date("!%Y-%m-%dT%TZ"), msg));
+                print(string.format("[%s][WARN] %s %s[-]", ocx.CONST.COLORS.WARNING:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         error = function(msg)
             if ocx.logger.isLoggable("ERROR") then
-                print(string.format("[FF0000][ERROR] %s %s[-]", os.date("!%Y-%m-%dT%TZ"), msg));
+                print(string.format("[%s][ERROR] %s %s[-]", ocx.CONST.COLORS.ERROR:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end
     },
 
     queue = {
+        -- O(1) queue implementation using head/tail indices
+        -- Each queue has: items table, head index, tail index
         Q = {
-            loot = {},
-            msg = {},
-            dps = {},
-            kills = {},
-            harvest = {}
+            loot = { items = {}, head = 1, tail = 0 },
+            msg = { items = {}, head = 1, tail = 0 },
+            dps = { items = {}, head = 1, tail = 0 },
+            kills = { items = {}, head = 1, tail = 0 },
+            harvest = { items = {}, head = 1, tail = 0 }
         },
 
         COMMAND_PARSE_LOG = 'COMMAND_PARSE_LOG',
-
 
         --[[
             @param q the queue name to use (such as 'loot')
@@ -1287,27 +1340,43 @@ ocx = {
             @param ... optional data to include with the command
         ]]
         addToQ = function(q, command, ...)
-            if ocx.queue.Q[q] ~= nil then
-                -- print('adding ' .. command .. ' to queue: ' .. q);
-                table.insert(ocx.queue.Q[q], {command, ...});
+            local queue = ocx.queue.Q[q]
+            if queue ~= nil then
+                queue.tail = queue.tail + 1
+                queue.items[queue.tail] = {command, ...}
             end
         end,
 
         --[[
-            Process the first item in the queue.
+            Check if a queue has items. O(1) operation.
+        ]]
+        hasItems = function(q)
+            local queue = ocx.queue.Q[q]
+            return queue ~= nil and queue.head <= queue.tail
+        end,
+
+        --[[
+            Process the first item in each queue. O(1) dequeue operation.
         ]]
         processQ = function()
-            for q,_ in pairs(ocx.queue.Q) do
-                if #ocx.queue.Q[q] > 0 then
-                    local command = ocx.queue.Q[q][1][1]
-                    -- print('Q is processing command ' .. command .. ' from queue: ' .. q);
+            for qName, queue in pairs(ocx.queue.Q) do
+                if queue.head <= queue.tail then
+                    local item = queue.items[queue.head]
+                    local command = item[1]
 
                     if command == ocx.queue.COMMAND_PARSE_LOG then
-                        ocx.dataManager.parseFullMessage(
-                            ocx.queue.Q[q][1][2], ocx.queue.Q[q][1][3], ocx.queue.Q[q][1][4], ocx.queue.Q[q][1][5]);
+                        ocx.dataManager.parseFullMessage(item[2], item[3], item[4], item[5])
                     end
 
-                    table.remove(ocx.queue.Q[q], 1);
+                    -- Clear reference and advance head (O(1) instead of O(n))
+                    queue.items[queue.head] = nil
+                    queue.head = queue.head + 1
+
+                    -- Reset indices when queue is empty to prevent unbounded growth
+                    if queue.head > queue.tail then
+                        queue.head = 1
+                        queue.tail = 0
+                    end
                 end
             end
         end
@@ -1956,19 +2025,17 @@ ocx = {
 
         _doIo = function()
             if ocx.daily_stats._saveData ~= nil then
-                -- print("WRITE dailystats" .. os.date("!%Y-%m-%dT%TZ"))
-    
-                local str = 
+                local str =
                     os.date('%d') .. '\n' ..
                     ocx.daily_stats._saveData[1] .. '\n' ..
                     ocx.daily_stats._saveData[2] .. '\n' ..
                     ocx.daily_stats._saveData[3] .. '\n' ..
                     ocx.daily_stats._saveData[4] .. '\n'
-    
-                local file = io.open(ocx.util.getFileName('dailystats'), 'w')
-                file:write(str)
-                file:close()
-    
+
+                ocx.util.safeWriteFile(ocx.util.getFileName('dailystats'), function(file)
+                    file:write(str)
+                end)
+
                 ocx.daily_stats._saveData = nil;
             end
         end,
@@ -2227,19 +2294,19 @@ ocx = {
         end,
 
         saveXp = function()
-            local timeMinus1Hour = os.time(os.date("!*t")) - 3600;
+            local timeMinus1Hour = os.time(os.date("!*t")) - 3600
+            local xpTable = ocx.xp.xpTable
+            local pxpTable = ocx.xp.pxpTable
 
-            -- print("WRITE xp" .. os.date("!%Y-%m-%dT%TZ"))
-            local file = io.open(ocx.util.getFileName('xp'), 'w');
-
-            for i=1, #ocx.xp.xpTable, 1 do
-                --if the entry is older than 1 hour, ignore it
-                if ocx.xp.xpTable[i][1] >= timeMinus1Hour then
-                    --store as: timestamp|xp
-                    file:write(ocx.xp.xpTable[i][1] .. '|' .. ocx.xp.xpTable[i][2]  .. '|' .. ocx.xp.pxpTable[i][2] .. '\n');
+            ocx.util.safeWriteFile(ocx.util.getFileName('xp'), function(file)
+                for i=1, #xpTable, 1 do
+                    --if the entry is older than 1 hour, ignore it
+                    if xpTable[i][1] >= timeMinus1Hour then
+                        --store as: timestamp|xp|pxp
+                        file:write(xpTable[i][1] .. '|' .. xpTable[i][2] .. '|' .. pxpTable[i][2] .. '\n')
+                    end
                 end
-            end
-            file:close();
+            end)
         end,
 
         loadXp = function()
@@ -3710,12 +3777,10 @@ ocx = {
 
         periodic_10s = function()
             if ocx.loot.doSave then
-                -- print("WRITE loot2" .. os.date("!%Y-%m-%dT%TZ"))
-                local file = io.open(ocx.util.getFileName('loot2', 'json'), 'w')
-                local s = ocx.json().stringify(ocx.loot._loot);
-                file:write(s)
-                file:close()
-
+                local s = ocx.json().stringify(ocx.loot._loot)
+                ocx.util.safeWriteFile(ocx.util.getFileName('loot2', 'json'), function(file)
+                    file:write(s)
+                end)
                 ocx.loot.doSave = false
             end
         end,
@@ -4778,31 +4843,17 @@ ocx = {
         end,
 
         _save = function()
-            local file = io.open(ocx.util.getFileName('harvest'), 'w')
-    
-            -- type, total, withSpecial,totalYield
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'IRON', ocx.harvest.ironOreData.total, ocx.harvest.ironOreData.withSpecial, ocx.harvest.ironOreData.totalYield));
-
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'COPPER', ocx.harvest.copperOreData.total, ocx.harvest.copperOreData.withSpecial, ocx.harvest.copperOreData.totalYield));
-                
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'SILVER', ocx.harvest.silverOreData.total, ocx.harvest.silverOreData.withSpecial, ocx.harvest.silverOreData.totalYield));
-
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'GOLD', ocx.harvest.goldOreData.total, ocx.harvest.goldOreData.withSpecial, ocx.harvest.goldOreData.totalYield));
-
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'COTTON', ocx.harvest.cottonBushData.total, ocx.harvest.cottonBushData.withSpecial, ocx.harvest.cottonBushData.totalYield));
-
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'PINE', ocx.harvest.pineTreeData.total, ocx.harvest.pineTreeData.withSpecial, ocx.harvest.pineTreeData.totalYield));
-
-            file:write(string.format('%s|%d|%d|%d\n', 
-                'MAPLE', ocx.harvest.mapleTreeData.total, ocx.harvest.mapleTreeData.withSpecial, ocx.harvest.mapleTreeData.totalYield));
-    
-            file:close();
+            local h = ocx.harvest
+            ocx.util.safeWriteFile(ocx.util.getFileName('harvest'), function(file)
+                -- type, total, withSpecial, totalYield
+                file:write(string.format('%s|%d|%d|%d\n', 'IRON', h.ironOreData.total, h.ironOreData.withSpecial, h.ironOreData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'COPPER', h.copperOreData.total, h.copperOreData.withSpecial, h.copperOreData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'SILVER', h.silverOreData.total, h.silverOreData.withSpecial, h.silverOreData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'GOLD', h.goldOreData.total, h.goldOreData.withSpecial, h.goldOreData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'COTTON', h.cottonBushData.total, h.cottonBushData.withSpecial, h.cottonBushData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'PINE', h.pineTreeData.total, h.pineTreeData.withSpecial, h.pineTreeData.totalYield))
+                file:write(string.format('%s|%d|%d|%d\n', 'MAPLE', h.mapleTreeData.total, h.mapleTreeData.withSpecial, h.mapleTreeData.totalYield))
+            end)
         end
     },
 
@@ -4880,11 +4931,12 @@ ocx = {
         end,
 
         _save = function()
-            local file = io.open(ocx.util.getFileName('kills'), 'w')
-            for k, v in ocx.kills._pairsByKeys(ocx.kills.uiData.kills) do
-                file.write(k .. '|' .. v .. '\n')
-            end            
-            file:close()
+            local kills = ocx.kills.uiData.kills
+            ocx.util.safeWriteFile(ocx.util.getFileName('kills'), function(file)
+                for k, v in ocx.kills._pairsByKeys(kills) do
+                    file:write(k .. '|' .. v .. '\n')
+                end
+            end)
         end,
 
         _load = function()
@@ -5100,11 +5152,12 @@ function ShroudOnMouseClick(objectID, objectKind)
         -- print(string.format("PANEL MouseClick: %s - %s", tostring(objectID), tostring(objectKind)));
         for k, v in pairs(ocx.windowManager._panels) do
             if v.objectID == objectID then
-                if ocx[k].ui or k == "timer1" or k == "timer2" or k == "timer3" then
+                local isTimer = ocx.isTimerWindow(k)
+                if ocx[k].ui or isTimer then
                     local pos = ShroudGetPosition(objectID, objectKind);
                     local x, y, s;
 
-                    if k == "timer1" or k == "timer2" or k == "timer3" then
+                    if isTimer then
                         x = ocx.timer[k].x or pos.x;
                         y = ocx.timer[k].y or pos.y;
                         s = ocx.timer[k].scale or 1;
@@ -5116,8 +5169,7 @@ function ShroudOnMouseClick(objectID, objectKind)
 
                     if x ~= pos.x or y ~= pos.y then
                         -- save the window state
-                        -- ocx.logger.debug(string.format("window click: %s; x: %d, y: %d", k, pos.x, -pos.y));
-                        if k == "timer1" or k == "timer2" or k == "timer3" then
+                        if isTimer then
                             ocx.timer[k].x = pos.x;
                             ocx.timer[k].y = pos.y;
                         else
