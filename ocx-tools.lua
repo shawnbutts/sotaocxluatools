@@ -498,6 +498,9 @@ ocx = {
             timer2Title = 'Timer 2',
             timer3Title = 'Timer 3',
             showOnline = true,
+            onlineFilterMode = 'all', -- 'all', 'whitelist', or 'blacklist'
+            onlineWhitelist = {}, -- names to show popups for (when mode is 'whitelist')
+            onlineBlacklist = {}, -- names to NOT show popups for (when mode is 'blacklist')
             scaleS = 1,
             scaleM = 1.5,
             scaleL = 2
@@ -652,6 +655,83 @@ ocx = {
                     ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + L[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Loot Window[-]')
                     ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + H[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Harvest Window[-]')
                     ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + K[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Kills Window[-]')
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!onlinemode [' .. ARG_COL .. ']all|whitelist|blacklist[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Set friend popup filter mode[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!addfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add name to whitelist[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!removefriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove name from whitelist[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!blockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add name to blacklist[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!unblockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove name from blacklist[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!listfriends[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show current filter mode and lists[-]')
+
+                -- Friend filter commands
+                elseif string.find(msg, '!onlinemode') ~= nil then
+                    local mode = string.match(msg, '!onlinemode%s+(%w+)')
+                    if mode == 'all' or mode == 'whitelist' or mode == 'blacklist' then
+                        ocx.dataManager.config.onlineFilterMode = mode
+                        ocx.dataManager.saveConfig()
+                        ShroudConsoleLog('[00FF00]Online filter mode set to: ' .. mode .. '[-]')
+                    else
+                        ShroudConsoleLog('[FF0000]Invalid mode. Use: all, whitelist, or blacklist[-]')
+                    end
+
+                elseif string.find(msg, '!addfriend') ~= nil then
+                    local name = string.match(msg, '!addfriend%s+(.+)')
+                    if name and name ~= '' then
+                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.onlineWhitelist, name) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Added "' .. name .. '" to whitelist[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. name .. '" is already in whitelist[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !addfriend PlayerName[-]')
+                    end
+
+                elseif string.find(msg, '!removefriend') ~= nil then
+                    local name = string.match(msg, '!removefriend%s+(.+)')
+                    if name and name ~= '' then
+                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.onlineWhitelist, name) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Removed "' .. name .. '" from whitelist[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. name .. '" was not in whitelist[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !removefriend PlayerName[-]')
+                    end
+
+                elseif string.find(msg, '!blockfriend') ~= nil then
+                    local name = string.match(msg, '!blockfriend%s+(.+)')
+                    if name and name ~= '' then
+                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.onlineBlacklist, name) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Added "' .. name .. '" to blacklist[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. name .. '" is already in blacklist[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !blockfriend PlayerName[-]')
+                    end
+
+                elseif string.find(msg, '!unblockfriend') ~= nil then
+                    local name = string.match(msg, '!unblockfriend%s+(.+)')
+                    if name and name ~= '' then
+                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.onlineBlacklist, name) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Removed "' .. name .. '" from blacklist[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. name .. '" was not in blacklist[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !unblockfriend PlayerName[-]')
+                    end
+
+                elseif string.find(msg, '!listfriends') ~= nil then
+                    local config = ocx.dataManager.config
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[1E90FF]Online Filter Mode:[-] [FFFF00]' .. config.onlineFilterMode .. '[-]')
+                    ShroudConsoleLog('[1E90FF]Whitelist:[-] [00FF00]' .. (#config.onlineWhitelist > 0 and table.concat(config.onlineWhitelist, ', ') or '(empty)') .. '[-]')
+                    ShroudConsoleLog('[1E90FF]Blacklist:[-] [FF0000]' .. (#config.onlineBlacklist > 0 and table.concat(config.onlineBlacklist, ', ') or '(empty)') .. '[-]')
                 end
         
             elseif type == 'Loot' then
@@ -788,7 +868,12 @@ ocx = {
             local config = ocx.dataManager.config
             ocx.util.safeWriteFile(ocx.util.getFileName('config'), function(file)
                 for key, val in pairs(config) do
-                    file:write(key .. '=' .. tostring(val) .. '\n')
+                    -- Serialize tables as comma-separated strings
+                    if type(val) == 'table' then
+                        file:write(key .. '=' .. table.concat(val, ',') .. '\n')
+                    else
+                        file:write(key .. '=' .. tostring(val) .. '\n')
+                    end
                 end
             end)
         end,
@@ -804,12 +889,53 @@ ocx = {
                         ocx.dataManager.config[key] = ocx.util.toboolean(val);
                     elseif key == 'scaleS' or key == 'scaleM' or key == 'scaleL' then
                         ocx.dataManager.config[key] = tonumber(val);
+                    elseif key == 'onlineWhitelist' or key == 'onlineBlacklist' then
+                        -- Deserialize comma-separated string to table
+                        local tbl = {}
+                        if val ~= nil and val ~= '' then
+                            for name in string.gmatch(val, '([^,]+)') do
+                                table.insert(tbl, name)
+                            end
+                        end
+                        ocx.dataManager.config[key] = tbl
                     else
                         ocx.dataManager.config[key] = val;
                     end
                 end
                 file:close();
             end
+        end,
+
+        -- Check if a name is in a filter list (case-insensitive)
+        _isInFilterList = function(name, list)
+            local lowerName = string.lower(name)
+            for _, v in ipairs(list) do
+                if string.lower(v) == lowerName then
+                    return true
+                end
+            end
+            return false
+        end,
+
+        -- Add a name to a filter list (if not already present)
+        _addToFilterList = function(list, name)
+            if not ocx.dataManager._isInFilterList(name, list) then
+                table.insert(list, name)
+                return true
+            end
+            return false
+        end,
+
+        -- Remove a name from a filter list
+        _removeFromFilterList = function(list, name)
+            local lowerName = string.lower(name)
+            for i, v in ipairs(list) do
+                if string.lower(v) == lowerName then
+                    table.remove(list, i)
+                    return true
+                end
+            end
+            return false
         end
     },
 
@@ -4463,14 +4589,38 @@ ocx = {
             if ShroudTime == nil then return end
 
             -- only show if the 'showOnline' config value is true
-            if ocx.dataManager.config.showOnline then 
+            if not ocx.dataManager.config.showOnline then
+                ocx.logger.debug(string.format('NOT showing online (disabled): %s', name));
+                return
+            end
 
-                -- create the text field
+            -- check filter mode
+            local config = ocx.dataManager.config
+            local shouldShow = false
+
+            if config.onlineFilterMode == 'all' then
+                -- show everyone
+                shouldShow = true
+            elseif config.onlineFilterMode == 'whitelist' then
+                -- only show if name is in whitelist
+                shouldShow = ocx.dataManager._isInFilterList(name, config.onlineWhitelist)
+                if not shouldShow then
+                    ocx.logger.debug(string.format('NOT showing online (not in whitelist): %s', name));
+                end
+            elseif config.onlineFilterMode == 'blacklist' then
+                -- show unless name is in blacklist
+                shouldShow = not ocx.dataManager._isInFilterList(name, config.onlineBlacklist)
+                if not shouldShow then
+                    ocx.logger.debug(string.format('NOT showing online (in blacklist): %s', name));
+                end
+            end
+
+            if shouldShow then
+                -- create the text field if needed
                 if not ocx.online._created then
                     ocx.online.onlineTextObjectID = ShroudUIText('', 28, 10, 10,500, 49);
                     ShroudSetColor(ocx.online.onlineTextObjectID, UI.Text, "#FFFF00");
                     ShroudSetTextAlignment(ocx.online.onlineTextObjectID, TextAnchor.UpperLeft);
-
                     ocx.online._created = true;
                 end
 
@@ -4479,8 +4629,6 @@ ocx = {
 
                 ShroudModifyText(ocx.online.onlineTextObjectID, name);
                 ShroudShowObject(ocx.online.onlineTextObjectID, UI.Text);
-            else
-                ocx.logger.debug(string.format('NOT showing online for: %s', name));
             end
         end,
 
