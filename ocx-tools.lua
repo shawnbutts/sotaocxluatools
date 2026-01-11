@@ -543,9 +543,9 @@ ocx = {
             local s = file:read("*all");
             ocx.json = load(s);
 
-            local url = 'https://docs.google.com/document/d/e/2PACX-1vRE4Maq714_M6rb35lHTDxASerrTlv5RaWahRge5EVj8OW6tQ_JSvx95RYKvDzEluBqIuUMNJyQCFox/pub'
+            local url = 'https://github.com/shawnbutts/sotaocxluatools/blob/master/DOCS.md'
             ShroudConsoleLog('═══════════════════════════════')
-            print(string.format('          For a list of commands, click [0645AD][url=%s] here[/url][-]', url))
+            print(string.format('          For documentation, click [0645AD][url=%s] here[/url][-]', url))
             ShroudConsoleLog('═══════════════════════════════')
         end,
 

@@ -2,6 +2,12 @@
 
 A comprehensive Lua addon for Shroud of the Avatar that provides real-time tracking of XP, DPS, loot, combat stats, and more.
 
+**Project Home:** https://github.com/shawnbutts/sotaocxluatools
+
+## Acknowledgments
+
+Special thanks to **Feldon Grimshaw** for creating OCX Tools and sharing it with the Shroud of the Avatar community.
+
 ## Documentation
 
 **[Full Documentation](DOCS.md)** - Complete guide to all features, windows, and commands.
