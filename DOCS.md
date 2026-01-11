@@ -2,6 +2,8 @@
 
 A comprehensive Lua addon for Shroud of the Avatar that provides real-time tracking of XP, DPS, loot, combat stats, and more.
 
+**Video Demo:** https://www.youtube.com/watch?v=QQxNCcFqfPg
+
 ## Table of Contents
 
 - [Installation](#installation)
