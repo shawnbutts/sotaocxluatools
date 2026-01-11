@@ -19,10 +19,49 @@ Control which friends trigger the "is now online" popup notification.
 | `!unblockfriend PlayerName` | Remove a player from the blacklist |
 | `!listfriends` | Show current filter mode and lists |
 
+### Keyword Chat Alerts
+Get notified when specific keywords are mentioned in chat (Say, Party, Guild, Global, Area).
+
+| Command | Description |
+|---------|-------------|
+| `!addkeyword word` | Add a keyword to watch for |
+| `!removekeyword word` | Remove a keyword from the watch list |
+| `!listkeywords` | Show all watched keywords |
+
+### Wildcard Loot Tracking
+Automatically track loot that matches wildcard patterns. Use `*` as a wildcard.
+
+| Command | Description |
+|---------|-------------|
+| `!addloot *Fragment` | Track any item ending in "Fragment" |
+| `!addloot Corpse*` | Track any item starting with "Corpse" |
+| `!addloot *Wax*` | Track any item containing "Wax" |
+| `!removeloot *Fragment` | Remove a wildcard pattern |
+| `!listloot` | Show all wildcard patterns |
+
+### Crafting Stats
+Track your crafting success rates including exceptional and masterwork results.
+
+| Command | Description |
+|---------|-------------|
+| `!craftstats` | Show crafting statistics |
+| `!resetcraftstats` | Reset crafting statistics |
+
+### DPS Realtime Mode
+Toggle between standard 10-second DPS updates and realtime 1-second updates.
+
+| Command | Description |
+|---------|-------------|
+| `!dpsrealtime` | Toggle realtime DPS mode on/off |
+
 ## Changelog
 
 ### 2.0.4
   * New feature: Friend online popup filtering (whitelist/blacklist modes)
+  * New feature: Keyword chat alerts - get notified when specific words are mentioned
+  * New feature: Wildcard loot tracking - auto-track items matching patterns like `*Fragment`
+  * New feature: Crafting stats - track exceptional/masterwork/failure rates
+  * New feature: DPS realtime mode - toggle 1-second updates instead of 10-second
   * Bug fix: XP window timer no longer jumps back to 59 minutes at the 1-hour mark
   * Performance: Improved message queue processing (O(1) instead of O(n))
   * Improved file I/O error handling
@@ -87,12 +126,8 @@ Control which friends trigger the "is now online" popup notification.
 
 ## Requested Features
   * have a visual (graph) indicator on the attack summary window that slides along showing the last 30-60 sec of data (crit% and avg dmg?)
-  * add wildcard ability when dealing with loot (!addloot * Fragment, etc)
-  * allow keyword listeners that pop an alert and/or output to lua window when the listener is met (for example, someone mentions you in a comment, or someone says the word Vrul, etc.)
   * dot window:
     * show what dots are currently on you (poison, rend, torpid, etc)
-  * crafting stats: # or % of exceptionals/failures
-  * option to do more near realtime reporting for dps and attack stats
   * new ui to show more details from "/stats"
 
 ## Backlog - requested features that are not yet possible (at least not without 'kludging' or 'guessing')

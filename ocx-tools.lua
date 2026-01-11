@@ -501,9 +501,23 @@ ocx = {
             onlineFilterMode = 'all', -- 'all', 'whitelist', or 'blacklist'
             onlineWhitelist = {}, -- names to show popups for (when mode is 'whitelist')
             onlineBlacklist = {}, -- names to NOT show popups for (when mode is 'blacklist')
+            -- Keyword alerts: pop up when someone says a keyword in chat
+            keywordAlerts = {}, -- list of keywords to watch for
+            -- Loot wildcards: patterns to auto-track (e.g., "*Fragment" matches "Obsidian Fragment")
+            lootWildcards = {}, -- list of wildcard patterns
+            -- DPS realtime mode: update every second instead of every 10s
+            dpsRealtime = false,
             scaleS = 1,
             scaleM = 1.5,
             scaleL = 2
+        },
+
+        -- Crafting stats tracking
+        craftingStats = {
+            total = 0,
+            exceptional = 0,
+            masterwork = 0,
+            failure = 0
         },
 
         -- keep track of all the attacks for this session
@@ -619,13 +633,25 @@ ocx = {
             -- message has a preamble "to <recipient[s]> [<type>]: the message"
             --this will strip off the extra stuff in front and deliver just "the message"
             msg = string.sub(message, string.find(message, ':')+2);
-            -- print(string.format('MSG: type: %s, player: %s, message: %s', type, player, msg));
 
-            if type == 'System' and string.find(msg, 'is now online') ~= nil then 
+            if type == 'System' and string.find(msg, 'is now online') ~= nil then
                 local pname = string.match(msg, '(.*) is now online.')
                 ocx.online.checkStart(pname);
             end
-        
+
+            -- Keyword alert check for chat messages (not from self)
+            if player ~= ocx.playerName and (type == 'Say' or type == 'Party' or type == 'Guild' or type == 'Global' or type == 'Area') then
+                local found, keyword = ocx.dataManager._checkKeywordAlert(msg)
+                if found then
+                    ocx.online.showKeywordAlert(player, keyword, msg)
+                end
+            end
+
+            -- Crafting result tracking
+            if type == 'System' and (string.find(msg, 'You crafted') ~= nil or string.find(msg, 'crafting failed') ~= nil) then
+                ocx.dataManager._trackCraftingResult(msg)
+            end
+
             if type == 'CombatSelf' or type == 'CombatParty' or type == 'CombatOthers' then      
                 if string.find(msg, 'slain') ~= nil then
                     ocx.dataManager._parseKillLogEntry(msg);
@@ -662,6 +688,18 @@ ocx = {
                     ShroudConsoleLog('[' .. CMD_COL .. ']!blockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add name to blacklist[-]')
                     ShroudConsoleLog('[' .. CMD_COL .. ']!unblockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove name from blacklist[-]')
                     ShroudConsoleLog('[' .. CMD_COL .. ']!listfriends[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show current filter mode and lists[-]')
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!addkeyword [' .. ARG_COL .. ']word[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add keyword alert[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!removekeyword [' .. ARG_COL .. ']word[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove keyword alert[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!listkeywords[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show keyword alerts[-]')
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!addloot [' .. ARG_COL .. ']*pattern[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add loot wildcard (e.g., *Fragment)[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!removeloot [' .. ARG_COL .. ']*pattern[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove loot wildcard[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!listloot[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show loot wildcards[-]')
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!craftstats[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show crafting statistics[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!resetcraftstats[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Reset crafting statistics[-]')
+                    ShroudConsoleLog('[' .. CMD_COL .. ']!dpsrealtime[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle realtime DPS updates[-]')
 
                 -- Friend filter commands
                 elseif string.find(msg, '!onlinemode') ~= nil then
@@ -732,8 +770,97 @@ ocx = {
                     ShroudConsoleLog('[1E90FF]Online Filter Mode:[-] [FFFF00]' .. config.onlineFilterMode .. '[-]')
                     ShroudConsoleLog('[1E90FF]Whitelist:[-] [00FF00]' .. (#config.onlineWhitelist > 0 and table.concat(config.onlineWhitelist, ', ') or '(empty)') .. '[-]')
                     ShroudConsoleLog('[1E90FF]Blacklist:[-] [FF0000]' .. (#config.onlineBlacklist > 0 and table.concat(config.onlineBlacklist, ', ') or '(empty)') .. '[-]')
+
+                -- Keyword alert commands
+                elseif string.find(msg, '!addkeyword') ~= nil then
+                    local keyword = string.match(msg, '!addkeyword%s+(.+)')
+                    if keyword and keyword ~= '' then
+                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.keywordAlerts, keyword) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Added keyword alert: "' .. keyword .. '"[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. keyword .. '" is already in keyword list[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !addkeyword <word or phrase>[-]')
+                    end
+
+                elseif string.find(msg, '!removekeyword') ~= nil then
+                    local keyword = string.match(msg, '!removekeyword%s+(.+)')
+                    if keyword and keyword ~= '' then
+                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.keywordAlerts, keyword) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Removed keyword alert: "' .. keyword .. '"[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. keyword .. '" was not in keyword list[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !removekeyword <word or phrase>[-]')
+                    end
+
+                elseif string.find(msg, '!listkeywords') ~= nil then
+                    local keywords = ocx.dataManager.config.keywordAlerts
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[1E90FF]Keyword Alerts:[-] [FFFF00]' .. (#keywords > 0 and table.concat(keywords, ', ') or '(none)') .. '[-]')
+
+                -- Loot wildcard commands
+                elseif string.find(msg, '!addloot') ~= nil then
+                    local pattern = string.match(msg, '!addloot%s+(.+)')
+                    if pattern and pattern ~= '' then
+                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.lootWildcards, pattern) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Added loot wildcard: "' .. pattern .. '"[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. pattern .. '" is already in loot wildcards[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !addloot <pattern> (use * for wildcard, e.g., *Fragment)[-]')
+                    end
+
+                elseif string.find(msg, '!removeloot') ~= nil then
+                    local pattern = string.match(msg, '!removeloot%s+(.+)')
+                    if pattern and pattern ~= '' then
+                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.lootWildcards, pattern) then
+                            ocx.dataManager.saveConfig()
+                            ShroudConsoleLog('[00FF00]Removed loot wildcard: "' .. pattern .. '"[-]')
+                        else
+                            ShroudConsoleLog('[FFFF00]"' .. pattern .. '" was not in loot wildcards[-]')
+                        end
+                    else
+                        ShroudConsoleLog('[FF0000]Usage: !removeloot <pattern>[-]')
+                    end
+
+                elseif string.find(msg, '!listloot') ~= nil then
+                    local patterns = ocx.dataManager.config.lootWildcards
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[1E90FF]Loot Wildcards:[-] [FFFF00]' .. (#patterns > 0 and table.concat(patterns, ', ') or '(none)') .. '[-]')
+
+                -- Crafting stats commands
+                elseif string.find(msg, '!craftstats') ~= nil then
+                    local stats = ocx.dataManager.craftingStats
+                    local successRate = stats.total > 0 and math.floor((stats.total - stats.failure) / stats.total * 100) or 0
+                    local exceptionalRate = stats.total > 0 and math.floor(stats.exceptional / stats.total * 100) or 0
+                    local masterworkRate = stats.total > 0 and math.floor(stats.masterwork / stats.total * 100) or 0
+                    ShroudConsoleLog('')
+                    ShroudConsoleLog('[1E90FF]Crafting Stats:[-]')
+                    ShroudConsoleLog('[FFFFFF]  Total Crafts: ' .. stats.total .. '[-]')
+                    ShroudConsoleLog('[00FF00]  Exceptional: ' .. stats.exceptional .. ' (' .. exceptionalRate .. '%)[-]')
+                    ShroudConsoleLog('[FFD700]  Masterwork: ' .. stats.masterwork .. ' (' .. masterworkRate .. '%)[-]')
+                    ShroudConsoleLog('[FF0000]  Failures: ' .. stats.failure .. ' (' .. (stats.total > 0 and math.floor(stats.failure / stats.total * 100) or 0) .. '%)[-]')
+                    ShroudConsoleLog('[00FFFF]  Success Rate: ' .. successRate .. '%[-]')
+
+                elseif string.find(msg, '!resetcraftstats') ~= nil then
+                    ocx.dataManager.craftingStats = { total = 0, exceptional = 0, masterwork = 0, failure = 0 }
+                    ShroudConsoleLog('[00FF00]Crafting stats reset[-]')
+
+                -- DPS realtime toggle
+                elseif string.find(msg, '!dpsrealtime') ~= nil then
+                    ocx.dataManager.config.dpsRealtime = not ocx.dataManager.config.dpsRealtime
+                    ocx.dataManager.saveConfig()
+                    local status = ocx.dataManager.config.dpsRealtime and "ON (updates every 1s)" or "OFF (updates every 10s)"
+                    ShroudConsoleLog('[00FF00]DPS Realtime Mode: ' .. status .. '[-]')
                 end
-        
+
             elseif type == 'Loot' then
                 if string.find(msg, 'You harvested') ~= nil or 
                    string.find(msg, 'You looted an item') ~= nil or 
@@ -885,11 +1012,12 @@ ocx = {
                 for line in file:lines() do
                     local key, val = string.match(line, '(.*)=(.*)');
 
-                    if key == 'showOnline' then
+                    if key == 'showOnline' or key == 'dpsRealtime' then
                         ocx.dataManager.config[key] = ocx.util.toboolean(val);
                     elseif key == 'scaleS' or key == 'scaleM' or key == 'scaleL' then
                         ocx.dataManager.config[key] = tonumber(val);
-                    elseif key == 'onlineWhitelist' or key == 'onlineBlacklist' then
+                    elseif key == 'onlineWhitelist' or key == 'onlineBlacklist'
+                           or key == 'keywordAlerts' or key == 'lootWildcards' then
                         -- Deserialize comma-separated string to table
                         local tbl = {}
                         if val ~= nil and val ~= '' then
@@ -903,6 +1031,49 @@ ocx = {
                     end
                 end
                 file:close();
+            end
+        end,
+
+        -- Check if text matches a wildcard pattern (* = any characters)
+        _matchesWildcard = function(text, pattern)
+            -- Convert wildcard pattern to Lua pattern
+            -- Escape special pattern characters, then replace * with .*
+            local luaPattern = pattern:gsub("([%.%+%-%[%]%(%)%$%^%%])", "%%%1")
+            luaPattern = luaPattern:gsub("%*", ".*")
+            luaPattern = "^" .. luaPattern .. "$"
+            return string.match(string.lower(text), string.lower(luaPattern)) ~= nil
+        end,
+
+        -- Check if an item matches any wildcard in the lootWildcards list
+        _matchesAnyLootWildcard = function(itemName)
+            for _, pattern in ipairs(ocx.dataManager.config.lootWildcards) do
+                if ocx.dataManager._matchesWildcard(itemName, pattern) then
+                    return true, pattern
+                end
+            end
+            return false, nil
+        end,
+
+        -- Check if a message contains any keyword (case-insensitive)
+        _checkKeywordAlert = function(message)
+            local lowerMsg = string.lower(message)
+            for _, keyword in ipairs(ocx.dataManager.config.keywordAlerts) do
+                if string.find(lowerMsg, string.lower(keyword), 1, true) then
+                    return true, keyword
+                end
+            end
+            return false, nil
+        end,
+
+        -- Track crafting result
+        _trackCraftingResult = function(message)
+            ocx.dataManager.craftingStats.total = ocx.dataManager.craftingStats.total + 1
+            if string.find(message, 'Masterwork') or string.find(message, 'masterwork') then
+                ocx.dataManager.craftingStats.masterwork = ocx.dataManager.craftingStats.masterwork + 1
+            elseif string.find(message, 'Exceptional') or string.find(message, 'exceptional') then
+                ocx.dataManager.craftingStats.exceptional = ocx.dataManager.craftingStats.exceptional + 1
+            elseif string.find(message, 'failed') or string.find(message, 'Failed') then
+                ocx.dataManager.craftingStats.failure = ocx.dataManager.craftingStats.failure + 1
             end
         end,
 
@@ -4184,12 +4355,23 @@ ocx = {
                 local  lootData = ocx.loot._loot[i][4]
                 -- print('checking tab ' .. ocx.loot._loot[i][2] .. ' ...')
                 --loop each item in the lootData to see if there's a match
+                local found = false
                 for k,_ in pairs(lootData) do
                     if k == item then
                         --found; increment the quantity
                         lootData[k] = lootData[k] + quantity
                         -- ocx.logger.debug('found ' .. item .. ' in tab ' .. ocx.loot._loot[i][2])
+                        found = true
                         break
+                    end
+                end
+
+                -- Check wildcard patterns if not found in existing tracked items
+                if not found and ocx.dataManager._matchesAnyLootWildcard(item) then
+                    -- Auto-add this item to the first tab that doesn't already have it
+                    if i == 2 then -- Add to first user tab
+                        lootData[item] = quantity
+                        ocx.logger.info('Wildcard match: auto-added "' .. item .. '" to tracking')
                     end
                 end
             end
@@ -4641,6 +4823,26 @@ ocx = {
                     ShroudHideObject(ocx.online.onlineTextObjectID, UI.Text);
                 end
             end
+        end,
+
+        showKeywordAlert = function(player, keyword, message)
+            -- create the text field if needed
+            if not ocx.online._created then
+                ocx.online.onlineTextObjectID = ShroudUIText('', 28, 10, 10, 500, 49);
+                ShroudSetColor(ocx.online.onlineTextObjectID, UI.Text, "#FFFF00");
+                ShroudSetTextAlignment(ocx.online.onlineTextObjectID, TextAnchor.UpperLeft);
+                ocx.online._created = true;
+            end
+
+            ocx.online.showingName = true;
+            ocx.online.showingNameStart = math.floor(ShroudTime * 1000);
+
+            -- truncate message if too long
+            local truncMsg = ocx.util.truncateWithElipsis(message, 40)
+            local alertText = string.format('[%s] %s', player, truncMsg)
+            ShroudModifyText(ocx.online.onlineTextObjectID, alertText);
+            ShroudSetColor(ocx.online.onlineTextObjectID, UI.Text, "#FF9900");
+            ShroudShowObject(ocx.online.onlineTextObjectID, UI.Text);
         end
     },
 
@@ -5357,6 +5559,14 @@ function _ocx_periodic_1s()
     -- special case: the following are not actually registered with the windowManager but do have 1s callbacks
     ocx.timer.periodic_1s();
     ocx.online.periodic_1s();
+
+    -- DPS realtime mode: update DPS every 1s instead of 10s
+    if ocx.dataManager.config.dpsRealtime then
+        local dpsPanel = ocx.windowManager._panels[ocx.dps.windowName]
+        if dpsPanel and dpsPanel.visible then
+            ocx.dps._calculateDps();
+        end
+    end
 end
 
 function _ocx_periodic_5s()
