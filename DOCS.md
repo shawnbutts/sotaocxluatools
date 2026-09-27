@@ -453,18 +453,26 @@ Click the **⇅** button on any window to cycle through sizes.
 
 ## Data Files
 
-OCX Tools stores data in the `ocx` subfolder:
+OCX Tools keeps this data for each character:
 
-| File | Contents |
-|------|----------|
+| Store | Contents |
+|-------|----------|
 | `config` | Settings, scale factors, filter lists |
+| `windowstate` | Window positions, visibility and scale |
 | `dailystats` | Daily gold/kills/XP |
-| `loot2.json` | Loot tracking data |
+| `xp` | XP snapshots for rate calculations |
+| `loot2` | Loot tracking data |
 | `harvest` | Harvest statistics |
 | `kills` | Kill counts by enemy |
-| XP data | XP snapshots for rate calculations |
 
-Data is stored per-character, so multiple characters on the same machine won't conflict.
+On game clients that support saved variables, the data is stored in
+`Lua/SavedVariables/`, managed by the game. It is written to disk every minute and at logout.
+The first time a new version runs, existing data is copied over from the old files
+in the `ocx` folder. The old files are left in place.
+
+On older clients, the data stays in the `ocx` folder as `<store>-<CharacterName>.dat`
+(`loot2` uses `.json`). A store that grows past about 200 KB also stays in its file,
+because the game refuses to save an addon's saved variables past 256 KB.
 
 ---
 
@@ -494,7 +502,8 @@ Data is stored per-character, so multiple characters on the same machine won't c
 
 **Data not saving:**
 - Ensure the `ocx` folder exists in your Lua directory
-- Check file permissions
+- Check file permissions on `Lua/SavedVariables/` and the `ocx` folder
+- After a game crash, up to the last minute of data may be lost
 
 ---
 

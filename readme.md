@@ -72,6 +72,7 @@ Toggle between standard 10-second DPS updates and realtime 1-second updates.
   * Commands are now `/ocx <command>` slash commands, handled locally instead of being sent to chat. The old `!command` form still works
   * New command: `/ocx toggle <window>` to show/hide any window
   * Console output is plain text; the client no longer renders chat color markup and was showing it as raw codes
+  * Data is stored in the game's saved variables when the client supports them; existing data files are migrated automatically and left in place
   * Removed the XP attenuation indicator; the game no longer has attenuation
   * Docs: removed commands that were documented but never existed (`!resetxp`, `!resetdaily`, `!level`, `!addgold`, `!dmg`, `!resetloot`, `!renametimer`)
 

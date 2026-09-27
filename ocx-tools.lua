@@ -422,7 +422,7 @@ ocx = {
 
             -- ocx.logger.debug("READ windowstate: " .. os.date("!%Y-%m-%dT%TZ"))
             -- print(string.format('filename: %s', ocx.util.getFileName('windowstate')));
-            local file = io.open(ocx.util.getFileName('windowstate'), 'r');
+            local file = ocx.storage.open('windowstate');
             if file ~= nil then
                 for line in file:lines() do
                     local name, x, y, vis, s;
@@ -468,7 +468,7 @@ ocx = {
             --update (or add) the given window state
             windowState[windowName] = {xPos, yPos, visible, scale};
 
-            ocx.util.safeWriteFile(ocx.util.getFileName('windowstate'), function(file)
+            ocx.storage.write('windowstate', nil, function(file)
                 for k, v in pairs(windowState) do
                     if v[4] == nil or v[4] < .1 then
                         ocx.logger.warn(debug.traceback());
@@ -798,7 +798,7 @@ ocx = {
         saveConfig = function()
             ocx.logger.debug("WRITE config" .. os.date("!%Y-%m-%dT%TZ"));
             local config = ocx.dataManager.config
-            ocx.util.safeWriteFile(ocx.util.getFileName('config'), function(file)
+            ocx.storage.write('config', nil, function(file)
                 for key, val in pairs(config) do
                     -- Serialize tables as comma-separated strings
                     if type(val) == 'table' then
@@ -812,7 +812,7 @@ ocx = {
 
         _loadConfig = function()
             ocx.logger.debug("READ config" .. os.date("!%Y-%m-%dT%TZ"));
-            local file = io.open(ocx.util.getFileName('config'), 'r');
+            local file = ocx.storage.open('config');
             if file ~= nil then
                 for line in file:lines() do
                     local key, val = string.match(line, '(.*)=(.*)');
@@ -1387,6 +1387,101 @@ ocx = {
                 end 
             end 
         end
+    },
+
+    --[[
+        Per-character data storage. Each store (config, xp, loot2, ...) is kept as the same text its
+        file used to hold. When the client has saved variables, the text is stored there; otherwise,
+        or when a store is too large, it goes to <ShroudLuaPath>/ocx/<name>-<player>.<ext> as before.
+        A store with no saved variable yet is read from its old file, so existing data carries over.
+    ]]
+    storage = {
+        -- the client skips writing an addon's saved variables entirely past 256 KB, so stay well under it
+        MAX_SAVED_VAR_BYTES = 200 * 1024,
+        STORES = { 'windowstate', 'config', 'dailystats', 'xp', 'loot2', 'harvest', 'kills' },
+        _dirty = false,
+
+        hasSavedVars = function()
+            return type(ShroudGetSavedVar) == 'function' and type(ShroudSetSavedVar) == 'function'
+        end,
+
+        --[[
+            Open a store for reading. Returns a file-like object supporting lines(), read("*all")
+            and close(), or nil if the store has no data.
+        ]]
+        open = function(name, extension)
+            local path = ocx.util.getFileName(name, extension)
+            if ocx.storage.hasSavedVars() then
+                local s = ShroudGetSavedVar(name)
+                if type(s) == 'string' then
+                    return ocx.storage._reader(s)
+                end
+            end
+            return io.open(path, 'r')
+        end,
+
+        --[[
+            Replace a store's contents. extension may be nil (defaults to 'dat'). writeFunc receives an object with write(str), like a file handle.
+        ]]
+        write = function(name, extension, writeFunc)
+            local path = ocx.util.getFileName(name, extension)
+            if not ocx.storage.hasSavedVars() then
+                return ocx.util.safeWriteFile(path, writeFunc)
+            end
+
+            local buffer = {}
+            local writer = { write = function(self, str) buffer[#buffer + 1] = str end }
+            local success, err = pcall(writeFunc, writer)
+            if not success then
+                ocx.logger.error("Failed to build data for " .. name .. " (" .. (err or "unknown error") .. ")")
+                return false
+            end
+            local s = table.concat(buffer)
+
+            local total = #s
+            for _, k in ipairs(ocx.storage.STORES) do
+                local v = ShroudGetSavedVar(k)
+                if k ~= name and type(v) == 'string' then total = total + #v end
+            end
+
+            if total > ocx.storage.MAX_SAVED_VAR_BYTES then
+                -- too big for saved variables; keep this store in its file
+                if ShroudGetSavedVar(name) ~= nil then
+                    ShroudSetSavedVar(name, nil)
+                    ocx.storage._dirty = true
+                end
+                return ocx.util.safeWriteFile(path, function(file) file:write(s) end)
+            end
+
+            if not ShroudSetSavedVar(name, s) then
+                ocx.logger.error("Failed to save " .. name)
+                return false
+            end
+            ocx.storage._dirty = true
+            return true
+        end,
+
+        -- write pending saved variables to disk (the client otherwise only does so at logout)
+        flush = function()
+            if ocx.storage._dirty and type(ShroudFlushSavedVars) == 'function' then
+                ocx.storage._dirty = false
+                if not ShroudFlushSavedVars() then
+                    ocx.logger.warn("Saved variables did not fully write")
+                end
+            end
+        end,
+
+        _reader = function(s)
+            return {
+                lines = function(self)
+                    return string.gmatch(s, '[^\r\n]+')
+                end,
+                read = function(self, fmt)
+                    return s
+                end,
+                close = function(self) end
+            }
+        end,
     },
 
     --[[
@@ -2271,7 +2366,7 @@ ocx = {
 
         load = function()
             -- print("READ dailystats" .. os.date("!%Y-%m-%dT%TZ"))
-            local file = io.open(ocx.util.getFileName('dailystats'), 'r');
+            local file = ocx.storage.open('dailystats');
             if file == nil then      
                 ocx.daily_stats.reset();
     
@@ -2327,7 +2422,7 @@ ocx = {
                     ocx.daily_stats._saveData[3] .. '\n' ..
                     ocx.daily_stats._saveData[4] .. '\n'
 
-                ocx.util.safeWriteFile(ocx.util.getFileName('dailystats'), function(file)
+                ocx.storage.write('dailystats', nil, function(file)
                     file:write(str)
                 end)
 
@@ -2585,7 +2680,7 @@ ocx = {
             local xpTable = ocx.xp.xpTable
             local pxpTable = ocx.xp.pxpTable
 
-            ocx.util.safeWriteFile(ocx.util.getFileName('xp'), function(file)
+            ocx.storage.write('xp', nil, function(file)
                 for i=1, #xpTable, 1 do
                     --if the entry is older than 1 hour, ignore it
                     if xpTable[i][1] >= timeMinus1Hour then
@@ -2598,7 +2693,7 @@ ocx = {
 
         loadXp = function()
             -- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
-            local file = io.open(ocx.util.getFileName(ocx.xp.windowName), 'r');
+            local file = ocx.storage.open(ocx.xp.windowName);
     
             --old files won't have this value yet, so use current pxp as a default
             local pxpNow = ShroudGetPooledProducerExperience();
@@ -4065,7 +4160,7 @@ ocx = {
         periodic_10s = function()
             if ocx.loot.doSave then
                 local s = ocx.json().stringify(ocx.loot._loot)
-                ocx.util.safeWriteFile(ocx.util.getFileName('loot2', 'json'), function(file)
+                ocx.storage.write('loot2', 'json', function(file)
                     file:write(s)
                 end)
                 ocx.loot.doSave = false
@@ -4476,7 +4571,7 @@ ocx = {
 
         _load = function()
             -- print("READ loot2" .. os.date("!%Y-%m-%dT%TZ") .. ', file: ' .. ocx._getFileName('loot2', 'json'))
-            local file = io.open(ocx.util.getFileName('loot2', 'json'), 'r');
+            local file = ocx.storage.open('loot2', 'json');
             if file ~= nil then
                 local s = file:read("*all")
                 file:close()
@@ -5140,7 +5235,7 @@ ocx = {
         end,
 
         _load = function()
-            local file = io.open(ocx.util.getFileName('harvest'), 'r');
+            local file = ocx.storage.open('harvest');
             if file ~= nil then
                 for line in file:lines() do
                     local type
@@ -5184,7 +5279,7 @@ ocx = {
 
         _save = function()
             local h = ocx.harvest
-            ocx.util.safeWriteFile(ocx.util.getFileName('harvest'), function(file)
+            ocx.storage.write('harvest', nil, function(file)
                 -- type, total, withSpecial, totalYield
                 file:write(string.format('%s|%d|%d|%d\n', 'IRON', h.ironOreData.total, h.ironOreData.withSpecial, h.ironOreData.totalYield))
                 file:write(string.format('%s|%d|%d|%d\n', 'COPPER', h.copperOreData.total, h.copperOreData.withSpecial, h.copperOreData.totalYield))
@@ -5272,7 +5367,7 @@ ocx = {
 
         _save = function()
             local kills = ocx.kills.uiData.kills
-            ocx.util.safeWriteFile(ocx.util.getFileName('kills'), function(file)
+            ocx.storage.write('kills', nil, function(file)
                 for k, v in ocx.kills._pairsByKeys(kills) do
                     file:write(k .. '|' .. v .. '\n')
                 end
@@ -5280,7 +5375,7 @@ ocx = {
         end,
 
         _load = function()
-            local file = io.open(ocx.util.getFileName('kills'), 'r')
+            local file = ocx.storage.open('kills')
             if file ~= nil then
                 for line in file:lines() do
                     local victimType
@@ -5578,6 +5673,8 @@ function _ocx_periodic_10s()
 end
 
 function _ocx_periodic_60s()
+    ocx.storage.flush();
+
     -- check each window to see if it is visible and has a handler for a 60s callback
     for k, v in pairs(ocx.windowManager._panels) do
         if v.visible and ocx[k].periodic_60s then
