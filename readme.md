@@ -74,6 +74,8 @@ Toggle between standard 10-second DPS updates and realtime 1-second updates.
 
 The version comes from `local Version = "..."` at the top of `ocx-tools.lua`.
 
+Lint with [luacheck](https://github.com/lunarmodules/luacheck) (`brew install luacheck`): `luacheck ocx-tools.lua`. The settings and the list of game API names are in `.luacheckrc`. CI runs both the linter and the package check on every push.
+
 ## Changelog
 
 ### 2.2.0
@@ -84,6 +86,8 @@ The version comes from `local Version = "..."` at the top of `ocx-tools.lua`.
   * Data is stored in the game's saved variables when the client supports them; existing data files are migrated automatically and left in place
   * Available in the community addon store as `ocx-tools`
   * Everything the addon needs is now in `ocx-tools.lua` and `ocx/images`; `about.txt`, `sota_experience.csv` and `ocx/require/json.lua` are no longer used
+  * Bug fix: in Attack Details, you are listed first, then your party, as intended (you were sorted in among everyone else)
+  * Bug fix: error messages from failed internal calls now include what failed
   * Removed the XP attenuation indicator; the game no longer has attenuation
   * Docs: removed commands that were documented but never existed (`!resetxp`, `!resetdaily`, `!level`, `!addgold`, `!dmg`, `!resetloot`, `!renametimer`)
 

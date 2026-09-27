@@ -1,12 +1,16 @@
 -- Add-on manager metadata. The game reads these lines as plain text, so keep them in exactly this form.
+-- luacheck: push ignore 211
 local ScriptName = "OCX Tools"
 local Version = "2.2.0"
 local CreatorName = "Feldon Grimshaw, that_shawn_guy"
 local Description = "Tracks XP, DPS, loot, kills, harvesting, crafting and combat stats in movable windows."
+-- luacheck: pop
 
 -- json.lua by Tyler Neylon (public domain), https://github.com/tylerneylon/json.lua
 -- Built in rather than loaded from a file: store packages may not load code at runtime.
 local ocxJson = (function()
+    -- vendored code, kept as published
+    -- luacheck: push ignore
     --[[ json.lua
 
     A compact pure-Lua JSON library.
@@ -201,6 +205,7 @@ local ocxJson = (function()
     end
 
     return json
+    -- luacheck: pop
 end)()
 
 ocx = {
@@ -835,7 +840,7 @@ ocx = {
         parseFullMessage = function(type, player, message, shroudtime)
             -- message has a preamble "to <recipient[s]> [<type>]: the message"
             --this will strip off the extra stuff in front and deliver just "the message"
-            msg = string.sub(message, string.find(message, ':')+2);
+            local msg = string.sub(message, string.find(message, ':')+2);
 
             if type == 'System' and string.find(msg, 'is now online') ~= nil then
                 local pname = string.match(msg, '(.*) is now online.')
@@ -1243,7 +1248,7 @@ ocx = {
             @return if the pcall is successful and returns a value, this will pass it back to the caller
         ]]
         pcall = function(logInfo, fx, failureFx, ...)
-            return ocx.util.pcall2(loginfo, true, fx, failureFx, ...)
+            return ocx.util.pcall2(logInfo, true, fx, failureFx, ...)
         end,
 
         --[[
@@ -1298,7 +1303,7 @@ ocx = {
             @return the original string if <= to maxLen, or the truncated string (w/elipsis) if longer than maxLen
         ]]
         truncateWithElipsis = function(val, maxLen)
-            if val == null or #val <= maxLen then
+            if val == nil or #val <= maxLen then
                 return val
             else
                 return string.sub(val, 1, maxLen) .. '\u{2026}'
@@ -1389,11 +1394,11 @@ ocx = {
             else
                 local hours = math.floor(ocx.util.mod(seconds, 86400)/3600)
                 local minutes = math.floor(ocx.util.mod(seconds,3600)/60)
-                local seconds = math.floor(ocx.util.mod(seconds,60))
+                local secs = math.floor(ocx.util.mod(seconds,60))
                 if hours > 0 then
-                    return string.format("%02d:%02d:%02d", hours, minutes, seconds)
+                    return string.format("%02d:%02d:%02d", hours, minutes, secs)
                 else
-                    return string.format("%02d:%02d", minutes, seconds)
+                    return string.format("%02d:%02d", minutes, secs)
                 end
             end
         end,
@@ -2188,7 +2193,7 @@ ocx = {
 
             -- description
             local mainText = {fontSize=20, x=5.0, y=5.0, width=w-10, height=25, objectID=-1};
-            mainText.objectID = ShroudUIText(initialText,
+            mainText.objectID = ShroudUIText(description,
 				mainText.fontSize,
 				mainText.x,
 				mainText.y,
@@ -2197,7 +2202,6 @@ ocx = {
 				bgImage.objectID,
 				UI.Image);
             ShroudSetTextAlignment(mainText.objectID, TextAnchor.UpperLeft);
-            ShroudModifyText(mainText.objectID, description);
 
             -- input field
             ocx.input_dialog.inputID = ShroudUIInput(5.0, 50.0, 100, 30, ocx.input_dialog._panelID, UI.Panel);
@@ -2281,7 +2285,7 @@ ocx = {
         _created = false,
         _showing = false,
 
-        show = function(wname, x, y)
+        show = function()
             if ocx.about._created then
                 ocx.about._showing = true;
                 ocx.windowManager.showWindow(ocx.about.windowName);
@@ -2351,7 +2355,7 @@ ocx = {
         scaleMBtnID = -1,
         scaleLBtnID = -1,
 
-        show = function(title, description, callback)
+        show = function()
             local w, h = 390, 240;
             local x = ShroudGetScreenX() / 2 - w/2;
             local y = ShroudGetScreenY() / 2 - h/2;
@@ -2950,12 +2954,9 @@ ocx = {
             -- print("READ xp" .. os.date("!%Y-%m-%dT%TZ"))
             local file = ocx.storage.open(ocx.xp.windowName);
     
-            --old files won't have this value yet, so use current pxp as a default
-            local pxpNow = ShroudGetPooledProducerExperience();
-    
             if file ~= nil then
                 for line in file:lines() do
-                    ocx.util.pcall('loadXp', ocx.xp._readXpLine, null, line);
+                    ocx.util.pcall('loadXp', ocx.xp._readXpLine, nil, line);
                 end
                 file:close();
             end
@@ -3008,7 +3009,7 @@ ocx = {
         },
 
 
-        show = function(wname, x, y, scale)
+        show = function()
             if ocx.next_level._created then
                 ocx.windowManager.showWindow(ocx.next_level.windowName);
             else
@@ -3072,13 +3073,11 @@ ocx = {
             local percentage = 0.0
             local xpAtNext = ocx.next_level.expTable[200];
             for i=200,1,-1 do
-                local xp = ocx.next_level.expTable[i];
                 if (currentXp >= xpAtNext) then
                     xpToNext = ocx.next_level.expTable[i+2] - currentXp
     
                     local xpAtCurrent = ocx.next_level.expTable[i+1]
-                    local xpAtNext = ocx.next_level.expTable[i+2]
-                    local totalXpInLevel = xpAtNext - xpAtCurrent
+                    local totalXpInLevel = ocx.next_level.expTable[i+2] - xpAtCurrent
                     local xp = currentXp - xpAtCurrent
                     percentage = (xp / totalXpInLevel) * 100
     
@@ -3229,9 +3228,7 @@ ocx = {
         end,
 
         parseHeal = function(msg)
-            local healee = string.match(msg, '(.*) is healed for .*')
-    
-            local healer = healee
+            local healer
             if string.find(msg, 'of health by') ~= nil then
                 healer = string.match(msg, '.* of health by (.*).')
             else
@@ -3240,7 +3237,7 @@ ocx = {
     
             local amount = tonumber(ocx.util.findLastNumber(msg))
     
-            -- print(string.format('%s, %s, %d', healee, healer, amount))
+            -- print(string.format('%s, %d', healer, amount))
     
             if healer == ocx.playerName then
                 if amount > ocx.attack_stats.playerMaxHeal then
@@ -3847,7 +3844,7 @@ ocx = {
                             maxDamage = math.max(maxDamage, damage)
 
                         else
-                            dmg = totalDamagePerAttacker[attacker] + damage
+                            local dmg = totalDamagePerAttacker[attacker] + damage
                             totalDamagePerAttacker[attacker] = dmg
                             maxDamage = math.max(maxDamage, dmg)
                         end
@@ -4046,7 +4043,7 @@ ocx = {
                 -- ocx.attack_details._updateDamageTakenText();
 
                 -- increase the opaqueness
-                local panel = ocx.windowManager.getContentView(ocx.attack_details.windowName);
+                panel = ocx.windowManager.getContentView(ocx.attack_details.windowName);
                 ShroudSetTransparency(panel.objectID, UI.Panel, 0.85);
             end
 
@@ -4106,9 +4103,6 @@ ocx = {
         _calculateAttackDetails = function()
             local maxRowsToDisplay = 10
 
-            --caching performance: if # of rows hasn't changed, nothing new to calculate, just display old data
-            local numAttackRows = #ocx.dataManager.tblAttacks
-            -- print(string.format('#attack rows: %d, player: %s', numAttackRows, ocx.attackdetails._aggregateDamagePlayerName)) --, 
 
             -- print(string.format("calculating damage for %s", ocx.attack_details._aggregateDamagePlayerName));
             local tblDamageGiven, tblDamageTaken = 
@@ -4309,7 +4303,7 @@ ocx = {
             local tblPartyMembers = {}
             local tblOthers = {}
             for k,v in pairs(attackers) do
-                if k == playerName or partyMemberNames[k] ~= nil then
+                if k == ocx.playerName or partyMemberNames[k] ~= nil then
                     table.insert(tblPartyMembers, k)
                 else
                     table.insert(tblOthers, k)
@@ -4317,8 +4311,10 @@ ocx = {
             end
         
             table.sort(tblPartyMembers, function(a,b)
-                if a == ocx.playerName then 
-                    return true 
+                if a == ocx.playerName then
+                    return b ~= ocx.playerName
+                elseif b == ocx.playerName then
+                    return false
                 else
                     return a < b
                 end
@@ -4427,7 +4423,7 @@ ocx = {
             local stime = math.floor(ShroudTime * 1000)
             local stimeDiff = stime - ocx.loot.lastSTime
             if stimeDiff > 250 then
-                ocx.util.pcall('processGroup', ocx.loot.processGroup, null)
+                ocx.util.pcall('processGroup', ocx.loot.processGroup, nil)
             end
         end,
 
@@ -4732,7 +4728,7 @@ ocx = {
             end
 
             if stimeDiff > 250 then
-                ocx.util.pcall('processGroup', ocx.loot.processGroup, null)
+                ocx.util.pcall('processGroup', ocx.loot.processGroup, nil)
             end
             table.insert(ocx.loot.groupedItems, {stime, item, quantity})
         
@@ -5656,7 +5652,7 @@ ocx = {
                     local numKills
                     victimType, numKills = string.match(line, '(.*)|(.*)')
 
-                    ocx.util.pcall('loadKills', ocx.kills._incrementKillCount, null, victimType, numKills)
+                    ocx.util.pcall('loadKills', ocx.kills._incrementKillCount, nil, victimType, numKills)
                 end
                 file:close()
             end
