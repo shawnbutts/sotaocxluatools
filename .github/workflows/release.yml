@@ -20,20 +20,11 @@ jobs:
         id: version
         run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
 
-      - name: Create release package
+      - name: Build and validate packages
         run: |
-          # Create release directory
-          mkdir -p release/OCX-Tools-${{ steps.version.outputs.VERSION }}
-
-          # Copy files to release directory
-          cp ocx-tools.lua release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
-          cp -r ocx release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
-          cp readme.md release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
-          cp DOCS.md release/OCX-Tools-${{ steps.version.outputs.VERSION }}/
-
-          # Create zip file
-          cd release
-          zip -r OCX-Tools-${{ steps.version.outputs.VERSION }}.zip OCX-Tools-${{ steps.version.outputs.VERSION }}
+          python3 tools/build_package.py
+          # the tag must match the Version metadata in ocx-tools.lua
+          test -f "dist/OCX-Tools-${{ steps.version.outputs.VERSION }}.zip"
 
       - name: Extract changelog for this version
         id: changelog
@@ -57,6 +48,8 @@ jobs:
         with:
           name: OCX Tools v${{ steps.version.outputs.VERSION }}
           body_path: changelog.txt
-          files: release/OCX-Tools-${{ steps.version.outputs.VERSION }}.zip
+          files: |
+            dist/OCX-Tools-${{ steps.version.outputs.VERSION }}.zip
+            dist/ocx-tools-${{ steps.version.outputs.VERSION }}-package.zip
           draft: false
           prerelease: false

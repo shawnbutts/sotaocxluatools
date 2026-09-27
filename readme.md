@@ -65,6 +65,15 @@ Toggle between standard 10-second DPS updates and realtime 1-second updates.
 |---------|-------------|
 | `/ocx dpsrealtime` | Toggle realtime DPS mode on/off |
 
+## Building a release
+
+`python3 tools/build_package.py` checks the addon against the store's packaging rules and writes:
+
+  * `dist/ocx-tools/` - the store package. Copy it into the game's Lua folder, `/lua reload`, run `/lua check ocx-tools`, then use **Submit to Community** in the Community Addons window
+  * `dist/OCX-Tools-<version>.zip` - the hand-install zip attached to GitHub releases
+
+The version comes from `local Version = "..."` at the top of `ocx-tools.lua`.
+
 ## Changelog
 
 ### 2.2.0
@@ -73,6 +82,8 @@ Toggle between standard 10-second DPS updates and realtime 1-second updates.
   * New command: `/ocx toggle <window>` to show/hide any window
   * Console output is plain text; the client no longer renders chat color markup and was showing it as raw codes
   * Data is stored in the game's saved variables when the client supports them; existing data files are migrated automatically and left in place
+  * Available in the community addon store as `ocx-tools`
+  * Everything the addon needs is now in `ocx-tools.lua` and `ocx/images`; `about.txt`, `sota_experience.csv` and `ocx/require/json.lua` are no longer used
   * Removed the XP attenuation indicator; the game no longer has attenuation
   * Docs: removed commands that were documented but never existed (`!resetxp`, `!resetdaily`, `!level`, `!addgold`, `!dmg`, `!resetloot`, `!renametimer`)
 

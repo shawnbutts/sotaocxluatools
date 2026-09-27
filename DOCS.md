@@ -31,12 +31,18 @@ A comprehensive Lua addon for Shroud of the Avatar that provides real-time track
 
 ## Installation
 
-1. Download the OCX Tools package
-2. Extract the contents to your Shroud of the Avatar Lua folder:
-   - Windows: `%APPDATA%\Portalarium\Shroud of the Avatar\Lua`
-   - Mac: `~/Library/Application Support/Portalarium/Shroud of the Avatar/Lua`
-3. Ensure the `ocx` subfolder with images is also extracted
-4. Launch the game - the toolbar will appear automatically
+**From the addon store (recommended):** open the Community Addons window in game, find
+**OCX Tools** and install it. Then turn it on in the addon manager; new addons start disabled.
+
+**By hand:**
+
+1. Download `OCX-Tools-<version>.zip` from the [releases page](https://github.com/shawnbutts/sotaocxluatools/releases)
+2. Open your Lua folder: type `/lua path` in chat, or use **Open Folder** in the addon manager
+3. Extract `ocx-tools.lua` and the `ocx` folder (with its `images` subfolder) into the Lua folder
+4. Type `/lua reload`, then turn OCX Tools on in the addon manager
+
+If you move from a hand install to the store version, the game offers to move the old
+`ocx-tools.lua` aside so the two don't both run. Your data carries over.
 
 ---
 
@@ -501,7 +507,6 @@ because the game refuses to save an addon's saved variables past 256 KB.
 - Party loot rolls may not show exact quantities
 
 **Data not saving:**
-- Ensure the `ocx` folder exists in your Lua directory
 - Check file permissions on `Lua/SavedVariables/` and the `ocx` folder
 - After a game crash, up to the last minute of data may be lost
 

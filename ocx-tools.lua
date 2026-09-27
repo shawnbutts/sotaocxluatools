@@ -1,8 +1,213 @@
+-- Add-on manager metadata. The game reads these lines as plain text, so keep them in exactly this form.
+local ScriptName = "OCX Tools"
+local Version = "2.2.0"
+local CreatorName = "Feldon Grimshaw, shawnbutts"
+local Description = "Tracks XP, DPS, loot, kills, harvesting, crafting and combat stats in movable windows."
+
+-- json.lua by Tyler Neylon (public domain), https://github.com/tylerneylon/json.lua
+-- Built in rather than loaded from a file: store packages may not load code at runtime.
+local ocxJson = (function()
+    --[[ json.lua
+
+    A compact pure-Lua JSON library.
+    The main functions are: json.stringify, json.parse.
+
+    ## json.stringify:
+
+    This expects the following to be true of any tables being encoded:
+     * They only have string or number keys. Number keys must be represented as
+       strings in json; this is part of the json spec.
+     * They are not recursive. Such a structure cannot be specified in json.
+
+    A Lua table is considered to be an array if and only if its set of keys is a
+    consecutive sequence of positive integers starting at 1. Arrays are encoded like
+    so: `[2, 3, false, "hi"]`. Any other type of Lua table is encoded as a json
+    object, encoded like so: `{"key1": 2, "key2": false}`.
+
+    Because the Lua nil value cannot be a key, and as a table value is considerd
+    equivalent to a missing key, there is no way to express the json "null" value in
+    a Lua table. The only way this will output "null" is if your entire input obj is
+    nil itself.
+
+    An empty Lua table, {}, could be considered either a json object or array -
+    it's an ambiguous edge case. We choose to treat this as an object as it is the
+    more general type.
+
+    To be clear, none of the above considerations is a limitation of this code.
+    Rather, it is what we get when we completely observe the json specification for
+    as arbitrary a Lua object as json is capable of expressing.
+
+    ## json.parse:
+
+    This function parses json, with the exception that it does not pay attention to
+    \u-escaped unicode code points in strings.
+
+    It is difficult for Lua to return null as a value. In order to prevent the loss
+    of keys with a null value in a json string, this function uses the one-off
+    table value json.null (which is just an empty table) to indicate null values.
+    This way you can check if a value is null with the conditional
+    `val == json.null`.
+
+    If you have control over the data and are using Lua, I would recommend just
+    avoiding null values in your data to begin with.
+
+    --]]
+
+
+    local json = {}
+
+
+    -- Internal functions.
+
+    local function kind_of(obj)
+      if type(obj) ~= 'table' then return type(obj) end
+      local i = 1
+      for _ in pairs(obj) do
+        if obj[i] ~= nil then i = i + 1 else return 'table' end
+      end
+      if i == 1 then return 'table' else return 'array' end
+    end
+
+    local function escape_str(s)
+      local in_char  = {'\\', '"', '/', '\b', '\f', '\n', '\r', '\t'}
+      local out_char = {'\\', '"', '/',  'b',  'f',  'n',  'r',  't'}
+      for i, c in ipairs(in_char) do
+        s = s:gsub(c, '\\' .. out_char[i])
+      end
+      return s
+    end
+
+    -- Returns pos, did_find; there are two cases:
+    -- 1. Delimiter found: pos = pos after leading space + delim; did_find = true.
+    -- 2. Delimiter not found: pos = pos after leading space;     did_find = false.
+    -- This throws an error if err_if_missing is true and the delim is not found.
+    local function skip_delim(str, pos, delim, err_if_missing)
+      pos = pos + #str:match('^%s*', pos)
+      if str:sub(pos, pos) ~= delim then
+        if err_if_missing then
+          error('Expected ' .. delim .. ' near position ' .. pos)
+        end
+        return pos, false
+      end
+      return pos + 1, true
+    end
+
+    -- Expects the given pos to be the first character after the opening quote.
+    -- Returns val, pos; the returned pos is after the closing quote character.
+    local function parse_str_val(str, pos, val)
+      val = val or ''
+      local early_end_error = 'End of input found while parsing string.'
+      if pos > #str then error(early_end_error) end
+      local c = str:sub(pos, pos)
+      if c == '"'  then return val, pos + 1 end
+      if c ~= '\\' then return parse_str_val(str, pos + 1, val .. c) end
+      -- We must have a \ character.
+      local esc_map = {b = '\b', f = '\f', n = '\n', r = '\r', t = '\t'}
+      local nextc = str:sub(pos + 1, pos + 1)
+      if not nextc then error(early_end_error) end
+      return parse_str_val(str, pos + 2, val .. (esc_map[nextc] or nextc))
+    end
+
+    -- Returns val, pos; the returned pos is after the number's final character.
+    local function parse_num_val(str, pos)
+      local num_str = str:match('^-?%d+%.?%d*[eE]?[+-]?%d*', pos)
+      local val = tonumber(num_str)
+      if not val then error('Error parsing number at position ' .. pos .. '.') end
+      return val, pos + #num_str
+    end
+
+
+    -- Public values and functions.
+
+    function json.stringify(obj, as_key)
+      local s = {}  -- We'll build the string as an array of strings to be concatenated.
+      local kind = kind_of(obj)  -- This is 'array' if it's an array or type(obj) otherwise.
+      if kind == 'array' then
+        if as_key then error('Can\'t encode array as key.') end
+        s[#s + 1] = '['
+        for i, val in ipairs(obj) do
+          if i > 1 then s[#s + 1] = ', ' end
+          s[#s + 1] = json.stringify(val)
+        end
+        s[#s + 1] = ']'
+      elseif kind == 'table' then
+        if as_key then error('Can\'t encode table as key.') end
+        s[#s + 1] = '{'
+        for k, v in pairs(obj) do
+          if #s > 1 then s[#s + 1] = ', ' end
+          s[#s + 1] = json.stringify(k, true)
+          s[#s + 1] = ':'
+          s[#s + 1] = json.stringify(v)
+        end
+        s[#s + 1] = '}'
+      elseif kind == 'string' then
+        return '"' .. escape_str(obj) .. '"'
+      elseif kind == 'number' then
+        if as_key then return '"' .. tostring(obj) .. '"' end
+        return tostring(obj)
+      elseif kind == 'boolean' then
+        return tostring(obj)
+      elseif kind == 'nil' then
+        return 'null'
+      else
+        error('Unjsonifiable type: ' .. kind .. '.')
+      end
+      return table.concat(s)
+    end
+
+    json.null = {}  -- This is a one-off table to represent the null value.
+
+    function json.parse(str, pos, end_delim)
+      pos = pos or 1
+      if pos > #str then error('Reached unexpected end of input.') end
+      local pos = pos + #str:match('^%s*', pos)  -- Skip whitespace.
+      local first = str:sub(pos, pos)
+      if first == '{' then  -- Parse an object.
+        local obj, key, delim_found = {}, true, true
+        pos = pos + 1
+        while true do
+          key, pos = json.parse(str, pos, '}')
+          if key == nil then return obj, pos end
+          if not delim_found then error('Comma missing between object items.') end
+          pos = skip_delim(str, pos, ':', true)  -- true -> error if missing.
+          obj[key], pos = json.parse(str, pos)
+          pos, delim_found = skip_delim(str, pos, ',')
+        end
+      elseif first == '[' then  -- Parse an array.
+        local arr, val, delim_found = {}, true, true
+        pos = pos + 1
+        while true do
+          val, pos = json.parse(str, pos, ']')
+          if val == nil then return arr, pos end
+          if not delim_found then error('Comma missing between array items.') end
+          arr[#arr + 1] = val
+          pos, delim_found = skip_delim(str, pos, ',')
+        end
+      elseif first == '"' then  -- Parse a string.
+        return parse_str_val(str, pos + 1)
+      elseif first == '-' or first:match('%d') then  -- Parse a number.
+        return parse_num_val(str, pos)
+      elseif first == end_delim then  -- End of an object or array.
+        return nil, pos + 1
+      else  -- Parse true, false, or null.
+        local literals = {['true'] = true, ['false'] = false, ['null'] = json.null}
+        for lit_str, lit_val in pairs(literals) do
+          local lit_end = pos + #lit_str - 1
+          if str:sub(pos, lit_end) == lit_str then return lit_val, lit_end + 1 end
+        end
+        local pos_info_str = 'position ' .. pos .. ': ' .. str:sub(pos, pos + 10)
+        error('Invalid json syntax starting at ' .. pos_info_str)
+      end
+    end
+
+    return json
+end)()
+
 ocx = {
-    VERSION = '2.2.0',
+    VERSION = Version,
     _hasLuaLoaded = false,
     playerName = nil,
-    json = nil,
+    json = function() return ocxJson end,
     LOG_LEVEL = "DEBUG", -- NONE, DEBUG, INFO, WARN, ERROR
 
     -- Centralized constants for colors, fonts, and UI settings
@@ -31,9 +236,14 @@ ocx = {
             INFO = 3,
             DEBUG = 4
         },
+        -- store package folder name (Lua/<slug>/); must match the slug in tools/build_package.py
+        PACKAGE_SLUG = "ocx-tools",
+
+        -- image file names; see ocx.util.loadTexture for where they are loaded from
         IMAGES = {
-            BG_TRANSPARENT = "ocx/images/ocx_black-50.png",
-            BTN_BLUE_ROUNDED = "ocx/images/btn_blue_rounded_square.png"
+            BG_TRANSPARENT = "ocx_black-50.png",
+            BTN_BLUE_ROUNDED = "btn_blue_rounded_square.png",
+            WHITE = "ocx_white.png" -- 1x1, tinted with ShroudSetColor
         }
     },
 
@@ -152,7 +362,7 @@ ocx = {
                 sprite = ocx.windowManager._bgTransparentImage,  
                 x = 0.0, y = 20.0, width = 0, height = 0, textureID = -1, objectID = -1, parentID = -1 
             };
-            bgImage.textureID = ShroudLoadTexture(bgImage.sprite);
+            bgImage.textureID = ocx.util.loadTexture(bgImage.sprite);
             bgImage.objectID = ShroudUIImage(bgImage.x, bgImage.y, bgImage.width, bgImage.height, bgImage.textureID, panel.objectID, UI.Panel);
 
             -- set the title
@@ -238,7 +448,7 @@ ocx = {
             local btnImage = {
                 x=x, y=y, sprite = sprite, width = spriteWidth, height = spriteHeight, textureID = -1, objectID = -1, parentID = -1 
             };
-            btnImage.textureID = ShroudLoadTexture(btnImage.sprite);
+            btnImage.textureID = ocx.util.loadTexture(btnImage.sprite);
             btnImage.objectID = ShroudUIButton(
                 btnImage.x, btnImage.y, btnImage.width, btnImage.height, btnImage.textureID, parentID, parentUIType);
 
@@ -316,7 +526,7 @@ ocx = {
             local btnImage = {
                 x=x, y=y, sprite = sprite, width = spriteWidth, height = spriteHeight, textureID = -1, objectID = -1, parentID = -1 
             };
-            btnImage.textureID = ShroudLoadTexture(btnImage.sprite);
+            btnImage.textureID = ocx.util.loadTexture(btnImage.sprite);
             btnImage.objectID = ShroudUIButton(
                 btnImage.x, btnImage.y, btnImage.width, btnImage.height, btnImage.textureID, panel.objectID, UI.Panel);
 
@@ -536,12 +746,6 @@ ocx = {
             ocx.playerName = ocx.util.getPlayerName(ShroudGetPlayerName());
 
             ocx.dataManager._loadConfig();
-
-            --effectively do a "require" on the json.lua library
-            -- print("READ json" .. os.date("!%Y-%m-%dT%TZ"))
-            local file = io.open(ocx.util.getRequiredFile('json.lua'), 'r');
-            local s = file:read("*all");
-            ocx.json = load(s);
 
             -- chat markup (colors, [url]) is shown literally by the client, so console output is plain text
             ShroudConsoleLog('OCX Tools ' .. ocx.VERSION .. ' loaded. Type ' .. ocx.commands.prefix() .. 'help for commands.')
@@ -1010,20 +1214,23 @@ ocx = {
 
             where playerName will be the players name, but with all spaces removed.
         ]]
+        --[[
+            Load one of the addon's images by file name. A store package keeps its images in
+            Lua/<slug>/; a manual install keeps them in Lua/ocx/images/.
+        ]]
+        loadTexture = function(name)
+            local id = ShroudLoadTexture(ocx.CONST.PACKAGE_SLUG .. '/' .. name)
+            if id == -1 then
+                id = ShroudLoadTexture('ocx/images/' .. name)
+            end
+            return id
+        end,
+
         getFileName = function(windowName, extension)
             -- print(string.format('getFileName, wndowName: %s', windowName))
             extension = extension or 'dat';
             local playerName = ocx.playerName:gsub(' ', '') --replace any spaces in the name with empty string
             return ShroudLuaPath .. '/ocx/' .. windowName .. '-' .. playerName .. '.' .. extension;
-        end,
-
-        --[[
-            Generate a file path that comes from the require subdirectory
-
-            <LuaPath>/ocx/require/[filename]
-        ]]
-        getRequiredFile = function(filename)
-            return ShroudLuaPath .. '/ocx/require/' .. filename
         end,
 
         --[[
@@ -1417,16 +1624,15 @@ ocx = {
                     return ocx.storage._reader(s)
                 end
             end
-            return io.open(path, 'r')
+            return io.open(path, 'r') or io.open(ocx.storage._altFileName(name, extension), 'r')
         end,
 
         --[[
             Replace a store's contents. extension may be nil (defaults to 'dat'). writeFunc receives an object with write(str), like a file handle.
         ]]
         write = function(name, extension, writeFunc)
-            local path = ocx.util.getFileName(name, extension)
             if not ocx.storage.hasSavedVars() then
-                return ocx.util.safeWriteFile(path, writeFunc)
+                return ocx.storage._writeFile(name, extension, writeFunc)
             end
 
             local buffer = {}
@@ -1450,7 +1656,7 @@ ocx = {
                     ShroudSetSavedVar(name, nil)
                     ocx.storage._dirty = true
                 end
-                return ocx.util.safeWriteFile(path, function(file) file:write(s) end)
+                return ocx.storage._writeFile(name, extension, function(file) file:write(s) end)
             end
 
             if not ShroudSetSavedVar(name, s) then
@@ -1469,6 +1675,23 @@ ocx = {
                     ocx.logger.warn("Saved variables did not fully write")
                 end
             end
+        end,
+
+        -- a store install has no Lua/ocx/ folder (and the sandbox cannot create one), so fall back to Lua/
+        _altFileName = function(name, extension)
+            local playerName = ocx.playerName:gsub(' ', '')
+            return ShroudLuaPath .. '/ocx-' .. name .. '-' .. playerName .. '.' .. (extension or 'dat')
+        end,
+
+        _writeFile = function(name, extension, writeFunc)
+            local path = ocx.util.getFileName(name, extension)
+            local file = io.open(path, 'w')
+            if not file then
+                path = ocx.storage._altFileName(name, extension)
+            else
+                file:close()
+            end
+            return ocx.util.safeWriteFile(path, writeFunc)
         end,
 
         _reader = function(s)
@@ -1944,7 +2167,7 @@ ocx = {
                 sprite = ocx.windowManager._bgTransparentImage,  
                 x = 0.0, y = 20.0, width = 0, height = 0, textureID = -1, objectID = -1, parentID = -1 
             };
-            bgImage.textureID = ShroudLoadTexture(bgImage.sprite);
+            bgImage.textureID = ocx.util.loadTexture(bgImage.sprite);
             bgImage.objectID = ShroudUIImage(bgImage.x, bgImage.y, bgImage.width, bgImage.height, bgImage.textureID, ocx.input_dialog._panelID, UI.Panel);
 
             -- set the title
@@ -1992,7 +2215,7 @@ ocx = {
         --     local btnImage = {
         --         x=x, y=y, sprite = sprite, width = spriteWidth, height = spriteHeight, textureID = -1, objectID = -1, parentID = -1 
         --     };
-        --     btnImage.textureID = ShroudLoadTexture(btnImage.sprite);
+        --     btnImage.textureID = ocx.util.loadTexture(btnImage.sprite);
         --     btnImage.objectID = ShroudUIButton(
         --         btnImage.x, btnImage.y, btnImage.width, btnImage.height, btnImage.textureID, parentID, parentUIType);
 
@@ -2020,6 +2243,40 @@ ocx = {
     },
 
     about = {
+        -- shown in the about window; '#' is replaced with the version
+        ABOUT_TEXT = [==[
+<color=green>
+ _______ _______  ___ ___      _______             __
+|   _   |   _   |(   Y   )    |       .-----.-----|  .-----.
+|.  |   |.  1___| \  1  /     |.|   | |  _  |  _  |  |__ --|
+|.  |   |.  |___  /  _  \     `-|.  |-|_____|_____|__|_____|
+|:  1   |:  1   |/:  |   \      |:  |
+|::.. . |::.. . (::. |:.  )     |::.|     version #
+`-------`-------'`--- ---'      `---'
+</color>
+
+
+                            by
+
+
+<size=4><color=#9933ff>
+    .....                           ..    ..                                          ....        .                   .                           .x+=:.
+ .H8888888x.  '`+             x .d88"   dF                                         .x88" `^x~  xH(`                  @88>                        z`    ^%    .uef^"                  x=~
+:888888888888x.  !             5888R   '88bu.             u.      u.    u.        X888   x8 ` 8888h      .u    .     %8P      ..    .     :         .   <k :d88E                    88x.   .e.   .e.
+8~    `"*88888888"      .u     '888R   '*88888bu    ...ue888b   x@88k u@88c.     88888  888.  %8888    .d88B :@8c     .     .888: x888  x888.     .@8Ned8" `888E             u     '8888X.x888:.x888
+!      .  `f""""     ud8888.    888R     ^"*8888N   888R Y888r ^"8888""8888"    <8888X X8888   X8?    ="8888f8888r  .@88u  ~`8888~'888X`?888f`  .@^%8888"   888E .z8k     us888u.   `8888  888X '888k
+ ~:...-` :8L <)88: :888'8888.   888R    beWE "888L  888R I888>   8888  888R     X8888> 488888>"8888x    4888>'88"  ''888E`   X888  888X '888>  x88:  `)8b.  888E~?888L .@88 "8888"   X888  888X  888X
+    .   :888:>X88! d888 '88%"   888R    888E  888E  888R I888>   8888  888R     X8888>  888888 '8888L   4888> '      888E    X888  888X '888>  8888N=*8888  888E  888E 9888  9888    X888  888X  888X
+ :~"88x 48888X ^`  8888.+"      888R    888E  888E  888R I888>   8888  888R     ?8888X   ?8888>'8888X   4888>        888E    X888  888X '888>   %8"    R88  888E  888E 9888  9888    X888  888X  888X
+<  :888k'88888X    8888L        888R    888E  888F u8888cJ888    8888  888R      8888X h  8888 '8888~  .d888L .+     888E    X888  888X '888>    @8Wou 9%   888E  888E 9888  9888   .X888  888X. 888~
+  d8888f '88888X   '8888c. .+  .888B . .888N..888   "*888*P"    "*88*" 8888"      ?888  -:8*"  <888"   ^"8888*"      888&   "*88%""*88" '888!` .888888P`    888E  888E 9888  9888   `%88%``"*888Y"
+ :8888!    ?8888>   "88888%    ^*888%   `"888*""      'Y"         ""   'Y"         `*88.      :88%        "Y"        R888"    `~    "    `"`   `   ^"F     m888N= 888> "888*""888"    `~     `"
+ X888!      8888~     "YP'       "%        ""                                         ^"~====""`                      ""                                    `Y"   888   ^Y"   ^Y'
+ '888       X88f                                                                                                                                                 J88"
+  '%8:     .8*"                                                                                                                                                  @%
+     ^----~"`                                                                                                                                                  :"
+</color></size>]==],
+
         windowName = "about",
         _created = false,
         _showing = false,
@@ -2050,8 +2307,7 @@ ocx = {
                 -- load the about text
                 local tbl = {}
                 -- print("READ about" .. os.date("!%Y-%m-%dT%TZ"))
-                local file = io.open(ShroudLuaPath .. '/ocx/about.txt', 'r')
-                for line in file:lines() do
+                for line in (ocx.about.ABOUT_TEXT .. '\n'):gmatch('(.-)\n') do
                     --if the line containes 'color' OR 'size' then don't monospace it, just include it as-is
                     if string.find(line, 'color') ~= nil or string.find(line, 'size') ~= nil then
                         table.insert(tbl, line)
@@ -2065,7 +2321,6 @@ ocx = {
                         table.insert(tbl, ocx.util.toMonospace(line) .. '\n')
                     end
                 end
-                file:close()
                 ocx.windowManager.setText(ocx.about.windowName, table.concat(tbl));
 
                 ocx.about._showing = true;
@@ -2306,7 +2561,7 @@ ocx = {
             table.insert(tbl, ocx.util.toMonospace(ocx.util.fitToWidth('Prod xp:', 10, ocx.util.FTW_RIGHT_JUSTIFY)));
             ocx.windowManager.setText(ocx.daily_stats.windowName, table.concat(tbl));
 
-            ocx.daily_stats.load();
+            ocx.daily_stats.loadData();
             ocx.daily_stats._created = true;
             ocx.windowManager.saveWindowState(
                 ocx.daily_stats.windowName, ocx.daily_stats.ui.x, ocx.daily_stats.ui.y, true, ocx.daily_stats.ui.scale);
@@ -2364,7 +2619,7 @@ ocx = {
             ocx.daily_stats._doIo();
         end,
 
-        load = function()
+        loadData = function()
             -- print("READ dailystats" .. os.date("!%Y-%m-%dT%TZ"))
             local file = ocx.storage.open('dailystats');
             if file == nil then      
@@ -2723,6 +2978,35 @@ ocx = {
             scale = 1
         },
         expTable = {}, --hold the experience per level
+        -- total experience needed for each level; index = level
+        EXP_PER_LEVEL = {
+            0, 1000, 2100, 3310, 4641, 6105, 7715, 9486,
+            11434, 13577, 15934, 18527, 21379, 24516, 27967, 31763,
+            35939, 40532, 45585, 51143, 57257, 63982, 71380, 79518,
+            88469, 98315, 109146, 121060, 134166, 148582, 164440, 181884,
+            201072, 222179, 245396, 270935, 299028, 329930, 363923, 401315,
+            442446, 487690, 537459, 592204, 652424, 718666, 791532, 871685,
+            959853, 1056838, 1163521, 1280873, 1409960, 1551956, 1708151, 1879966,
+            2068962, 2276858, 2505543, 2757097, 3033806, 3338186, 3673004, 4041304,
+            4446434, 4892077, 5382284, 5921512, 6514663, 7167129, 7884841, 8674325,
+            9542757, 10498032, 11548835, 12704718, 13976189, 15374807, 16913287, 18605615,
+            20467176, 22514893, 24767382, 27245120, 29970632, 32968695, 36266564, 39894220,
+            43884642, 48274106, 53102516, 58413767, 64256143, 70682757, 77752032, 85528235,
+            94082058, 103491263, 113841389, 125226527, 137750179, 151526196, 166679815, 183348796,
+            201684675, 221854142, 244040556, 268445611, 295291172, 324821289, 357304417, 393035858,
+            432340443, 475575487, 523134035, 575448438, 632994281, 696294709, 765925179, 842518696,
+            926771565, 1019449721, 1121395693, 1233536262, 1356890888, 1492580976, 1641840073, 1806025080,
+            1986628588, 2185292446, 2403822690, 2644205959, 2908627554, 3199491309, 3519441439, 3871386582,
+            4258526240, 4684379864, 5152818850, 5668101735, 6234912908, 6858405198, 7544246717, 8298672388,
+            9128540626, 10041395688, 11045536256, 12150090881, 13365100969, 14701612065, 16171774271, 17788952698,
+            19567848967, 21524634863, 23677099349, 26044810283, 28649292311, 31514222542, 34665645796, 38132211375,
+            41945433512, 46139977863, 50753976649, 55829375313, 61412313844, 67553546228, 74308901850, 81739793035,
+            89913773338, 98905151671, 108795667838, 119675235621, 131642760183, 144807037201, 159287741921, 175216517113,
+            192738169824, 212011987806, 233213187586, 256534507344, 282187959078, 310406755985, 341447432583, 375592176841,
+            413151395525, 454466536077, 499913190684, 549904510752, 604894962827, 665384460109, 731922907119, 805115198830,
+            885626719713, 974189392684, 1071608332952, 1178769167247, 1296646084971, 1426310694468, 1568941764914, 1725835942405,
+        },
+
 
         show = function(wname, x, y, scale)
             if ocx.next_level._created then
@@ -2770,23 +3054,8 @@ ocx = {
         end,
 
         _loadXpData = function()
-            -- read in the experience per level data
-            file = io.open(ShroudLuaPath .. '/ocx/sota_experience.csv', 'r');
-            if file ~= nil then
-                for line in file:lines() do
-                    local key, val = string.match(line, '(.*),(.*)');
-                    local lvl = tonumber(key);
-                    local xp = tonumber(val);
-                    -- print(string.format('%d -> %d', lvl, xp))
-                    ocx.next_level.expTable[lvl] = xp;
-                end
-                file:close();
-                -- print('successfully read in exp table')
-            else
-                --some dummy data
-                ocx.next_level.expTable[200] = 1725835942405;
-                ocx.next_level.expTable[199] = 1568941764914;
-                ocx.next_level.expTable[198] = 0;
+            for lvl, xp in ipairs(ocx.next_level.EXP_PER_LEVEL) do
+                ocx.next_level.expTable[lvl] = xp;
             end
         end,
 
@@ -3313,7 +3582,7 @@ ocx = {
         end,
 
         _addElementalUi = function(panel, element, yOffset)
-            local textureID = ShroudLoadTexture(string.format("ocx/images/ocx_%s.png", element));
+            local textureID = ocx.util.loadTexture(string.format("ocx_%s.png", element));
             ocx.magic_resist.textObjectIDs[element] = ShroudUIImage(         5,    yOffset,  24, 24, textureID, panel.objectID, UI.Panel);
             ocx.magic_resist.textObjectIDs[element] = ShroudUIText("", 14,  35,  yOffset+2, 100, 25, panel.objectID, UI.Panel);
             ShroudSetColor(ocx.magic_resist.textObjectIDs[element], UI.Text, "#FFFFFF");
@@ -3387,11 +3656,16 @@ ocx = {
                 local panel = ocx.windowManager.getContentView(ocx.statsBar.windowName);
                 ShroudSetScale(panel.objectID, UI.Panel, ocx.statsBar.ui.scale);
 
-                local blackImageHealth = ShroudUIImage(5, 25, 137, 10, ShroudLoadTexture("ocx/images/ocx_black.png"), panel.objectID, UI.Panel);
-                local blackImageFocus = ShroudUIImage(5, 40, 137, 10, ShroudLoadTexture("ocx/images/ocx_black.png"), panel.objectID, UI.Panel);
+                local white = ocx.util.loadTexture(ocx.CONST.IMAGES.WHITE);
+                local blackImageHealth = ShroudUIImage(5, 25, 137, 10, white, panel.objectID, UI.Panel);
+                local blackImageFocus = ShroudUIImage(5, 40, 137, 10, white, panel.objectID, UI.Panel);
+                ShroudSetColor(blackImageHealth, UI.Image, "#000000");
+                ShroudSetColor(blackImageFocus, UI.Image, "#000000");
 
-                ocx.statsBar._focusBar = ShroudUIImage(6, 41, 1, 8, ShroudLoadTexture("ocx/images/mana_blue.png"), panel.objectID, UI.Panel);
-                ocx.statsBar._healthBar = ShroudUIImage(6, 26, 1, 8, ShroudLoadTexture("ocx/images/health_red.png"), panel.objectID, UI.Panel);
+                ocx.statsBar._focusBar = ShroudUIImage(6, 41, 1, 8, white, panel.objectID, UI.Panel);
+                ocx.statsBar._healthBar = ShroudUIImage(6, 26, 1, 8, white, panel.objectID, UI.Panel);
+                ShroudSetColor(ocx.statsBar._focusBar, UI.Image, "#60B0F4");
+                ShroudSetColor(ocx.statsBar._healthBar, UI.Image, "#E80000");
 
                 -- text, fontSize, x, y, width, height, [parentID], [UI] )
                 ocx.statsBar._focusVal = ShroudUIText('', 10, 50, 39, 200, 12, panel.objectID, UI.Panel);
@@ -4131,7 +4405,7 @@ ocx = {
                 -- \u{2699} gear icon
                 -- ⚙️ gear emoji
 
-                ocx.loot._load();
+                ocx.loot._loadData();
             end
 
             local panel = ocx.windowManager.getContentView(ocx.loot.windowName);
@@ -4569,7 +4843,7 @@ ocx = {
             ocx.loot._updateUi();
         end,
 
-        _load = function()
+        _loadData = function()
             -- print("READ loot2" .. os.date("!%Y-%m-%dT%TZ") .. ', file: ' .. ocx._getFileName('loot2', 'json'))
             local file = ocx.storage.open('loot2', 'json');
             if file ~= nil then
@@ -5231,10 +5505,10 @@ ocx = {
             ocx.harvest._calculateLootGroupVal('Pine', 'Resin', ocx.harvest.pineTreeData);
             ocx.harvest._calculateLootGroupVal('Maple', 'Sooty', ocx.harvest.mapleTreeData);
 
-            ocx.harvest._load()
+            ocx.harvest._loadData()
         end,
 
-        _load = function()
+        _loadData = function()
             local file = ocx.storage.open('harvest');
             if file ~= nil then
                 for line in file:lines() do
@@ -5346,7 +5620,7 @@ ocx = {
                     }
                 );
 
-                ocx.kills._load();
+                ocx.kills._loadData();
                 ocx.kills._redraw();
                 ocx.kills._created = true;
             end
@@ -5374,7 +5648,7 @@ ocx = {
             end)
         end,
 
-        _load = function()
+        _loadData = function()
             local file = ocx.storage.open('kills')
             if file ~= nil then
                 for line in file:lines() do
@@ -5459,7 +5733,7 @@ ocx = {
             ocx.kills.uiData.currentTabname = 'Page 1';
 
             ocx.kills._save();
-            ocx.kills._load();
+            ocx.kills._loadData();
             ocx.kills._redraw();
         end,
 
