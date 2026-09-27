@@ -23,7 +23,7 @@ A comprehensive Lua addon for Shroud of the Avatar that provides real-time track
   - [FSH (Focus/Health)](#fsh-focushealth)
   - [Timers](#timers)
   - [Config Window](#config-window)
-- [Chat Commands](#chat-commands)
+- [Commands](#commands)
 - [Configuration](#configuration)
 - [Data Files](#data-files)
 
@@ -46,7 +46,7 @@ A comprehensive Lua addon for Shroud of the Avatar that provides real-time track
 2. Click any button on the toolbar to open that window
 3. All windows can be moved by dragging the title bar
 4. All windows can be scaled using the **⇅** button (cycles Small → Medium → Large)
-5. Type **!ocxhelp** in chat to see all available commands
+5. Type **/ocx help** to see all available commands (**!ocxhelp** in chat on older clients)
 
 ---
 
@@ -66,7 +66,7 @@ All keyboard shortcuts use **Ctrl+Shift** combined with a key:
 | Ctrl+Shift+L | Loot Tracker |
 | Ctrl+Shift+H | Harvest Stats |
 | Ctrl+Shift+K | Kills Window |
-| Alt+Shift+F | FSH (Focus/Health) |
+| Ctrl+Shift+F | FSH (Focus/Health) |
 
 ---
 
@@ -102,7 +102,6 @@ Tracks experience point gains in real-time.
 - Adventurer XP gained (since reset or last hour)
 - Producer XP Pool (crafting XP pooled)
 - Producer XP gained (since reset or last hour)
-- Attenuation indicator (shows when XP attenuation is active)
 - Timer showing elapsed time since reset
 
 **Buttons:**
@@ -168,7 +167,7 @@ Real-time damage per second tracking for all combatants.
 - Sliding window calculation (not cumulative)
 - Auto-sorts by highest DPS
 - Includes pet damage
-- Real-time mode available via `!dpsrealtime` command (1s updates vs 10s)
+- Real-time mode available via `/ocx dpsrealtime` command (1s updates vs 10s)
 
 ---
 
@@ -269,9 +268,9 @@ Organize and track loot by custom categories.
 
 **Wildcard Tracking:**
 Use wildcards to automatically track items matching patterns:
-- `!addloot *Fragment` - Track items ending with "Fragment"
-- `!addloot Corpse*` - Track items starting with "Corpse"
-- `!addloot *Wax*` - Track items containing "Wax"
+- `/ocx addloot *Fragment` - Track items ending with "Fragment"
+- `/ocx addloot Corpse*` - Track items starting with "Corpse"
+- `/ocx addloot *Wax*` - Track items containing "Wax"
 
 ---
 
@@ -374,72 +373,60 @@ Central settings for OCX Tools.
 
 ---
 
-## Chat Commands
+## Commands
 
-Type these commands in game chat (they start with `!`).
+On game clients with Lua API 14 or newer, commands are slash commands under `/ocx`
+(for example `/ocx addfriend Bob`). These are handled locally and are never sent to chat.
+
+On older clients, type the same command in chat with a `!` prefix instead (for example `!addfriend Bob`).
+The `!` form also still works on newer clients.
 
 ### General
 
 | Command | Description |
 |---------|-------------|
-| `!ocxhelp` | Display all available commands |
-
-### XP & Stats
-
-| Command | Description |
-|---------|-------------|
-| `!resetxp` | Reset XP tracking |
-| `!resetdaily` | Reset daily statistics |
-| `!level` | Show XP to next level |
-| `!addgold [amount]` | Manually add gold (negative for purchases) |
+| `/ocx help` | Display all available commands (`!ocxhelp` on older clients) |
+| `/ocx toggle [window]` | Show/hide a window: `toolbar`, `xp`, `daily_stats`, `attack_stats`, `magic_resist`, `dps`, `statsBar`, `attack_details`, `loot`, `harvest`, `kills`, `next_level` |
 
 ### DPS
 
 | Command | Description |
 |---------|-------------|
-| `!dpsrealtime` | Toggle realtime DPS mode (1s vs 10s updates) |
-| `!dmg` | Toggle attack stats window |
+| `/ocx dpsrealtime` | Toggle realtime DPS mode (1s vs 10s updates) |
 
 ### Loot
 
 | Command | Description |
 |---------|-------------|
-| `!addloot [pattern]` | Add wildcard pattern (e.g., `*Fragment`) |
-| `!removeloot [pattern]` | Remove wildcard pattern |
-| `!listloot` | Show all wildcard patterns |
-| `!resetloot [all\|name]` | Reset loot counts |
-
-### Timers
-
-| Command | Description |
-|---------|-------------|
-| `!renametimer [1\|2\|3] [name]` | Rename a timer |
+| `/ocx addloot [pattern]` | Add wildcard pattern (e.g., `*Fragment`) |
+| `/ocx removeloot [pattern]` | Remove wildcard pattern |
+| `/ocx listloot` | Show all wildcard patterns |
 
 ### Friend Notifications
 
 | Command | Description |
 |---------|-------------|
-| `!onlinemode [all\|whitelist\|blacklist]` | Set notification filter mode |
-| `!addfriend [name]` | Add player to whitelist |
-| `!removefriend [name]` | Remove from whitelist |
-| `!blockfriend [name]` | Add player to blacklist |
-| `!unblockfriend [name]` | Remove from blacklist |
-| `!listfriends` | Show current mode and lists |
+| `/ocx onlinemode [all\|whitelist\|blacklist]` | Set notification filter mode |
+| `/ocx addfriend [name]` | Add player to whitelist |
+| `/ocx removefriend [name]` | Remove from whitelist |
+| `/ocx blockfriend [name]` | Add player to blacklist |
+| `/ocx unblockfriend [name]` | Remove from blacklist |
+| `/ocx listfriends` | Show current mode and lists |
 
 ### Keyword Alerts
 
 | Command | Description |
 |---------|-------------|
-| `!addkeyword [word]` | Add chat keyword to alert on |
-| `!removekeyword [word]` | Remove keyword alert |
-| `!listkeywords` | Show all watched keywords |
+| `/ocx addkeyword [word]` | Add chat keyword to alert on |
+| `/ocx removekeyword [word]` | Remove keyword alert |
+| `/ocx listkeywords` | Show all watched keywords |
 
 ### Crafting
 
 | Command | Description |
 |---------|-------------|
-| `!craftstats` | Show crafting statistics |
-| `!resetcraftstats` | Reset crafting statistics |
+| `/ocx craftstats` | Show crafting statistics |
+| `/ocx resetcraftstats` | Reset crafting statistics |
 
 ---
 
@@ -483,12 +470,11 @@ Data is stored per-character, so multiple characters on the same machine won't c
 
 ## Tips & Tricks
 
-1. **Negative Gold**: Use `!addgold -500` to subtract gold (for purchases)
-2. **Wildcard Loot**: Set up wildcards like `*Fragment` before a farming session
-3. **DPS Windows**: Use shorter windows (30s) for burst damage, longer (5m+) for sustained
-4. **Timer Names**: Rename timers to match what you're timing (e.g., "Buffs", "Cooldown")
-5. **Keyboard Shortcuts**: Learn the shortcuts for windows you use most
-6. **Window Positions**: Arrange windows once - positions are saved automatically
+1. **Wildcard Loot**: Set up wildcards like `*Fragment` before a farming session
+2. **DPS Windows**: Use shorter windows (30s) for burst damage, longer (5m+) for sustained
+3. **Timer Names**: Rename timers to match what you're timing (e.g., "Buffs", "Cooldown")
+4. **Keyboard Shortcuts**: Learn the shortcuts for windows you use most
+5. **Window Positions**: Arrange windows once - positions are saved automatically
 
 ---
 
@@ -514,6 +500,6 @@ Data is stored per-character, so multiple characters on the same machine won't c
 
 ## Version
 
-This documentation is for OCX Tools v2.1.0
+This documentation is for OCX Tools v2.2.0
 
 For changelog and updates, see [README.md](README.md)

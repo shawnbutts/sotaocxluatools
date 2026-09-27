@@ -11,7 +11,7 @@ Special thanks to **Feldon Grimshaw** for creating OCX Tools and sharing it with
 **[Full Documentation](DOCS.md)** - Complete guide to all features, windows, and commands.
 
 ## Quick Start
-  * `!ocxhelp` - Show all commands in the lua console
+  * `/ocx help` - Show all commands in the lua console (on game clients older than Lua API 14, type `!ocxhelp` in chat; every `/ocx <command>` below also works as `!<command>` there)
   * `Ctrl+Shift+F12` - Toggle the toolbar on and off
   * Click any toolbar button to open that window
   * All windows are draggable and scalable
@@ -21,51 +21,59 @@ Control which friends trigger the "is now online" popup notification.
 
 | Command | Description |
 |---------|-------------|
-| `!onlinemode all` | Show popup for everyone (default) |
-| `!onlinemode whitelist` | Only show popup for whitelisted names |
-| `!onlinemode blacklist` | Show popup for everyone except blacklisted names |
-| `!addfriend PlayerName` | Add a player to the whitelist |
-| `!removefriend PlayerName` | Remove a player from the whitelist |
-| `!blockfriend PlayerName` | Add a player to the blacklist |
-| `!unblockfriend PlayerName` | Remove a player from the blacklist |
-| `!listfriends` | Show current filter mode and lists |
+| `/ocx onlinemode all` | Show popup for everyone (default) |
+| `/ocx onlinemode whitelist` | Only show popup for whitelisted names |
+| `/ocx onlinemode blacklist` | Show popup for everyone except blacklisted names |
+| `/ocx addfriend PlayerName` | Add a player to the whitelist |
+| `/ocx removefriend PlayerName` | Remove a player from the whitelist |
+| `/ocx blockfriend PlayerName` | Add a player to the blacklist |
+| `/ocx unblockfriend PlayerName` | Remove a player from the blacklist |
+| `/ocx listfriends` | Show current filter mode and lists |
 
 ### Keyword Chat Alerts
 Get notified when specific keywords are mentioned in chat (Say, Party, Guild, Global, Area).
 
 | Command | Description |
 |---------|-------------|
-| `!addkeyword word` | Add a keyword to watch for |
-| `!removekeyword word` | Remove a keyword from the watch list |
-| `!listkeywords` | Show all watched keywords |
+| `/ocx addkeyword word` | Add a keyword to watch for |
+| `/ocx removekeyword word` | Remove a keyword from the watch list |
+| `/ocx listkeywords` | Show all watched keywords |
 
 ### Wildcard Loot Tracking
 Automatically track loot that matches wildcard patterns. Use `*` as a wildcard.
 
 | Command | Description |
 |---------|-------------|
-| `!addloot *Fragment` | Track any item ending in "Fragment" |
-| `!addloot Corpse*` | Track any item starting with "Corpse" |
-| `!addloot *Wax*` | Track any item containing "Wax" |
-| `!removeloot *Fragment` | Remove a wildcard pattern |
-| `!listloot` | Show all wildcard patterns |
+| `/ocx addloot *Fragment` | Track any item ending in "Fragment" |
+| `/ocx addloot Corpse*` | Track any item starting with "Corpse" |
+| `/ocx addloot *Wax*` | Track any item containing "Wax" |
+| `/ocx removeloot *Fragment` | Remove a wildcard pattern |
+| `/ocx listloot` | Show all wildcard patterns |
 
 ### Crafting Stats
 Track your crafting success rates including exceptional and masterwork results.
 
 | Command | Description |
 |---------|-------------|
-| `!craftstats` | Show crafting statistics |
-| `!resetcraftstats` | Reset crafting statistics |
+| `/ocx craftstats` | Show crafting statistics |
+| `/ocx resetcraftstats` | Reset crafting statistics |
 
 ### DPS Realtime Mode
 Toggle between standard 10-second DPS updates and realtime 1-second updates.
 
 | Command | Description |
 |---------|-------------|
-| `!dpsrealtime` | Toggle realtime DPS mode on/off |
+| `/ocx dpsrealtime` | Toggle realtime DPS mode on/off |
 
 ## Changelog
+
+### 2.2.0
+  * Updated for SotA Lua API 14
+  * Commands are now `/ocx <command>` slash commands, handled locally instead of being sent to chat. The old `!command` form still works
+  * New command: `/ocx toggle <window>` to show/hide any window
+  * Console output is plain text; the client no longer renders chat color markup and was showing it as raw codes
+  * Removed the XP attenuation indicator; the game no longer has attenuation
+  * Docs: removed commands that were documented but never existed (`!resetxp`, `!resetdaily`, `!level`, `!addgold`, `!dmg`, `!resetloot`, `!renametimer`)
 
 ### 2.1.0
   * New feature: Friend online popup filtering (whitelist/blacklist modes)

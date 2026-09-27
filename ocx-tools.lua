@@ -1,5 +1,5 @@
 ocx = {
-    VERSION = '2.1.0',
+    VERSION = '2.2.0',
     _hasLuaLoaded = false,
     playerName = nil,
     json = nil,
@@ -543,10 +543,9 @@ ocx = {
             local s = file:read("*all");
             ocx.json = load(s);
 
-            local url = 'https://github.com/shawnbutts/sotaocxluatools/blob/master/DOCS.md'
-            ShroudConsoleLog('═══════════════════════════════')
-            print(string.format('          For documentation, click [0645AD][url=%s] here[/url][-]', url))
-            ShroudConsoleLog('═══════════════════════════════')
+            -- chat markup (colors, [url]) is shown literally by the client, so console output is plain text
+            ShroudConsoleLog('OCX Tools ' .. ocx.VERSION .. ' loaded. Type ' .. ocx.commands.prefix() .. 'help for commands.')
+            ShroudConsoleLog('Docs: https://github.com/shawnbutts/sotaocxluatools/blob/master/DOCS.md')
         end,
 
         -- called each frame
@@ -664,202 +663,8 @@ ocx = {
                 end    
         
             elseif player == ocx.playerName and msg:sub(1,1) == '!' then
-        
-                if string.find(msg, '!ocxhelp') ~= nil then
-                    local CMD_COL = '1E90FF'
-                    local DESC_COL = 'E65722'
-                    local DIV_COL = '008040'
-                    local ARG_COL = 'B8860B'
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + F12[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Toolbar[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + X[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle XP Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + D[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Daily Stats Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + S[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Attack Stats Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + M[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Magic Resist Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + P[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle DPS Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + T[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Attack Details Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + L[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Loot Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + H[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Harvest Window[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']left-ctrl + left-shift + K[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle Kills Window[-]')
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!onlinemode [' .. ARG_COL .. ']all|whitelist|blacklist[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Set friend popup filter mode[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!addfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add name to whitelist[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!removefriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove name from whitelist[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!blockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add name to blacklist[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!unblockfriend [' .. ARG_COL .. ']name[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove name from blacklist[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!listfriends[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show current filter mode and lists[-]')
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!addkeyword [' .. ARG_COL .. ']word[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add keyword alert[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!removekeyword [' .. ARG_COL .. ']word[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove keyword alert[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!listkeywords[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show keyword alerts[-]')
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!addloot [' .. ARG_COL .. ']*pattern[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Add loot wildcard (e.g., *Fragment)[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!removeloot [' .. ARG_COL .. ']*pattern[-][-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Remove loot wildcard[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!listloot[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show loot wildcards[-]')
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!craftstats[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Show crafting statistics[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!resetcraftstats[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Reset crafting statistics[-]')
-                    ShroudConsoleLog('[' .. CMD_COL .. ']!dpsrealtime[-] [' .. DIV_COL .. ']=>[-] [' .. DESC_COL .. ']Toggle realtime DPS updates[-]')
-
-                -- Friend filter commands
-                elseif string.find(msg, '!onlinemode') ~= nil then
-                    local mode = string.match(msg, '!onlinemode%s+(%w+)')
-                    if mode == 'all' or mode == 'whitelist' or mode == 'blacklist' then
-                        ocx.dataManager.config.onlineFilterMode = mode
-                        ocx.dataManager.saveConfig()
-                        ShroudConsoleLog('[00FF00]Online filter mode set to: ' .. mode .. '[-]')
-                    else
-                        ShroudConsoleLog('[FF0000]Invalid mode. Use: all, whitelist, or blacklist[-]')
-                    end
-
-                elseif string.find(msg, '!addfriend') ~= nil then
-                    local name = string.match(msg, '!addfriend%s+(.+)')
-                    if name and name ~= '' then
-                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.onlineWhitelist, name) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Added "' .. name .. '" to whitelist[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. name .. '" is already in whitelist[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !addfriend PlayerName[-]')
-                    end
-
-                elseif string.find(msg, '!removefriend') ~= nil then
-                    local name = string.match(msg, '!removefriend%s+(.+)')
-                    if name and name ~= '' then
-                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.onlineWhitelist, name) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Removed "' .. name .. '" from whitelist[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. name .. '" was not in whitelist[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !removefriend PlayerName[-]')
-                    end
-
-                elseif string.find(msg, '!blockfriend') ~= nil then
-                    local name = string.match(msg, '!blockfriend%s+(.+)')
-                    if name and name ~= '' then
-                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.onlineBlacklist, name) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Added "' .. name .. '" to blacklist[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. name .. '" is already in blacklist[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !blockfriend PlayerName[-]')
-                    end
-
-                elseif string.find(msg, '!unblockfriend') ~= nil then
-                    local name = string.match(msg, '!unblockfriend%s+(.+)')
-                    if name and name ~= '' then
-                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.onlineBlacklist, name) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Removed "' .. name .. '" from blacklist[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. name .. '" was not in blacklist[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !unblockfriend PlayerName[-]')
-                    end
-
-                elseif string.find(msg, '!listfriends') ~= nil then
-                    local config = ocx.dataManager.config
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[1E90FF]Online Filter Mode:[-] [FFFF00]' .. config.onlineFilterMode .. '[-]')
-                    ShroudConsoleLog('[1E90FF]Whitelist:[-] [00FF00]' .. (#config.onlineWhitelist > 0 and table.concat(config.onlineWhitelist, ', ') or '(empty)') .. '[-]')
-                    ShroudConsoleLog('[1E90FF]Blacklist:[-] [FF0000]' .. (#config.onlineBlacklist > 0 and table.concat(config.onlineBlacklist, ', ') or '(empty)') .. '[-]')
-
-                -- Keyword alert commands
-                elseif string.find(msg, '!addkeyword') ~= nil then
-                    local keyword = string.match(msg, '!addkeyword%s+(.+)')
-                    if keyword and keyword ~= '' then
-                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.keywordAlerts, keyword) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Added keyword alert: "' .. keyword .. '"[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. keyword .. '" is already in keyword list[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !addkeyword <word or phrase>[-]')
-                    end
-
-                elseif string.find(msg, '!removekeyword') ~= nil then
-                    local keyword = string.match(msg, '!removekeyword%s+(.+)')
-                    if keyword and keyword ~= '' then
-                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.keywordAlerts, keyword) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Removed keyword alert: "' .. keyword .. '"[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. keyword .. '" was not in keyword list[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !removekeyword <word or phrase>[-]')
-                    end
-
-                elseif string.find(msg, '!listkeywords') ~= nil then
-                    local keywords = ocx.dataManager.config.keywordAlerts
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[1E90FF]Keyword Alerts:[-] [FFFF00]' .. (#keywords > 0 and table.concat(keywords, ', ') or '(none)') .. '[-]')
-
-                -- Loot wildcard commands
-                elseif string.find(msg, '!addloot') ~= nil then
-                    local pattern = string.match(msg, '!addloot%s+(.+)')
-                    if pattern and pattern ~= '' then
-                        if ocx.dataManager._addToFilterList(ocx.dataManager.config.lootWildcards, pattern) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Added loot wildcard: "' .. pattern .. '"[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. pattern .. '" is already in loot wildcards[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !addloot <pattern> (use * for wildcard, e.g., *Fragment)[-]')
-                    end
-
-                elseif string.find(msg, '!removeloot') ~= nil then
-                    local pattern = string.match(msg, '!removeloot%s+(.+)')
-                    if pattern and pattern ~= '' then
-                        if ocx.dataManager._removeFromFilterList(ocx.dataManager.config.lootWildcards, pattern) then
-                            ocx.dataManager.saveConfig()
-                            ShroudConsoleLog('[00FF00]Removed loot wildcard: "' .. pattern .. '"[-]')
-                        else
-                            ShroudConsoleLog('[FFFF00]"' .. pattern .. '" was not in loot wildcards[-]')
-                        end
-                    else
-                        ShroudConsoleLog('[FF0000]Usage: !removeloot <pattern>[-]')
-                    end
-
-                elseif string.find(msg, '!listloot') ~= nil then
-                    local patterns = ocx.dataManager.config.lootWildcards
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[1E90FF]Loot Wildcards:[-] [FFFF00]' .. (#patterns > 0 and table.concat(patterns, ', ') or '(none)') .. '[-]')
-
-                -- Crafting stats commands
-                elseif string.find(msg, '!craftstats') ~= nil then
-                    local stats = ocx.dataManager.craftingStats
-                    local successRate = stats.total > 0 and math.floor((stats.total - stats.failure) / stats.total * 100) or 0
-                    local exceptionalRate = stats.total > 0 and math.floor(stats.exceptional / stats.total * 100) or 0
-                    local masterworkRate = stats.total > 0 and math.floor(stats.masterwork / stats.total * 100) or 0
-                    ShroudConsoleLog('')
-                    ShroudConsoleLog('[1E90FF]Crafting Stats:[-]')
-                    ShroudConsoleLog('[FFFFFF]  Total Crafts: ' .. stats.total .. '[-]')
-                    ShroudConsoleLog('[00FF00]  Exceptional: ' .. stats.exceptional .. ' (' .. exceptionalRate .. '%)[-]')
-                    ShroudConsoleLog('[FFD700]  Masterwork: ' .. stats.masterwork .. ' (' .. masterworkRate .. '%)[-]')
-                    ShroudConsoleLog('[FF0000]  Failures: ' .. stats.failure .. ' (' .. (stats.total > 0 and math.floor(stats.failure / stats.total * 100) or 0) .. '%)[-]')
-                    ShroudConsoleLog('[00FFFF]  Success Rate: ' .. successRate .. '%[-]')
-
-                elseif string.find(msg, '!resetcraftstats') ~= nil then
-                    ocx.dataManager.craftingStats = { total = 0, exceptional = 0, masterwork = 0, failure = 0 }
-                    ShroudConsoleLog('[00FF00]Crafting stats reset[-]')
-
-                -- DPS realtime toggle
-                elseif string.find(msg, '!dpsrealtime') ~= nil then
-                    ocx.dataManager.config.dpsRealtime = not ocx.dataManager.config.dpsRealtime
-                    ocx.dataManager.saveConfig()
-                    local status = ocx.dataManager.config.dpsRealtime and "ON (updates every 1s)" or "OFF (updates every 10s)"
-                    ShroudConsoleLog('[00FF00]DPS Realtime Mode: ' .. status .. '[-]')
-                end
+                -- legacy chat commands (e.g. "!ocxhelp"); same handlers as /ocx
+                ocx.commands.dispatch(msg:sub(2));
 
             elseif type == 'Loot' then
                 if string.find(msg, 'You harvested') ~= nil or 
@@ -1584,6 +1389,198 @@ ocx = {
         end
     },
 
+    --[[
+        Player commands. On API 14+ clients they are typed as "/ocx <command> [args]";
+        on any client they can also be typed in chat as "!<command> [args]".
+    ]]
+    commands = {
+        SLASH_NAME = 'ocx',
+        _slashRegistered = false,
+
+        -- windows that can be toggled with "toggle <window>"
+        TOGGLE_WINDOWS = {
+            'toolbar', 'xp', 'daily_stats', 'attack_stats', 'magic_resist', 'dps',
+            'statsBar', 'attack_details', 'loot', 'harvest', 'kills', 'next_level'
+        },
+
+        -- how commands are typed on this client, e.g. "/ocx " or "!"
+        prefix = function()
+            if ocx.commands._slashRegistered then
+                return '/' .. ocx.commands.SLASH_NAME .. ' '
+            end
+            return '!'
+        end,
+
+        -- register "/ocx" with the client (API 14+). must be called from ShroudOnStart or later.
+        registerSlashCommand = function()
+            if ocx.commands._slashRegistered or (ShroudLuaApiVersion or 0) < 14 then
+                return
+            end
+
+            local ok, reason = Shroud.Command{
+                name = ocx.commands.SLASH_NAME,
+                help = 'OCX Tools. /ocx help lists commands.',
+                run = function(args) ocx.commands.dispatch(args) end
+            }
+            ocx.commands._slashRegistered = ok
+            if not ok then
+                ShroudConsoleLog('Could not register /' .. ocx.commands.SLASH_NAME .. ' (' .. tostring(reason) .. '); use !ocxhelp instead.')
+            end
+        end,
+
+        -- run a command line such as "addfriend Bob" (no leading "/ocx" or "!")
+        dispatch = function(line)
+            if not ocx._hasLuaLoaded then
+                ShroudConsoleLog('OCX Tools is still loading; try again in a moment.')
+                return
+            end
+
+            local name, arg = string.match(line or '', '^%s*(%S*)%s*(.-)%s*$')
+            name = string.lower(name or '')
+            if name == '' or name == 'ocxhelp' then
+                name = 'help'
+            end
+
+            for _, cmd in ipairs(ocx.commands.list) do
+                if cmd.name == name then
+                    cmd.run(arg)
+                    return
+                end
+            end
+            ShroudConsoleLog('Unknown command "' .. name .. '". Type ' .. ocx.commands.prefix() .. 'help for commands.')
+        end,
+
+        -- helpers for the add/remove list commands
+        _addTo = function(list, value, listName, usage)
+            if value == '' then
+                ShroudConsoleLog('Usage: ' .. ocx.commands.prefix() .. usage)
+            elseif ocx.dataManager._addToFilterList(list, value) then
+                ocx.dataManager.saveConfig()
+                ShroudConsoleLog('Added "' .. value .. '" to ' .. listName)
+            else
+                ShroudConsoleLog('"' .. value .. '" is already in ' .. listName)
+            end
+        end,
+
+        _removeFrom = function(list, value, listName, usage)
+            if value == '' then
+                ShroudConsoleLog('Usage: ' .. ocx.commands.prefix() .. usage)
+            elseif ocx.dataManager._removeFromFilterList(list, value) then
+                ocx.dataManager.saveConfig()
+                ShroudConsoleLog('Removed "' .. value .. '" from ' .. listName)
+            else
+                ShroudConsoleLog('"' .. value .. '" was not in ' .. listName)
+            end
+        end,
+
+        _joinOr = function(list, empty)
+            return #list > 0 and table.concat(list, ', ') or empty
+        end,
+
+        list = {
+            { name = 'help', help = 'Show this list',
+                run = function()
+                    local p = ocx.commands.prefix()
+                    ShroudConsoleLog('Hotkeys: left-ctrl + left-shift + F12 toggles the toolbar; + X xp, D daily stats, S attack stats, M magic resist, P dps, F stats bar, T attack details, L loot, H harvest, K kills')
+                    for _, cmd in ipairs(ocx.commands.list) do
+                        local usage = cmd.args and (cmd.name .. ' ' .. cmd.args) or cmd.name
+                        ShroudConsoleLog(p .. usage .. '  =>  ' .. cmd.help)
+                    end
+                end },
+
+            { name = 'toggle', args = '<window>', help = 'Show/hide a window (toolbar, xp, dps, loot, kills, ...)',
+                run = function(arg)
+                    for _, windowName in ipairs(ocx.commands.TOGGLE_WINDOWS) do
+                        if string.lower(windowName) == string.lower(arg) then
+                            ocx.dataManager._toggleWindowVisibility('_commandToggleSent', windowName)
+                            return
+                        end
+                    end
+                    ShroudConsoleLog('Windows: ' .. table.concat(ocx.commands.TOGGLE_WINDOWS, ', '))
+                end },
+
+            { name = 'onlinemode', args = 'all|whitelist|blacklist', help = 'Set friend popup filter mode',
+                run = function(arg)
+                    local mode = string.lower(arg)
+                    if mode == 'all' or mode == 'whitelist' or mode == 'blacklist' then
+                        ocx.dataManager.config.onlineFilterMode = mode
+                        ocx.dataManager.saveConfig()
+                        ShroudConsoleLog('Online filter mode set to: ' .. mode)
+                    else
+                        ShroudConsoleLog('Invalid mode. Use: all, whitelist, or blacklist')
+                    end
+                end },
+
+            { name = 'addfriend', args = '<name>', help = 'Add name to whitelist',
+                run = function(arg) ocx.commands._addTo(ocx.dataManager.config.onlineWhitelist, arg, 'whitelist', 'addfriend PlayerName') end },
+
+            { name = 'removefriend', args = '<name>', help = 'Remove name from whitelist',
+                run = function(arg) ocx.commands._removeFrom(ocx.dataManager.config.onlineWhitelist, arg, 'whitelist', 'removefriend PlayerName') end },
+
+            { name = 'blockfriend', args = '<name>', help = 'Add name to blacklist',
+                run = function(arg) ocx.commands._addTo(ocx.dataManager.config.onlineBlacklist, arg, 'blacklist', 'blockfriend PlayerName') end },
+
+            { name = 'unblockfriend', args = '<name>', help = 'Remove name from blacklist',
+                run = function(arg) ocx.commands._removeFrom(ocx.dataManager.config.onlineBlacklist, arg, 'blacklist', 'unblockfriend PlayerName') end },
+
+            { name = 'listfriends', help = 'Show current filter mode and lists',
+                run = function()
+                    local config = ocx.dataManager.config
+                    ShroudConsoleLog('Online Filter Mode: ' .. config.onlineFilterMode)
+                    ShroudConsoleLog('Whitelist: ' .. ocx.commands._joinOr(config.onlineWhitelist, '(empty)'))
+                    ShroudConsoleLog('Blacklist: ' .. ocx.commands._joinOr(config.onlineBlacklist, '(empty)'))
+                end },
+
+            { name = 'addkeyword', args = '<word>', help = 'Add keyword alert',
+                run = function(arg) ocx.commands._addTo(ocx.dataManager.config.keywordAlerts, arg, 'keyword alerts', 'addkeyword <word or phrase>') end },
+
+            { name = 'removekeyword', args = '<word>', help = 'Remove keyword alert',
+                run = function(arg) ocx.commands._removeFrom(ocx.dataManager.config.keywordAlerts, arg, 'keyword alerts', 'removekeyword <word or phrase>') end },
+
+            { name = 'listkeywords', help = 'Show keyword alerts',
+                run = function()
+                    ShroudConsoleLog('Keyword Alerts: ' .. ocx.commands._joinOr(ocx.dataManager.config.keywordAlerts, '(none)'))
+                end },
+
+            { name = 'addloot', args = '<*pattern>', help = 'Add loot wildcard (e.g., *Fragment)',
+                run = function(arg) ocx.commands._addTo(ocx.dataManager.config.lootWildcards, arg, 'loot wildcards', 'addloot <pattern> (use * for wildcard, e.g., *Fragment)') end },
+
+            { name = 'removeloot', args = '<*pattern>', help = 'Remove loot wildcard',
+                run = function(arg) ocx.commands._removeFrom(ocx.dataManager.config.lootWildcards, arg, 'loot wildcards', 'removeloot <pattern>') end },
+
+            { name = 'listloot', help = 'Show loot wildcards',
+                run = function()
+                    ShroudConsoleLog('Loot Wildcards: ' .. ocx.commands._joinOr(ocx.dataManager.config.lootWildcards, '(none)'))
+                end },
+
+            { name = 'craftstats', help = 'Show crafting statistics',
+                run = function()
+                    local stats = ocx.dataManager.craftingStats
+                    local function pct(n) return stats.total > 0 and math.floor(n / stats.total * 100) or 0 end
+                    ShroudConsoleLog('Crafting Stats:')
+                    ShroudConsoleLog('  Total Crafts: ' .. stats.total)
+                    ShroudConsoleLog('  Exceptional: ' .. stats.exceptional .. ' (' .. pct(stats.exceptional) .. '%)')
+                    ShroudConsoleLog('  Masterwork: ' .. stats.masterwork .. ' (' .. pct(stats.masterwork) .. '%)')
+                    ShroudConsoleLog('  Failures: ' .. stats.failure .. ' (' .. pct(stats.failure) .. '%)')
+                    ShroudConsoleLog('  Success Rate: ' .. pct(stats.total - stats.failure) .. '%')
+                end },
+
+            { name = 'resetcraftstats', help = 'Reset crafting statistics',
+                run = function()
+                    ocx.dataManager.craftingStats = { total = 0, exceptional = 0, masterwork = 0, failure = 0 }
+                    ShroudConsoleLog('Crafting stats reset')
+                end },
+
+            { name = 'dpsrealtime', help = 'Toggle realtime DPS updates',
+                run = function()
+                    ocx.dataManager.config.dpsRealtime = not ocx.dataManager.config.dpsRealtime
+                    ocx.dataManager.saveConfig()
+                    local status = ocx.dataManager.config.dpsRealtime and "ON (updates every 1s)" or "OFF (updates every 10s)"
+                    ShroudConsoleLog('DPS Realtime Mode: ' .. status)
+                end },
+        }
+    },
+
     logger = {
         -- Check if a log level should be logged using numeric comparison (O(1) vs string matching)
         isLoggable = function(level)
@@ -1593,27 +1590,28 @@ ocx = {
             return currentLevel >= requestedLevel
         end,
 
+        -- chat markup is shown literally by the client, so log lines are plain text
         debug = function(msg)
             if ocx.logger.isLoggable("DEBUG") then
-                print(string.format("[%s][DEBUG] %s %s[-]", ocx.CONST.COLORS.DEBUG:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
+                print(string.format("[DEBUG] %s %s", os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         info = function(msg)
             if ocx.logger.isLoggable("INFO") then
-                print(string.format("[%s][INFO] %s %s[-]", ocx.CONST.COLORS.INFO:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
+                print(string.format("[INFO] %s %s", os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         warn = function(msg)
             if ocx.logger.isLoggable("WARN") then
-                print(string.format("[%s][WARN] %s %s[-]", ocx.CONST.COLORS.WARNING:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
+                print(string.format("[WARN] %s %s", os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end,
 
         error = function(msg)
             if ocx.logger.isLoggable("ERROR") then
-                print(string.format("[%s][ERROR] %s %s[-]", ocx.CONST.COLORS.ERROR:sub(2), os.date("!%Y-%m-%dT%TZ"), msg))
+                print(string.format("[ERROR] %s %s", os.date("!%Y-%m-%dT%TZ"), msg))
             end
         end
     },
@@ -2396,7 +2394,6 @@ ocx = {
         timerTextField = { 
             text = "xx:xx", x = 250.0, y = 20.0, width = 50, height = 20, fontSize = 16, objectID = -1, parentID = -1
         },
-        attenuationImage = { sprite = "ocx/images/ocx_attenuated.png", objectID = -1, textureID = -1},
     
         show = function(wname, x, y, scale)
             ocx.xp.ui.x = x or ocx.xp.ui.x;
@@ -2442,10 +2439,6 @@ ocx = {
 
             ocx.xp.axpStart = ShroudGetTotalAdventurerExperience() -- axp value at the last reset
             ocx.xp.pxpStart = ShroudGetTotalProducerExperience()  -- pxp value at the last reset
-
-            -- attenuation icon
-            ocx.xp.attenuationImage.textureID = ShroudLoadTexture(ocx.xp.attenuationImage.sprite);
-            ocx.xp.attenuationImage.objectID = ShroudUIImage(5, 20, 16, 16, ocx.xp.attenuationImage.textureID, panel.objectID, UI.Panel);
 
             ocx.xp._created = true;
             ocx.xp.loadXp();
@@ -2529,13 +2522,6 @@ ocx = {
             local pxpThen = pxpEntryToUse[2];
 
             ocx.xp.startTimeS = entryToUse[1];
-
-            -- check attenuation
-            if ShroudGetAttenuationAdventurerStatus() then
-                ShroudShowObject(ocx.xp.attenuationImage.objectID, UI.Image);
-            else
-                ShroudHideObject(ocx.xp.attenuationImage.objectID, UI.Image);
-            end
 
             local xpDelta
             local pxpDelta
@@ -5451,6 +5437,7 @@ function ShroudOnStart()
     ShroudRegisterPeriodic('timer_10s', '_ocx_periodic_10s', 10.7, true);
     ShroudRegisterPeriodic('timer_1s', '_ocx_periodic_1s', 1.1, true);
     ShroudRegisterPeriodic('timer_60s', '_ocx_periodic_60s', 60.6, true);
+    ocx.commands.registerSlashCommand();
     -- print('ShroudOnStart END');
 end
 
