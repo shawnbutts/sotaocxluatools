@@ -1,7 +1,7 @@
 -- Add-on manager metadata. The game reads these lines as plain text, so keep them in exactly this form.
 local ScriptName = "OCX Tools"
 local Version = "2.2.0"
-local CreatorName = "Feldon Grimshaw, shawnbutts"
+local CreatorName = "Feldon Grimshaw, that_shawn_guy"
 local Description = "Tracks XP, DPS, loot, kills, harvesting, crafting and combat stats in movable windows."
 
 -- json.lua by Tyler Neylon (public domain), https://github.com/tylerneylon/json.lua
